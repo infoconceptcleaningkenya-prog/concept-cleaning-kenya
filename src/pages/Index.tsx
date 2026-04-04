@@ -1,16 +1,196 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { Link } from "react-router-dom";
+import { ArrowRight, CheckCircle, Sparkles, Shield, Clock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { services } from "@/data/services";
+import { samplePortfolio } from "@/data/portfolio";
+import { motion } from "framer-motion";
+import heroImage from "@/assets/hero-cleaning.jpg";
 
-// IMPORTANT: Fully REPLACE this with your own code
-const PlaceholderIndex = () => {
-  // PLACEHOLDER: Replace this entire return statement with the user's app.
-  // The inline background color is intentionally not part of the design system.
-  return (
-    <div className="flex min-h-screen items-center justify-center" style={{ backgroundColor: '#fcfbf8' }}>
-      <img data-lovable-blank-page-placeholder="REMOVE_THIS" src="/placeholder.svg" alt="Your app will live here!" />
-    </div>
-  );
+const fadeUp = {
+  hidden: { opacity: 0, y: 30 },
+  visible: (i: number) => ({
+    opacity: 1,
+    y: 0,
+    transition: { delay: i * 0.1, duration: 0.5 },
+  }),
 };
 
-const Index = PlaceholderIndex;
+const Index = () => (
+  <div>
+    {/* Hero */}
+    <section className="relative overflow-hidden bg-foreground text-background section-padding pt-24 sm:pt-32 lg:pt-36">
+      <div className="absolute inset-0">
+        <img src={heroImage} alt="Professional cleaning team" className="w-full h-full object-cover opacity-20" width={1920} height={1080} />
+      </div>
+      <div className="absolute inset-0 bg-gradient-to-br from-foreground via-foreground/90 to-primary/20" />
+      <div className="relative max-w-7xl mx-auto">
+        <motion.div
+          initial={{ opacity: 0, y: 40 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7 }}
+          className="max-w-2xl"
+        >
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/15 text-primary text-xs font-medium mb-6">
+            <Sparkles className="w-3.5 h-3.5" /> Trusted Cleaning Professionals
+          </div>
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight tracking-tight mb-6">
+            Professional Cleaning &{" "}
+            <span className="text-primary">Car Detailing</span> Services
+          </h1>
+          <p className="text-background/60 text-lg sm:text-xl leading-relaxed mb-8 max-w-lg">
+            From homes to cars, we deliver spotless results every time. Serving Nairobi and beyond.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Button asChild size="lg" className="text-base">
+              <Link to="/booking">Book Now <ArrowRight className="w-4 h-4 ml-2" /></Link>
+            </Button>
+            <Button asChild variant="outline" size="lg" className="text-base border-background/20 text-background hover:bg-background/10">
+              <Link to="/portfolio">View Our Work</Link>
+            </Button>
+          </div>
+        </motion.div>
+      </div>
+    </section>
+
+    {/* Why Choose Us */}
+    <section className="section-padding">
+      <div className="max-w-7xl mx-auto">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl sm:text-4xl font-bold mb-4">Why Choose Us</h2>
+          <p className="text-muted-foreground max-w-md mx-auto">We combine professionalism with attention to detail.</p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+          {[
+            { icon: Shield, title: "Trusted & Reliable", desc: "Vetted professionals you can count on for every job." },
+            { icon: Sparkles, title: "Premium Quality", desc: "Industry-grade equipment and eco-friendly products." },
+            { icon: Clock, title: "On-Time Service", desc: "We respect your schedule and deliver on time, every time." },
+          ].map((item, i) => (
+            <motion.div
+              key={item.title}
+              custom={i}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+              variants={fadeUp}
+              className="p-6 rounded-2xl bg-card border border-border hover:shadow-lg transition-shadow"
+            >
+              <div className="w-12 h-12 rounded-xl bg-accent flex items-center justify-center mb-4">
+                <item.icon className="w-6 h-6 text-accent-foreground" />
+              </div>
+              <h3 className="font-semibold text-lg mb-2">{item.title}</h3>
+              <p className="text-muted-foreground text-sm">{item.desc}</p>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    {/* Services Preview */}
+    <section className="section-padding bg-muted/50">
+      <div className="max-w-7xl mx-auto">
+        <div className="flex items-end justify-between mb-10">
+          <div>
+            <h2 className="text-3xl sm:text-4xl font-bold mb-2">Our Services</h2>
+            <p className="text-muted-foreground">Everything you need to keep things clean.</p>
+          </div>
+          <Link to="/services" className="hidden sm:flex items-center gap-1 text-primary font-medium text-sm hover:underline">
+            View All <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {services.slice(0, 6).map((service, i) => (
+            <motion.div
+              key={service.id}
+              custom={i}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+              variants={fadeUp}
+              className="p-5 rounded-2xl bg-card border border-border hover:shadow-md transition-shadow"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-semibold">{service.title}</h3>
+                <span className="text-xs font-medium text-primary bg-accent px-2.5 py-1 rounded-full">
+                  From KES {service.startingPrice.toLocaleString()}
+                </span>
+              </div>
+              <p className="text-muted-foreground text-sm mb-4 line-clamp-2">{service.description}</p>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/booking">Book Now</Link>
+              </Button>
+            </motion.div>
+          ))}
+        </div>
+        <div className="sm:hidden mt-6 text-center">
+          <Link to="/services" className="text-primary font-medium text-sm hover:underline">
+            View All Services →
+          </Link>
+        </div>
+      </div>
+    </section>
+
+    {/* Recent Work */}
+    <section className="section-padding">
+      <div className="max-w-7xl mx-auto">
+        <div className="flex items-end justify-between mb-10">
+          <div>
+            <h2 className="text-3xl sm:text-4xl font-bold mb-2">Recent Work</h2>
+            <p className="text-muted-foreground">See the transformations we deliver.</p>
+          </div>
+          <Link to="/portfolio" className="hidden sm:flex items-center gap-1 text-primary font-medium text-sm hover:underline">
+            View All <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          {samplePortfolio.slice(0, 4).map((item, i) => (
+            <motion.div
+              key={item.id}
+              custom={i}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+              variants={fadeUp}
+              className="rounded-2xl overflow-hidden bg-card border border-border hover:shadow-md transition-shadow"
+            >
+              <div className="grid grid-cols-2 h-48">
+                <div className="relative">
+                  <img src={item.beforeImage} alt="Before" className="w-full h-full object-cover" />
+                  <span className="absolute bottom-2 left-2 text-xs font-medium bg-foreground/80 text-background px-2 py-0.5 rounded">Before</span>
+                </div>
+                <div className="relative">
+                  <img src={item.afterImage} alt="After" className="w-full h-full object-cover" />
+                  <span className="absolute bottom-2 left-2 text-xs font-medium bg-primary text-primary-foreground px-2 py-0.5 rounded">After</span>
+                </div>
+              </div>
+              <div className="p-4">
+                <div className="flex items-center justify-between mb-1">
+                  <h3 className="font-semibold text-sm">{item.title}</h3>
+                  <span className="text-xs text-muted-foreground">{item.category}</span>
+                </div>
+                <p className="text-muted-foreground text-xs line-clamp-1">{item.description}</p>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    {/* CTA */}
+    <section className="section-padding bg-foreground text-background">
+      <div className="max-w-3xl mx-auto text-center">
+        <h2 className="text-3xl sm:text-4xl font-bold mb-4">Ready to Get Started?</h2>
+        <p className="text-background/60 mb-8 text-lg">Book your cleaning or detailing service today.</p>
+        <div className="flex flex-col sm:flex-row gap-3 justify-center">
+          <Button asChild size="lg">
+            <Link to="/booking">Book a Service <ArrowRight className="w-4 h-4 ml-2" /></Link>
+          </Button>
+          <Button asChild variant="outline" size="lg" className="border-background/20 text-background hover:bg-background/10">
+            <a href="https://wa.me/254796563741" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a>
+          </Button>
+        </div>
+      </div>
+    </section>
+  </div>
+);
 
 export default Index;
