@@ -19,7 +19,10 @@ const Index = () => (
   <div>
     {/* Hero */}
     <section className="relative overflow-hidden bg-foreground text-background section-padding pt-24 sm:pt-32 lg:pt-36">
-      <div className="absolute inset-0 bg-gradient-to-br from-foreground via-foreground to-primary/20" />
+      <div className="absolute inset-0">
+        <img src={heroImage} alt="Professional cleaning team" className="w-full h-full object-cover opacity-20" width={1920} height={1080} />
+      </div>
+      <div className="absolute inset-0 bg-gradient-to-br from-foreground via-foreground/90 to-primary/20" />
       <div className="relative max-w-7xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 40 }}
