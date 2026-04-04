@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { services } from "@/data/services";
 import { samplePortfolio } from "@/data/portfolio";
 import { motion } from "framer-motion";
+import heroImage from "@/assets/hero-cleaning.jpg";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
