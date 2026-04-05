@@ -1,17 +1,6 @@
+import { useEffect, useState } from "react";
 import { CalendarDays, Users, Clock } from "lucide-react";
-
-const stats = [
-  { label: "Total Bookings", value: "24", icon: CalendarDays },
-  { label: "Total Clients", value: "18", icon: Users },
-  { label: "Pending", value: "5", icon: Clock },
-];
-
-const recentBookings = [
-  { id: "CCS-001234", client: "Jane Wanjiku", service: "Deep Cleaning", date: "2026-04-03", status: "Pending" },
-  { id: "CCS-001233", client: "Peter Omondi", service: "Car Detailing", date: "2026-04-02", status: "Approved" },
-  { id: "CCS-001232", client: "Mary Akinyi", service: "Fumigation", date: "2026-04-01", status: "Completed" },
-  { id: "CCS-001231", client: "John Kamau", service: "Carpet & Sofa Cleaning", date: "2026-03-31", status: "Completed" },
-];
+import { supabase } from "@/integrations/supabase/client";
 
 const statusColor: Record<string, string> = {
   Pending: "bg-amber-100 text-amber-700",
@@ -20,44 +9,74 @@ const statusColor: Record<string, string> = {
   Cancelled: "bg-red-100 text-red-700",
 };
 
-const Dashboard = () => (
-  <div className="space-y-6">
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      {stats.map((s) => (
-        <div key={s.label} className="bg-card border border-border rounded-xl p-5 flex items-center gap-4">
-          <div className="w-11 h-11 rounded-lg bg-accent flex items-center justify-center">
-            <s.icon className="w-5 h-5 text-accent-foreground" />
-          </div>
-          <div>
-            <p className="text-2xl font-bold">{s.value}</p>
-            <p className="text-xs text-muted-foreground">{s.label}</p>
-          </div>
-        </div>
-      ))}
-    </div>
+const Dashboard = () => {
+  const [totalBookings, setTotalBookings] = useState(0);
+  const [totalClients, setTotalClients] = useState(0);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [recentBookings, setRecentBookings] = useState<any[]>([]);
 
-    <div className="bg-card border border-border rounded-xl">
-      <div className="p-4 border-b border-border">
-        <h2 className="font-semibold">Recent Bookings</h2>
-      </div>
-      <div className="divide-y divide-border">
-        {recentBookings.map((b) => (
-          <div key={b.id} className="p-4 flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <p className="font-medium text-sm truncate">{b.client}</p>
-              <p className="text-xs text-muted-foreground">{b.service} · {b.date}</p>
+  useEffect(() => {
+    const load = async () => {
+      const [bk, cl, pend, recent] = await Promise.all([
+        supabase.from("bookings").select("id", { count: "exact", head: true }),
+        supabase.from("clients").select("id", { count: "exact", head: true }),
+        supabase.from("bookings").select("id", { count: "exact", head: true }).eq("status", "Pending"),
+        supabase.from("bookings").select("*, clients(name)").order("created_at", { ascending: false }).limit(5),
+      ]);
+      setTotalBookings(bk.count ?? 0);
+      setTotalClients(cl.count ?? 0);
+      setPendingCount(pend.count ?? 0);
+      setRecentBookings(recent.data ?? []);
+    };
+    load();
+  }, []);
+
+  const stats = [
+    { label: "Total Bookings", value: totalBookings, icon: CalendarDays },
+    { label: "Total Clients", value: totalClients, icon: Users },
+    { label: "Pending", value: pendingCount, icon: Clock },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {stats.map((s) => (
+          <div key={s.label} className="bg-card border border-border rounded-xl p-5 flex items-center gap-4">
+            <div className="w-11 h-11 rounded-lg bg-accent flex items-center justify-center">
+              <s.icon className="w-5 h-5 text-accent-foreground" />
             </div>
-            <div className="flex items-center gap-3 shrink-0">
-              <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${statusColor[b.status]}`}>
-                {b.status}
-              </span>
-              <span className="text-xs text-muted-foreground font-mono">{b.id}</span>
+            <div>
+              <p className="text-2xl font-bold">{s.value}</p>
+              <p className="text-xs text-muted-foreground">{s.label}</p>
             </div>
           </div>
         ))}
       </div>
+
+      <div className="bg-card border border-border rounded-xl">
+        <div className="p-4 border-b border-border">
+          <h2 className="font-semibold">Recent Bookings</h2>
+        </div>
+        <div className="divide-y divide-border">
+          {recentBookings.length === 0 && <p className="p-4 text-sm text-muted-foreground">No bookings yet.</p>}
+          {recentBookings.map((b: any) => (
+            <div key={b.id} className="p-4 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="font-medium text-sm truncate">{(b.clients as any)?.name ?? "Unknown"}</p>
+                <p className="text-xs text-muted-foreground">{b.service} · {b.date}</p>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${statusColor[b.status] ?? ""}`}>
+                  {b.status}
+                </span>
+                <span className="text-xs text-muted-foreground font-mono">{b.booking_number}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 export default Dashboard;

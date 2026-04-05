@@ -1,25 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { FileText } from "lucide-react";
-
-interface Booking {
-  id: string;
-  client: string;
-  phone: string;
-  service: string;
-  date: string;
-  time: string;
-  location: string;
-  status: string;
-}
-
-const initialBookings: Booking[] = [
-  { id: "CCS-001234", client: "Jane Wanjiku", phone: "+254 712 345 678", service: "Deep Cleaning", date: "2026-04-03", time: "10:00 AM", location: "Westlands", status: "Pending" },
-  { id: "CCS-001233", client: "Peter Omondi", phone: "+254 722 987 654", service: "Car Detailing", date: "2026-04-02", time: "2:00 PM", location: "Kilimani", status: "Approved" },
-  { id: "CCS-001232", client: "Mary Akinyi", phone: "+254 733 456 789", service: "Fumigation", date: "2026-04-01", time: "9:00 AM", location: "Lavington", status: "Completed" },
-  { id: "CCS-001231", client: "John Kamau", phone: "+254 711 222 333", service: "Carpet & Sofa Cleaning", date: "2026-03-31", time: "11:00 AM", location: "Karen", status: "Completed" },
-];
+import { FileText, Images, MessageCircle } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { whatsappLink, adminBookingAlert } from "@/lib/whatsapp";
+import { services } from "@/data/services";
 
 const statusColor: Record<string, string> = {
   Pending: "bg-amber-100 text-amber-700",
@@ -29,10 +15,69 @@ const statusColor: Record<string, string> = {
 };
 
 const AdminBookings = () => {
-  const [bookings, setBookings] = useState(initialBookings);
+  const [bookings, setBookings] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const updateStatus = (id: string, status: string) => {
+  const load = async () => {
+    const { data } = await supabase
+      .from("bookings")
+      .select("*, clients(name, phone, location)")
+      .order("created_at", { ascending: false });
+    setBookings(data ?? []);
+    setLoading(false);
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const updateStatus = async (id: string, status: string) => {
+    const { error } = await supabase.from("bookings").update({ status }).eq("id", id);
+    if (error) { toast.error("Failed to update"); return; }
     setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status } : b)));
+    toast.success(`Status updated to ${status}`);
+  };
+
+  const generateInvoice = async (b: any) => {
+    if (b.status !== "Completed") {
+      toast.error("Only completed bookings can generate invoices");
+      return;
+    }
+    const svc = services.find((s) => s.title === b.service);
+    const amount = svc?.startingPrice ?? 0;
+
+    // Get next invoice number
+    const { count } = await supabase.from("invoices").select("id", { count: "exact", head: true });
+    const invNum = `INV-${String((count ?? 0) + 1).padStart(3, "0")}`;
+
+    const { error } = await supabase.from("invoices").insert({
+      invoice_number: invNum,
+      booking_id: b.id,
+      client_id: b.client_id,
+      service: b.service,
+      amount,
+      status: "Pending",
+    });
+    if (error) {
+      if (error.code === "23505") toast.error("Invoice already exists for this booking");
+      else toast.error("Failed to generate invoice");
+      return;
+    }
+    toast.success(`Invoice ${invNum} generated`);
+  };
+
+  const postToPortfolio = (b: any) => {
+    if (b.status !== "Completed") {
+      toast.error("Only completed bookings can be posted to portfolio");
+      return;
+    }
+    // Navigate with pre-filled data
+    const params = new URLSearchParams({
+      booking_id: b.id,
+      client_id: b.client_id ?? "",
+      service: b.service,
+      client_name: (b.clients as any)?.name ?? "",
+      date: b.date,
+    });
+    window.location.href = `/admin/portfolio?${params.toString()}`;
   };
 
   return (
@@ -55,15 +100,21 @@ const AdminBookings = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
+              {loading && (
+                <tr><td colSpan={6} className="p-4 text-center text-muted-foreground">Loading...</td></tr>
+              )}
+              {!loading && bookings.length === 0 && (
+                <tr><td colSpan={6} className="p-4 text-center text-muted-foreground">No bookings yet.</td></tr>
+              )}
               {bookings.map((b) => (
                 <tr key={b.id}>
-                  <td className="p-3 font-mono text-xs">{b.id}</td>
+                  <td className="p-3 font-mono text-xs">{b.booking_number}</td>
                   <td className="p-3">
-                    <p className="font-medium">{b.client}</p>
-                    <p className="text-xs text-muted-foreground">{b.phone}</p>
+                    <p className="font-medium">{(b.clients as any)?.name ?? "—"}</p>
+                    <p className="text-xs text-muted-foreground">{(b.clients as any)?.phone ?? ""}</p>
                   </td>
                   <td className="p-3 hidden sm:table-cell">{b.service}</td>
-                  <td className="p-3 hidden md:table-cell text-muted-foreground">{b.date} · {b.time}</td>
+                  <td className="p-3 hidden md:table-cell text-muted-foreground">{b.date}{b.time ? ` · ${b.time}` : ""}</td>
                   <td className="p-3">
                     <Select value={b.status} onValueChange={(v) => updateStatus(b.id, v)}>
                       <SelectTrigger className="w-32 h-8 text-xs">
@@ -77,9 +128,28 @@ const AdminBookings = () => {
                     </Select>
                   </td>
                   <td className="p-3">
-                    <Button variant="ghost" size="sm" className="text-xs">
-                      <FileText className="w-3.5 h-3.5 mr-1" /> Invoice
-                    </Button>
+                    <div className="flex gap-1 flex-wrap">
+                      <Button variant="ghost" size="sm" className="text-xs" onClick={() => generateInvoice(b)} disabled={b.status !== "Completed"}>
+                        <FileText className="w-3.5 h-3.5 mr-1" /> Invoice
+                      </Button>
+                      <Button variant="ghost" size="sm" className="text-xs" onClick={() => postToPortfolio(b)} disabled={b.status !== "Completed"}>
+                        <Images className="w-3.5 h-3.5 mr-1" /> Post
+                      </Button>
+                      <Button variant="ghost" size="sm" className="text-xs" asChild>
+                        <a
+                          href={whatsappLink(adminBookingAlert({
+                            name: (b.clients as any)?.name ?? "",
+                            phone: (b.clients as any)?.phone ?? "",
+                            service: b.service,
+                            location: b.location ?? "",
+                            date: b.date,
+                          }))}
+                          target="_blank" rel="noopener noreferrer"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5 mr-1" /> WA
+                        </a>
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               ))}

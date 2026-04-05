@@ -1,11 +1,7 @@
-import { useState } from "react";
-import { samplePortfolio } from "@/data/portfolio";
-import { serviceCategories } from "@/data/services";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import type { PortfolioItem } from "@/data/portfolio";
-
-const categories = ["All", ...Array.from(new Set(samplePortfolio.map((p) => p.category)))];
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -13,10 +9,25 @@ const fadeUp = {
 };
 
 const Portfolio = () => {
+  const [posts, setPosts] = useState<any[]>([]);
   const [filter, setFilter] = useState("All");
-  const [selected, setSelected] = useState<PortfolioItem | null>(null);
+  const [selected, setSelected] = useState<any | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const filtered = filter === "All" ? samplePortfolio : samplePortfolio.filter((p) => p.category === filter);
+  useEffect(() => {
+    const load = async () => {
+      const { data } = await supabase
+        .from("portfolio_posts")
+        .select("*")
+        .order("created_at", { ascending: false });
+      setPosts(data ?? []);
+      setLoading(false);
+    };
+    load();
+  }, []);
+
+  const categories = ["All", ...Array.from(new Set(posts.map((p) => p.category)))];
+  const filtered = filter === "All" ? posts : posts.filter((p) => p.category === filter);
 
   return (
     <div>
@@ -45,6 +56,8 @@ const Portfolio = () => {
             ))}
           </div>
 
+          {loading && <p className="text-muted-foreground">Loading...</p>}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {filtered.map((item) => (
               <motion.div
@@ -58,28 +71,39 @@ const Portfolio = () => {
               >
                 <div className="grid grid-cols-2 h-48">
                   <div className="relative">
-                    <img src={item.beforeImage} alt="Before" className="w-full h-full object-cover" />
+                    {item.before_image_url ? (
+                      <img src={item.before_image_url} alt="Before" className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full bg-muted flex items-center justify-center text-xs text-muted-foreground">Before</div>
+                    )}
                     <span className="absolute bottom-2 left-2 text-xs font-medium bg-foreground/80 text-background px-2 py-0.5 rounded">Before</span>
                   </div>
                   <div className="relative">
-                    <img src={item.afterImage} alt="After" className="w-full h-full object-cover" />
+                    {item.after_image_url ? (
+                      <img src={item.after_image_url} alt="After" className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full bg-muted flex items-center justify-center text-xs text-muted-foreground">After</div>
+                    )}
                     <span className="absolute bottom-2 left-2 text-xs font-medium bg-primary text-primary-foreground px-2 py-0.5 rounded">After</span>
                   </div>
                 </div>
                 <div className="p-4">
                   <div className="flex items-center justify-between mb-1">
                     <h3 className="font-semibold text-sm">{item.title}</h3>
-                    <span className="text-xs text-muted-foreground">{item.date}</span>
+                    <span className="text-xs text-muted-foreground">{new Date(item.created_at).toLocaleDateString()}</span>
                   </div>
                   <p className="text-muted-foreground text-xs">{item.category}</p>
                 </div>
               </motion.div>
             ))}
           </div>
+
+          {!loading && filtered.length === 0 && (
+            <p className="text-center text-muted-foreground py-12">No portfolio posts yet.</p>
+          )}
         </div>
       </section>
 
-      {/* Full View Modal */}
       <AnimatePresence>
         {selected && (
           <motion.div
@@ -104,18 +128,26 @@ const Portfolio = () => {
               </div>
               <div className="grid grid-cols-2 gap-1">
                 <div className="relative">
-                  <img src={selected.beforeImage} alt="Before" className="w-full aspect-square object-cover" />
+                  {selected.before_image_url ? (
+                    <img src={selected.before_image_url} alt="Before" className="w-full aspect-square object-cover" />
+                  ) : (
+                    <div className="w-full aspect-square bg-muted flex items-center justify-center">Before</div>
+                  )}
                   <span className="absolute bottom-3 left-3 text-sm font-medium bg-foreground/80 text-background px-3 py-1 rounded-lg">Before</span>
                 </div>
                 <div className="relative">
-                  <img src={selected.afterImage} alt="After" className="w-full aspect-square object-cover" />
+                  {selected.after_image_url ? (
+                    <img src={selected.after_image_url} alt="After" className="w-full aspect-square object-cover" />
+                  ) : (
+                    <div className="w-full aspect-square bg-muted flex items-center justify-center">After</div>
+                  )}
                   <span className="absolute bottom-3 left-3 text-sm font-medium bg-primary text-primary-foreground px-3 py-1 rounded-lg">After</span>
                 </div>
               </div>
               <div className="p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <span className="text-xs font-medium bg-accent text-accent-foreground px-2.5 py-1 rounded-full">{selected.category}</span>
-                  <span className="text-xs text-muted-foreground">{selected.date}</span>
+                  <span className="text-xs text-muted-foreground">{new Date(selected.created_at).toLocaleDateString()}</span>
                 </div>
                 <p className="text-muted-foreground text-sm leading-relaxed">{selected.description}</p>
               </div>
