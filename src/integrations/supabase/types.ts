@@ -14,7 +14,182 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      bookings: {
+        Row: {
+          booking_number: string
+          client_id: string | null
+          created_at: string
+          date: string
+          id: string
+          location: string | null
+          notes: string | null
+          service: string
+          status: string
+          time: string | null
+        }
+        Insert: {
+          booking_number: string
+          client_id?: string | null
+          created_at?: string
+          date: string
+          id?: string
+          location?: string | null
+          notes?: string | null
+          service: string
+          status?: string
+          time?: string | null
+        }
+        Update: {
+          booking_number?: string
+          client_id?: string | null
+          created_at?: string
+          date?: string
+          id?: string
+          location?: string | null
+          notes?: string | null
+          service?: string
+          status?: string
+          time?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bookings_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      clients: {
+        Row: {
+          created_at: string
+          id: string
+          location: string | null
+          name: string
+          phone: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          location?: string | null
+          name: string
+          phone: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          location?: string | null
+          name?: string
+          phone?: string
+        }
+        Relationships: []
+      }
+      invoices: {
+        Row: {
+          amount: number
+          booking_id: string | null
+          client_id: string | null
+          created_at: string
+          id: string
+          invoice_number: string
+          service: string
+          status: string
+        }
+        Insert: {
+          amount?: number
+          booking_id?: string | null
+          client_id?: string | null
+          created_at?: string
+          id?: string
+          invoice_number: string
+          service: string
+          status?: string
+        }
+        Update: {
+          amount?: number
+          booking_id?: string | null
+          client_id?: string | null
+          created_at?: string
+          id?: string
+          invoice_number?: string
+          service?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portfolio_posts: {
+        Row: {
+          after_image_url: string | null
+          before_image_url: string | null
+          booking_id: string | null
+          category: string
+          client_id: string | null
+          created_at: string
+          description: string | null
+          featured: boolean
+          id: string
+          location: string | null
+          title: string
+        }
+        Insert: {
+          after_image_url?: string | null
+          before_image_url?: string | null
+          booking_id?: string | null
+          category: string
+          client_id?: string | null
+          created_at?: string
+          description?: string | null
+          featured?: boolean
+          id?: string
+          location?: string | null
+          title: string
+        }
+        Update: {
+          after_image_url?: string | null
+          before_image_url?: string | null
+          booking_id?: string | null
+          category?: string
+          client_id?: string | null
+          created_at?: string
+          description?: string | null
+          featured?: boolean
+          id?: string
+          location?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portfolio_posts_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portfolio_posts_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
