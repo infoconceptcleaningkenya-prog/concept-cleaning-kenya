@@ -57,9 +57,8 @@ const Booking = () => {
       }
 
       // Generate booking number
-      const { data: seqData } = await supabase.rpc("nextval" as any, { seq_name: "booking_number_seq" });
-      const num = seqData ?? Math.floor(Math.random() * 9999);
-      const bkNum = `BK-${String(num).padStart(3, "0")}`;
+      const { count: bkCount } = await supabase.from("bookings").select("id", { count: "exact", head: true });
+      const bkNum = `BK-${String((bkCount ?? 0) + 1).padStart(3, "0")}`;
 
       // Create booking
       const { error: bookingError } = await supabase.from("bookings").insert({
