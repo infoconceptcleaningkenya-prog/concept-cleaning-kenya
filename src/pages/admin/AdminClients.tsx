@@ -1,45 +1,112 @@
-import { Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { ChevronDown, ChevronUp } from "lucide-react";
 
-const clients = [
-  { id: "1", name: "Jane Wanjiku", phone: "+254 712 345 678", location: "Westlands", bookings: 3 },
-  { id: "2", name: "Peter Omondi", phone: "+254 722 987 654", location: "Kilimani", bookings: 2 },
-  { id: "3", name: "Mary Akinyi", phone: "+254 733 456 789", location: "Lavington", bookings: 1 },
-  { id: "4", name: "John Kamau", phone: "+254 711 222 333", location: "Karen", bookings: 4 },
-];
+const AdminClients = () => {
+  const [clients, setClients] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [clientDetails, setClientDetails] = useState<Record<string, any>>({});
 
-const AdminClients = () => (
-  <div className="space-y-4">
-    <h2 className="text-lg font-bold">Clients</h2>
+  useEffect(() => {
+    const load = async () => {
+      const { data } = await supabase
+        .from("clients")
+        .select("*, bookings(id)")
+        .order("created_at", { ascending: false });
+      setClients(data ?? []);
+      setLoading(false);
+    };
+    load();
+  }, []);
 
-    <div className="bg-card border border-border rounded-xl overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border bg-muted/50">
-              <th className="text-left p-3 font-medium text-muted-foreground">Name</th>
-              <th className="text-left p-3 font-medium text-muted-foreground">Phone</th>
-              <th className="text-left p-3 font-medium text-muted-foreground hidden sm:table-cell">Location</th>
-              <th className="text-left p-3 font-medium text-muted-foreground">Bookings</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {clients.map((c) => (
-              <tr key={c.id}>
-                <td className="p-3 font-medium">{c.name}</td>
-                <td className="p-3 text-muted-foreground">{c.phone}</td>
-                <td className="p-3 hidden sm:table-cell text-muted-foreground">{c.location}</td>
-                <td className="p-3">
-                  <span className="bg-accent text-accent-foreground text-xs font-medium px-2.5 py-1 rounded-full">
-                    {c.bookings}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+  const toggleExpand = async (id: string) => {
+    if (expandedId === id) {
+      setExpandedId(null);
+      return;
+    }
+    setExpandedId(id);
+    if (!clientDetails[id]) {
+      const [bookings, invoices] = await Promise.all([
+        supabase.from("bookings").select("*").eq("client_id", id).order("created_at", { ascending: false }),
+        supabase.from("invoices").select("*").eq("client_id", id).order("created_at", { ascending: false }),
+      ]);
+      setClientDetails((prev) => ({
+        ...prev,
+        [id]: { bookings: bookings.data ?? [], invoices: invoices.data ?? [] },
+      }));
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <h2 className="text-lg font-bold">Clients</h2>
+      <div className="bg-card border border-border rounded-xl overflow-hidden">
+        {loading && <p className="p-4 text-sm text-muted-foreground">Loading...</p>}
+        {!loading && clients.length === 0 && <p className="p-4 text-sm text-muted-foreground">No clients yet.</p>}
+        <div className="divide-y divide-border">
+          {clients.map((c) => {
+            const bookingCount = (c.bookings as any[])?.length ?? 0;
+            const details = clientDetails[c.id];
+            const isExpanded = expandedId === c.id;
+            return (
+              <div key={c.id}>
+                <button
+                  onClick={() => toggleExpand(c.id)}
+                  className="w-full p-4 flex items-center justify-between gap-4 hover:bg-muted/50 transition-colors text-left"
+                >
+                  <div className="min-w-0">
+                    <p className="font-medium text-sm">{c.name}</p>
+                    <p className="text-xs text-muted-foreground">{c.phone} · {c.location ?? "—"}</p>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="bg-accent text-accent-foreground text-xs font-medium px-2.5 py-1 rounded-full">
+                      {bookingCount} bookings
+                    </span>
+                    {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  </div>
+                </button>
+                {isExpanded && details && (
+                  <div className="px-4 pb-4 space-y-3">
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground mb-1">Bookings</p>
+                      {details.bookings.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">None</p>
+                      ) : (
+                        <div className="space-y-1">
+                          {details.bookings.map((b: any) => (
+                            <div key={b.id} className="flex items-center justify-between bg-muted/50 rounded-lg px-3 py-2 text-xs">
+                              <span>{b.booking_number} · {b.service}</span>
+                              <span className="text-muted-foreground">{b.status} · {b.date}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground mb-1">Invoices</p>
+                      {details.invoices.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">None</p>
+                      ) : (
+                        <div className="space-y-1">
+                          {details.invoices.map((i: any) => (
+                            <div key={i.id} className="flex items-center justify-between bg-muted/50 rounded-lg px-3 py-2 text-xs">
+                              <span>{i.invoice_number} · {i.service}</span>
+                              <span className="text-muted-foreground">KES {Number(i.amount).toLocaleString()} · {i.status}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 export default AdminClients;
