@@ -1,9 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { services } from "@/data/services";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CalendarIcon, CheckCircle, MessageCircle } from "lucide-react";
@@ -13,20 +12,27 @@ import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { whatsappLink, bookingConfirmationMessage } from "@/lib/whatsapp";
+import { useSearchParams } from "react-router-dom";
+import { generateBookingNumber } from "@/lib/numbering";
 
 const Booking = () => {
+  const [searchParams] = useSearchParams();
   const [submitted, setSubmitted] = useState(false);
   const [bookingNumber, setBookingNumber] = useState("");
   const [date, setDate] = useState<Date>();
   const [loading, setLoading] = useState(false);
+  const [services, setServices] = useState<any[]>([]);
   const [formData, setFormData] = useState({
-    name: "",
-    phone: "",
-    location: "",
-    service: "",
-    time: "",
-    notes: "",
+    name: "", phone: "", location: "", service: "", time: "", notes: "",
   });
+
+  useEffect(() => {
+    supabase.from("services").select("name").eq("is_active", true).order("sort_order").then(({ data }) => {
+      setServices(data ?? []);
+    });
+    const preselect = searchParams.get("service");
+    if (preselect) setFormData((f) => ({ ...f, service: preselect }));
+  }, [searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,12 +42,8 @@ const Booking = () => {
     }
     setLoading(true);
     try {
-      // Find or create client
       const { data: existingClients } = await supabase
-        .from("clients")
-        .select("id")
-        .eq("phone", formData.phone)
-        .limit(1);
+        .from("clients").select("id").eq("phone", formData.phone).limit(1);
 
       let clientId: string;
       if (existingClients && existingClients.length > 0) {
@@ -50,17 +52,13 @@ const Booking = () => {
         const { data: newClient, error: clientError } = await supabase
           .from("clients")
           .insert({ name: formData.name, phone: formData.phone, location: formData.location })
-          .select("id")
-          .single();
+          .select("id").single();
         if (clientError) throw clientError;
         clientId = newClient.id;
       }
 
-      // Generate booking number
-      const { count: bkCount } = await supabase.from("bookings").select("id", { count: "exact", head: true });
-      const bkNum = `BK-${String((bkCount ?? 0) + 1).padStart(3, "0")}`;
+      const bkNum = await generateBookingNumber();
 
-      // Create booking
       const { error: bookingError } = await supabase.from("bookings").insert({
         booking_number: bkNum,
         client_id: clientId,
@@ -85,21 +83,14 @@ const Booking = () => {
   };
 
   const waMessage = bookingConfirmationMessage({
-    name: formData.name,
-    phone: formData.phone,
-    service: formData.service,
-    location: formData.location,
-    date: date ? format(date, "PPP") : "",
+    name: formData.name, phone: formData.phone, service: formData.service,
+    location: formData.location, date: date ? format(date, "PPP") : "",
   });
 
   if (submitted) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center section-padding">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="text-center max-w-md"
-        >
+        <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center max-w-md">
           <div className="w-16 h-16 rounded-full bg-accent flex items-center justify-center mx-auto mb-6">
             <CheckCircle className="w-8 h-8 text-primary" />
           </div>
@@ -155,7 +146,7 @@ const Booking = () => {
               <Select value={formData.service} onValueChange={(v) => setFormData({ ...formData, service: v })}>
                 <SelectTrigger><SelectValue placeholder="Select a service" /></SelectTrigger>
                 <SelectContent>
-                  {services.map((s) => (<SelectItem key={s.id} value={s.title}>{s.title}</SelectItem>))}
+                  {services.map((s) => (<SelectItem key={s.name} value={s.name}>{s.name}</SelectItem>))}
                 </SelectContent>
               </Select>
             </div>

@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, CheckCircle, Sparkles, Shield, Clock, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { services } from "@/data/services";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 import heroImage from "@/assets/hero-cleaning.jpg";
@@ -17,19 +16,23 @@ const fadeUp = {
   }),
 };
 
+const formatPrice = (s: any) => {
+  if (s.price_type === "custom") return "Get Quote";
+  return `From KES ${Number(s.price_value).toLocaleString()}`;
+};
+
 const Index = () => {
   const [recentWork, setRecentWork] = useState<any[]>([]);
+  const [services, setServices] = useState<any[]>([]);
 
   useEffect(() => {
-    const load = async () => {
-      const { data } = await supabase
-        .from("portfolio_posts")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(4);
-      setRecentWork(data ?? []);
-    };
-    load();
+    Promise.all([
+      supabase.from("portfolio_posts").select("*").order("created_at", { ascending: false }).limit(4),
+      supabase.from("services").select("*").eq("is_active", true).order("sort_order").limit(6),
+    ]).then(([work, svc]) => {
+      setRecentWork(work.data ?? []);
+      setServices(svc.data ?? []);
+    });
   }, []);
 
   return (
@@ -37,7 +40,7 @@ const Index = () => {
       {/* Hero */}
       <section className="relative overflow-hidden bg-foreground text-background section-padding pt-24 sm:pt-32 lg:pt-36">
         <div className="absolute inset-0">
-          <img src={heroImage} alt="Professional cleaning team" className="w-full h-full object-cover opacity-20" width={1920} height={1080} />
+          <img src={heroImage} alt="Professional cleaning team" className="w-full h-full object-cover opacity-20" width={1920} height={1080} loading="eager" />
         </div>
         <div className="absolute inset-0 bg-gradient-to-br from-foreground via-foreground/90 to-primary/20" />
         <div className="relative max-w-7xl mx-auto">
@@ -50,7 +53,7 @@ const Index = () => {
               <span className="text-primary">Car Detailing</span> Services
             </h1>
             <p className="text-background/60 text-lg sm:text-xl leading-relaxed mb-8 max-w-lg">
-              From homes to cars, we deliver spotless results every time. Serving Nairobi and beyond.
+              From homes to cars, we deliver spotless results every time. Serving Nairobi, Mombasa and beyond.
             </p>
             <div className="flex flex-col sm:flex-row gap-3">
               <Button asChild size="lg" className="text-base">
@@ -95,7 +98,7 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Services Preview */}
+      {/* Services Preview — now dynamic from DB */}
       <section className="section-padding bg-muted/50">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-end justify-between mb-10">
@@ -108,19 +111,24 @@ const Index = () => {
             </Link>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {services.slice(0, 6).map((service, i) => (
+            {services.map((service, i) => (
               <motion.div key={service.id} custom={i} initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}
                 className="p-5 rounded-2xl bg-card border border-border hover:shadow-md transition-shadow">
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="font-semibold">{service.title}</h3>
+                  <h3 className="font-semibold">{service.name}</h3>
                   <span className="text-xs font-medium text-primary bg-accent px-2.5 py-1 rounded-full">
-                    From KES {service.startingPrice.toLocaleString()}
+                    {formatPrice(service)}
                   </span>
                 </div>
                 <p className="text-muted-foreground text-sm mb-4 line-clamp-2">{service.description}</p>
-                <Button asChild variant="outline" size="sm">
-                  <Link to="/booking">Book Now</Link>
-                </Button>
+                <div className="flex gap-2">
+                  <Button asChild variant="outline" size="sm">
+                    <Link to={`/services/${service.slug}`}>Learn More</Link>
+                  </Button>
+                  <Button asChild size="sm">
+                    <Link to={`/booking?service=${encodeURIComponent(service.name)}`}>Book Now</Link>
+                  </Button>
+                </div>
               </motion.div>
             ))}
           </div>
@@ -152,7 +160,7 @@ const Index = () => {
                   <div className="grid grid-cols-2 h-48">
                     <div className="relative">
                       {item.before_image_url ? (
-                        <img src={item.before_image_url} alt="Before" className="w-full h-full object-cover" />
+                        <img src={item.before_image_url} alt="Before" className="w-full h-full object-cover" loading="lazy" />
                       ) : (
                         <div className="w-full h-full bg-muted flex items-center justify-center text-xs text-muted-foreground">Before</div>
                       )}
@@ -160,7 +168,7 @@ const Index = () => {
                     </div>
                     <div className="relative">
                       {item.after_image_url ? (
-                        <img src={item.after_image_url} alt="After" className="w-full h-full object-cover" />
+                        <img src={item.after_image_url} alt="After" className="w-full h-full object-cover" loading="lazy" />
                       ) : (
                         <div className="w-full h-full bg-muted flex items-center justify-center text-xs text-muted-foreground">After</div>
                       )}

@@ -1,62 +1,83 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { services } from "@/data/services";
-import { Home, Sparkles, Armchair, Car, LayoutGrid, PaintBucket, Bug } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
-
-const iconMap: Record<string, React.ElementType> = {
-  Home, Sparkles, Armchair, Car, LayoutGrid, PaintBucket, Bug,
-};
+import { supabase } from "@/integrations/supabase/client";
+import { whatsappLink } from "@/lib/whatsapp";
+import { MessageCircle } from "lucide-react";
 
 const fadeUp = {
-  hidden: { opacity: 0, y: 30 },
-  visible: (i: number) => ({ opacity: 1, y: 0, transition: { delay: i * 0.08, duration: 0.5 } }),
+  hidden: { opacity: 0, y: 20 },
+  visible: (i: number) => ({ opacity: 1, y: 0, transition: { delay: i * 0.08, duration: 0.4 } }),
 };
 
-const Services = () => (
-  <div>
-    <section className="section-padding bg-foreground text-background pt-24 sm:pt-32">
-      <div className="max-w-7xl mx-auto">
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl">
-          <h1 className="text-4xl sm:text-5xl font-extrabold mb-4">Our <span className="text-primary">Services</span></h1>
-          <p className="text-background/60 text-lg">Quality cleaning solutions for every need.</p>
-        </motion.div>
-      </div>
-    </section>
+const formatPrice = (s: any) => {
+  if (s.price_type === "custom") return "Get a Quote";
+  if (s.price_type === "per_sqm") return `KES ${Number(s.price_value).toLocaleString()}/sqm`;
+  if (s.price_type === "range") return `From KES ${Number(s.price_value).toLocaleString()}`;
+  return `From KES ${Number(s.price_value).toLocaleString()}`;
+};
 
-    <section className="section-padding">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {services.map((service, i) => {
-          const Icon = iconMap[service.icon] || Sparkles;
-          return (
-            <motion.div
-              key={service.id}
-              custom={i}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true }}
-              variants={fadeUp}
-              className="p-6 rounded-2xl bg-card border border-border hover:shadow-lg transition-shadow flex flex-col"
-            >
-              <div className="w-12 h-12 rounded-xl bg-accent flex items-center justify-center mb-4">
-                <Icon className="w-6 h-6 text-accent-foreground" />
-              </div>
-              <h3 className="font-bold text-lg mb-2">{service.title}</h3>
-              <p className="text-muted-foreground text-sm mb-4 flex-1">{service.description}</p>
-              <div className="flex items-center justify-between mt-auto">
-                <span className="text-sm font-semibold text-primary">
-                  From KES {service.startingPrice.toLocaleString()}
-                </span>
-                <Button asChild size="sm">
-                  <Link to="/booking">Book Now</Link>
-                </Button>
-              </div>
-            </motion.div>
-          );
-        })}
-      </div>
-    </section>
-  </div>
-);
+const Services = () => {
+  const [services, setServices] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    supabase.from("services").select("*").eq("is_active", true).order("sort_order").then(({ data }) => {
+      setServices(data ?? []);
+      setLoading(false);
+    });
+  }, []);
+
+  return (
+    <div>
+      <section className="section-padding bg-foreground text-background pt-24 sm:pt-32">
+        <div className="max-w-7xl mx-auto">
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl">
+            <h1 className="text-4xl sm:text-5xl font-extrabold mb-4">Our <span className="text-primary">Services</span></h1>
+            <p className="text-background/60 text-lg">Quality cleaning solutions for every need.</p>
+          </motion.div>
+        </div>
+      </section>
+
+      <section className="section-padding">
+        <div className="max-w-7xl mx-auto">
+          {loading && <p className="text-center text-muted-foreground">Loading...</p>}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {services.map((service, i) => (
+              <motion.div
+                key={service.id}
+                custom={i}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                variants={fadeUp}
+                className="p-6 rounded-2xl bg-card border border-border hover:shadow-lg transition-shadow flex flex-col"
+              >
+                <div className="w-12 h-12 rounded-xl bg-accent flex items-center justify-center mb-4">
+                  <Sparkles className="w-6 h-6 text-accent-foreground" />
+                </div>
+                <h3 className="font-bold text-lg mb-2">{service.name}</h3>
+                <p className="text-muted-foreground text-sm mb-4 flex-1 line-clamp-3">{service.description}</p>
+                <div className="flex items-center justify-between mt-auto">
+                  <span className="text-sm font-semibold text-primary">{formatPrice(service)}</span>
+                  <div className="flex gap-2">
+                    <Button asChild size="sm" variant="outline">
+                      <Link to={`/services/${service.slug}`}>Details</Link>
+                    </Button>
+                    <Button asChild size="sm">
+                      <Link to={`/booking?service=${encodeURIComponent(service.name)}`}>Book</Link>
+                    </Button>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+};
 
 export default Services;
