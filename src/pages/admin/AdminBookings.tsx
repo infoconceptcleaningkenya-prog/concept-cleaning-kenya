@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { FileText, Images, MessageCircle } from "lucide-react";
+import { FileText, Images, MessageCircle, UserPlus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { whatsappLink, adminBookingAlert } from "@/lib/whatsapp";
-import { services } from "@/data/services";
+import { generateInvoiceNumber } from "@/lib/numbering";
 
 const statusColor: Record<string, string> = {
   Pending: "bg-amber-100 text-amber-700",
@@ -16,14 +17,16 @@ const statusColor: Record<string, string> = {
 
 const AdminBookings = () => {
   const [bookings, setBookings] = useState<any[]>([]);
+  const [staffList, setStaffList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
-    const { data } = await supabase
-      .from("bookings")
-      .select("*, clients(name, phone, location)")
-      .order("created_at", { ascending: false });
-    setBookings(data ?? []);
+    const [bk, st] = await Promise.all([
+      supabase.from("bookings").select("*, clients(name, phone, location)").order("created_at", { ascending: false }),
+      supabase.from("staff").select("id, name").eq("status", "Active"),
+    ]);
+    setBookings(bk.data ?? []);
+    setStaffList(st.data ?? []);
     setLoading(false);
   };
 
@@ -36,17 +39,21 @@ const AdminBookings = () => {
     toast.success(`Status updated to ${status}`);
   };
 
+  const assignStaff = async (bookingId: string, staffId: string) => {
+    await supabase.from("bookings").update({ assigned_staff_id: staffId }).eq("id", bookingId);
+    await supabase.from("job_assignments").insert({ booking_id: bookingId, staff_id: staffId });
+    setBookings((prev) => prev.map((b) => (b.id === bookingId ? { ...b, assigned_staff_id: staffId } : b)));
+    toast.success("Staff assigned");
+  };
+
   const generateInvoice = async (b: any) => {
     if (b.status !== "Completed") {
       toast.error("Only completed bookings can generate invoices");
       return;
     }
-    const svc = services.find((s) => s.title === b.service);
-    const amount = svc?.startingPrice ?? 0;
-
-    // Get next invoice number
-    const { count } = await supabase.from("invoices").select("id", { count: "exact", head: true });
-    const invNum = `INV-${String((count ?? 0) + 1).padStart(3, "0")}`;
+    const { data: svc } = await supabase.from("services").select("price_value").eq("name", b.service).single();
+    const amount = svc?.price_value ?? 0;
+    const invNum = await generateInvoiceNumber();
 
     const { error } = await supabase.from("invoices").insert({
       invoice_number: invNum,
@@ -55,9 +62,10 @@ const AdminBookings = () => {
       service: b.service,
       amount,
       status: "Pending",
+      approval_status: "Pending",
     });
     if (error) {
-      if (error.code === "23505") toast.error("Invoice already exists for this booking");
+      if (error.code === "23505") toast.error("Invoice already exists");
       else toast.error("Failed to generate invoice");
       return;
     }
@@ -66,16 +74,12 @@ const AdminBookings = () => {
 
   const postToPortfolio = (b: any) => {
     if (b.status !== "Completed") {
-      toast.error("Only completed bookings can be posted to portfolio");
+      toast.error("Only completed bookings can be posted");
       return;
     }
-    // Navigate with pre-filled data
     const params = new URLSearchParams({
-      booking_id: b.id,
-      client_id: b.client_id ?? "",
-      service: b.service,
-      client_name: (b.clients as any)?.name ?? "",
-      date: b.date,
+      booking_id: b.id, client_id: b.client_id ?? "", service: b.service,
+      client_name: (b.clients as any)?.name ?? "", date: b.date,
     });
     window.location.href = `/admin/portfolio?${params.toString()}`;
   };
@@ -96,16 +100,13 @@ const AdminBookings = () => {
                 <th className="text-left p-3 font-medium text-muted-foreground hidden sm:table-cell">Service</th>
                 <th className="text-left p-3 font-medium text-muted-foreground hidden md:table-cell">Date</th>
                 <th className="text-left p-3 font-medium text-muted-foreground">Status</th>
+                <th className="text-left p-3 font-medium text-muted-foreground hidden lg:table-cell">Staff</th>
                 <th className="text-left p-3 font-medium text-muted-foreground">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {loading && (
-                <tr><td colSpan={6} className="p-4 text-center text-muted-foreground">Loading...</td></tr>
-              )}
-              {!loading && bookings.length === 0 && (
-                <tr><td colSpan={6} className="p-4 text-center text-muted-foreground">No bookings yet.</td></tr>
-              )}
+              {loading && <tr><td colSpan={7} className="p-4 text-center text-muted-foreground">Loading...</td></tr>}
+              {!loading && bookings.length === 0 && <tr><td colSpan={7} className="p-4 text-center text-muted-foreground">No bookings yet.</td></tr>}
               {bookings.map((b) => (
                 <tr key={b.id}>
                   <td className="p-3 font-mono text-xs">{b.booking_number}</td>
@@ -117,13 +118,17 @@ const AdminBookings = () => {
                   <td className="p-3 hidden md:table-cell text-muted-foreground">{b.date}{b.time ? ` · ${b.time}` : ""}</td>
                   <td className="p-3">
                     <Select value={b.status} onValueChange={(v) => updateStatus(b.id, v)}>
-                      <SelectTrigger className="w-32 h-8 text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
+                      <SelectTrigger className="w-32 h-8 text-xs"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        {["Pending", "Approved", "Completed", "Cancelled"].map((s) => (
-                          <SelectItem key={s} value={s}>{s}</SelectItem>
-                        ))}
+                        {["Pending", "Approved", "Completed", "Cancelled"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </td>
+                  <td className="p-3 hidden lg:table-cell">
+                    <Select value={b.assigned_staff_id ?? ""} onValueChange={(v) => assignStaff(b.id, v)}>
+                      <SelectTrigger className="w-28 h-8 text-xs"><SelectValue placeholder="Assign" /></SelectTrigger>
+                      <SelectContent>
+                        {staffList.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </td>
@@ -136,16 +141,7 @@ const AdminBookings = () => {
                         <Images className="w-3.5 h-3.5 mr-1" /> Post
                       </Button>
                       <Button variant="ghost" size="sm" className="text-xs" asChild>
-                        <a
-                          href={whatsappLink(adminBookingAlert({
-                            name: (b.clients as any)?.name ?? "",
-                            phone: (b.clients as any)?.phone ?? "",
-                            service: b.service,
-                            location: b.location ?? "",
-                            date: b.date,
-                          }))}
-                          target="_blank" rel="noopener noreferrer"
-                        >
+                        <a href={whatsappLink(adminBookingAlert({ name: (b.clients as any)?.name ?? "", phone: (b.clients as any)?.phone ?? "", service: b.service, location: b.location ?? "", date: b.date }))} target="_blank" rel="noopener noreferrer">
                           <MessageCircle className="w-3.5 h-3.5 mr-1" /> WA
                         </a>
                       </Button>

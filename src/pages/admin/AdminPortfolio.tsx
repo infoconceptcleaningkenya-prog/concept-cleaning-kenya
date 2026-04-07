@@ -5,47 +5,40 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trash2, Star, StarOff } from "lucide-react";
-import { services } from "@/data/services";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 const AdminPortfolio = () => {
   const [searchParams] = useSearchParams();
   const [items, setItems] = useState<any[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [form, setForm] = useState({
-    title: "",
-    description: "",
-    category: "",
-    location: "",
-    before_image_url: "",
-    after_image_url: "",
-    booking_id: "",
-    client_id: "",
-    featured: false,
+    title: "", description: "", category: "", location: "",
+    before_image_url: "", after_image_url: "",
+    booking_id: "", client_id: "", featured: false,
   });
 
   const load = async () => {
-    const { data } = await supabase
-      .from("portfolio_posts")
-      .select("*, clients(name)")
-      .order("created_at", { ascending: false });
-    setItems(data ?? []);
+    const [posts, svcs] = await Promise.all([
+      supabase.from("portfolio_posts").select("*, clients(name)").order("created_at", { ascending: false }),
+      supabase.from("services").select("category").eq("is_active", true),
+    ]);
+    setItems(posts.data ?? []);
+    setCategories([...new Set((svcs.data ?? []).map((s: any) => s.category))]);
     setLoading(false);
   };
 
   useEffect(() => { load(); }, []);
 
-  // Pre-fill from booking link
   useEffect(() => {
     const bookingId = searchParams.get("booking_id");
     if (bookingId) {
       setForm((f) => ({
-        ...f,
-        booking_id: bookingId,
+        ...f, booking_id: bookingId,
         client_id: searchParams.get("client_id") ?? "",
         category: searchParams.get("service") ?? "",
         title: `${searchParams.get("service") ?? ""} - ${searchParams.get("client_name") ?? ""}`,
@@ -71,30 +64,20 @@ const AdminPortfolio = () => {
       const url = await uploadImage(file, field === "before_image_url" ? "before" : "after");
       setForm((f) => ({ ...f, [field]: url }));
       toast.success("Image uploaded");
-    } catch {
-      toast.error("Upload failed");
-    } finally {
-      setUploading(false);
-    }
+    } catch { toast.error("Upload failed"); }
+    finally { setUploading(false); }
   };
 
   const handleSave = async () => {
-    if (!form.title || !form.category) {
-      toast.error("Please fill in required fields");
-      return;
-    }
+    if (!form.title || !form.category) { toast.error("Fill required fields"); return; }
     const payload = {
-      title: form.title,
-      description: form.description || null,
-      category: form.category,
-      location: form.location || null,
+      title: form.title, description: form.description || null,
+      category: form.category, location: form.location || null,
       before_image_url: form.before_image_url || null,
       after_image_url: form.after_image_url || null,
       booking_id: form.booking_id || null,
-      client_id: form.client_id || null,
-      featured: form.featured,
+      client_id: form.client_id || null, featured: form.featured,
     };
-
     if (editingId) {
       const { error } = await supabase.from("portfolio_posts").update(payload).eq("id", editingId);
       if (error) { toast.error("Update failed"); return; }
@@ -115,24 +98,13 @@ const AdminPortfolio = () => {
   };
 
   const handleEdit = (item: any) => {
-    setForm({
-      title: item.title,
-      description: item.description ?? "",
-      category: item.category,
-      location: item.location ?? "",
-      before_image_url: item.before_image_url ?? "",
-      after_image_url: item.after_image_url ?? "",
-      booking_id: item.booking_id ?? "",
-      client_id: item.client_id ?? "",
-      featured: item.featured,
-    });
+    setForm({ title: item.title, description: item.description ?? "", category: item.category, location: item.location ?? "", before_image_url: item.before_image_url ?? "", after_image_url: item.after_image_url ?? "", booking_id: item.booking_id ?? "", client_id: item.client_id ?? "", featured: item.featured });
     setEditingId(item.id);
     setShowForm(true);
   };
 
   const handleDelete = async (id: string) => {
-    const { error } = await supabase.from("portfolio_posts").delete().eq("id", id);
-    if (error) { toast.error("Delete failed"); return; }
+    await supabase.from("portfolio_posts").delete().eq("id", id);
     setItems(items.filter((i) => i.id !== id));
     toast.success("Deleted");
   };
@@ -163,7 +135,7 @@ const AdminPortfolio = () => {
               <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v })}>
                 <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
                 <SelectContent>
-                  {services.map((s) => <SelectItem key={s.id} value={s.category}>{s.category}</SelectItem>)}
+                  {categories.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -195,9 +167,7 @@ const AdminPortfolio = () => {
             </div>
           </div>
           <div className="flex gap-2">
-            <Button onClick={handleSave} disabled={uploading}>
-              {editingId ? "Update" : "Publish Post"}
-            </Button>
+            <Button onClick={handleSave} disabled={uploading}>{editingId ? "Update" : "Publish Post"}</Button>
             <Button variant="outline" onClick={resetForm}>Cancel</Button>
           </div>
         </div>
@@ -209,9 +179,7 @@ const AdminPortfolio = () => {
         {items.map((item) => (
           <div key={item.id} className="p-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
-              {item.after_image_url && (
-                <img src={item.after_image_url} alt="" className="w-12 h-12 rounded-lg object-cover shrink-0" />
-              )}
+              {item.after_image_url && <img src={item.after_image_url} alt="" className="w-12 h-12 rounded-lg object-cover shrink-0" />}
               <div className="min-w-0">
                 <p className="font-medium text-sm truncate">{item.title}</p>
                 <p className="text-xs text-muted-foreground">
@@ -225,9 +193,7 @@ const AdminPortfolio = () => {
                 {item.featured ? <Star className="w-4 h-4 text-amber-500 fill-amber-500" /> : <StarOff className="w-4 h-4" />}
               </Button>
               <Button variant="ghost" size="sm" onClick={() => handleEdit(item)} className="text-xs">Edit</Button>
-              <Button variant="ghost" size="sm" onClick={() => handleDelete(item.id)} className="text-destructive">
-                <Trash2 className="w-4 h-4" />
-              </Button>
+              <Button variant="ghost" size="sm" onClick={() => handleDelete(item.id)} className="text-destructive"><Trash2 className="w-4 h-4" /></Button>
             </div>
           </div>
         ))}

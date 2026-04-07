@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       bookings: {
         Row: {
+          assigned_staff_id: string | null
           booking_number: string
           client_id: string | null
           created_at: string
@@ -28,6 +29,7 @@ export type Database = {
           time: string | null
         }
         Insert: {
+          assigned_staff_id?: string | null
           booking_number: string
           client_id?: string | null
           created_at?: string
@@ -40,6 +42,7 @@ export type Database = {
           time?: string | null
         }
         Update: {
+          assigned_staff_id?: string | null
           booking_number?: string
           client_id?: string | null
           created_at?: string
@@ -52,6 +55,13 @@ export type Database = {
           time?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "bookings_assigned_staff_id_fkey"
+            columns: ["assigned_staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "bookings_client_id_fkey"
             columns: ["client_id"]
@@ -85,9 +95,57 @@ export type Database = {
         }
         Relationships: []
       }
+      expenses: {
+        Row: {
+          amount: number
+          approval_status: string
+          category: string
+          created_at: string
+          date: string
+          description: string
+          id: string
+          lpo_id: string | null
+          notes: string | null
+          receipt_url: string | null
+        }
+        Insert: {
+          amount?: number
+          approval_status?: string
+          category?: string
+          created_at?: string
+          date?: string
+          description: string
+          id?: string
+          lpo_id?: string | null
+          notes?: string | null
+          receipt_url?: string | null
+        }
+        Update: {
+          amount?: number
+          approval_status?: string
+          category?: string
+          created_at?: string
+          date?: string
+          description?: string
+          id?: string
+          lpo_id?: string | null
+          notes?: string | null
+          receipt_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expenses_lpo_id_fkey"
+            columns: ["lpo_id"]
+            isOneToOne: false
+            referencedRelation: "lpos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoices: {
         Row: {
           amount: number
+          approval_status: string
           booking_id: string | null
           client_id: string | null
           created_at: string
@@ -98,6 +156,7 @@ export type Database = {
         }
         Insert: {
           amount?: number
+          approval_status?: string
           booking_id?: string | null
           client_id?: string | null
           created_at?: string
@@ -108,6 +167,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          approval_status?: string
           booking_id?: string | null
           client_id?: string | null
           created_at?: string
@@ -129,6 +189,89 @@ export type Database = {
             columns: ["client_id"]
             isOneToOne: false
             referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_assignments: {
+        Row: {
+          booking_id: string | null
+          created_at: string
+          id: string
+          notes: string | null
+          staff_id: string | null
+        }
+        Insert: {
+          booking_id?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          staff_id?: string | null
+        }
+        Update: {
+          booking_id?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          staff_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_assignments_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_assignments_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lpos: {
+        Row: {
+          approval_status: string
+          created_at: string
+          id: string
+          items: Json
+          lpo_number: string
+          notes: string | null
+          status: string
+          supplier_id: string | null
+          total_amount: number
+        }
+        Insert: {
+          approval_status?: string
+          created_at?: string
+          id?: string
+          items?: Json
+          lpo_number: string
+          notes?: string | null
+          status?: string
+          supplier_id?: string | null
+          total_amount?: number
+        }
+        Update: {
+          approval_status?: string
+          created_at?: string
+          id?: string
+          items?: Json
+          lpo_number?: string
+          notes?: string | null
+          status?: string
+          supplier_id?: string | null
+          total_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lpos_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
             referencedColumns: ["id"]
           },
         ]
@@ -189,6 +332,173 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      quotations: {
+        Row: {
+          approval_status: string
+          client_id: string | null
+          created_at: string
+          id: string
+          items: Json
+          notes: string | null
+          quotation_number: string
+          status: string
+          total_amount: number
+          valid_until: string | null
+        }
+        Insert: {
+          approval_status?: string
+          client_id?: string | null
+          created_at?: string
+          id?: string
+          items?: Json
+          notes?: string | null
+          quotation_number: string
+          status?: string
+          total_amount?: number
+          valid_until?: string | null
+        }
+        Update: {
+          approval_status?: string
+          client_id?: string | null
+          created_at?: string
+          id?: string
+          items?: Json
+          notes?: string | null
+          quotation_number?: string
+          status?: string
+          total_amount?: number
+          valid_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotations_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      services: {
+        Row: {
+          category: string
+          created_at: string
+          description: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean
+          keywords: string | null
+          meta_description: string | null
+          meta_title: string | null
+          name: string
+          price_max: number | null
+          price_type: string
+          price_value: number
+          slug: string
+          sort_order: number
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          keywords?: string | null
+          meta_description?: string | null
+          meta_title?: string | null
+          name: string
+          price_max?: number | null
+          price_type?: string
+          price_value?: number
+          slug: string
+          sort_order?: number
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          keywords?: string | null
+          meta_description?: string | null
+          meta_title?: string | null
+          name?: string
+          price_max?: number | null
+          price_type?: string
+          price_value?: number
+          slug?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      staff: {
+        Row: {
+          created_at: string
+          date_joined: string | null
+          id: string
+          id_number: string | null
+          name: string
+          notes: string | null
+          phone: string | null
+          role: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          date_joined?: string | null
+          id?: string
+          id_number?: string | null
+          name: string
+          notes?: string | null
+          phone?: string | null
+          role?: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          date_joined?: string | null
+          id?: string
+          id_number?: string | null
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          role?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      suppliers: {
+        Row: {
+          address: string | null
+          created_at: string
+          email: string | null
+          id: string
+          name: string
+          notes: string | null
+          phone: string | null
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          phone?: string | null
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          phone?: string | null
+        }
+        Relationships: []
       }
     }
     Views: {
