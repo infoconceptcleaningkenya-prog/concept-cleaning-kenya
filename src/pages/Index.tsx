@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 import heroImage from "@/assets/hero-cleaning.jpg";
 import { whatsappLink } from "@/lib/whatsapp";
+import RewardsSection from "@/components/RewardsSection";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -71,6 +72,9 @@ const Index = () => {
           </motion.div>
         </div>
       </section>
+
+      {/* Rewards Marketing */}
+      <RewardsSection />
 
       {/* Why Choose Us */}
       <section className="section-padding">
