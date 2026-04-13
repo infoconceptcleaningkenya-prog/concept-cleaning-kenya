@@ -150,6 +150,10 @@ const Booking = () => {
                   {services.map((s) => (<SelectItem key={s.name} value={s.name}>{s.name}</SelectItem>))}
                 </SelectContent>
               </Select>
+              {(() => {
+                const selectedSvc = services.find((s) => s.name === formData.service);
+                return selectedSvc ? <RewardBadge amount={Number(selectedSvc.price_value)} /> : null;
+              })()}
             </div>
             <div>
               <label className="text-sm font-medium mb-1.5 block">Preferred Date *</label>

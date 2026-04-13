@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, Gift } from "lucide-react";
 
 const AdminClients = () => {
   const [clients, setClients] = useState<any[]>([]);
@@ -27,13 +27,14 @@ const AdminClients = () => {
     }
     setExpandedId(id);
     if (!clientDetails[id]) {
-      const [bookings, invoices] = await Promise.all([
+      const [bookings, invoices, rewards] = await Promise.all([
         supabase.from("bookings").select("*").eq("client_id", id).order("created_at", { ascending: false }),
         supabase.from("invoices").select("*").eq("client_id", id).order("created_at", { ascending: false }),
+        supabase.from("rewards").select("*").eq("client_id", id).order("created_at", { ascending: false }),
       ]);
       setClientDetails((prev) => ({
         ...prev,
-        [id]: { bookings: bookings.data ?? [], invoices: invoices.data ?? [] },
+        [id]: { bookings: bookings.data ?? [], invoices: invoices.data ?? [], rewards: rewards.data ?? [] },
       }));
     }
   };
