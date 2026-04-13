@@ -99,6 +99,21 @@ const AdminClients = () => {
                         </div>
                       )}
                     </div>
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground mb-1 flex items-center gap-1"><Gift className="w-3 h-3" /> Rewards</p>
+                      {details.rewards.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">None</p>
+                      ) : (
+                        <div className="space-y-1">
+                          {details.rewards.map((r: any) => (
+                            <div key={r.id} className="flex items-center justify-between bg-muted/50 rounded-lg px-3 py-2 text-xs">
+                              <span>{r.tier} · {((r.items as string[]) ?? []).join(", ")}</span>
+                              <span className="text-muted-foreground">{r.status} · KES {Number(r.amount).toLocaleString()}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
