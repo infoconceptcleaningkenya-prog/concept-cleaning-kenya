@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, Gift } from "lucide-react";
 
 const AdminClients = () => {
   const [clients, setClients] = useState<any[]>([]);
@@ -27,13 +27,14 @@ const AdminClients = () => {
     }
     setExpandedId(id);
     if (!clientDetails[id]) {
-      const [bookings, invoices] = await Promise.all([
+      const [bookings, invoices, rewards] = await Promise.all([
         supabase.from("bookings").select("*").eq("client_id", id).order("created_at", { ascending: false }),
         supabase.from("invoices").select("*").eq("client_id", id).order("created_at", { ascending: false }),
+        supabase.from("rewards").select("*").eq("client_id", id).order("created_at", { ascending: false }),
       ]);
       setClientDetails((prev) => ({
         ...prev,
-        [id]: { bookings: bookings.data ?? [], invoices: invoices.data ?? [] },
+        [id]: { bookings: bookings.data ?? [], invoices: invoices.data ?? [], rewards: rewards.data ?? [] },
       }));
     }
   };
@@ -93,6 +94,21 @@ const AdminClients = () => {
                             <div key={i.id} className="flex items-center justify-between bg-muted/50 rounded-lg px-3 py-2 text-xs">
                               <span>{i.invoice_number} · {i.service}</span>
                               <span className="text-muted-foreground">KES {Number(i.amount).toLocaleString()} · {i.status}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground mb-1 flex items-center gap-1"><Gift className="w-3 h-3" /> Rewards</p>
+                      {details.rewards.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">None</p>
+                      ) : (
+                        <div className="space-y-1">
+                          {details.rewards.map((r: any) => (
+                            <div key={r.id} className="flex items-center justify-between bg-muted/50 rounded-lg px-3 py-2 text-xs">
+                              <span>{r.tier} · {((r.items as string[]) ?? []).join(", ")}</span>
+                              <span className="text-muted-foreground">{r.status} · KES {Number(r.amount).toLocaleString()}</span>
                             </div>
                           ))}
                         </div>

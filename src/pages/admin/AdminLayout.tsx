@@ -14,6 +14,7 @@ import {
   ShoppingCart,
   Calculator,
   UserCog,
+  Gift,
 } from "lucide-react";
 
 const sidebarLinks = [
@@ -26,6 +27,7 @@ const sidebarLinks = [
   { to: "/admin/procurement", label: "Procurement", icon: ShoppingCart },
   { to: "/admin/accounting", label: "Accounting", icon: Calculator },
   { to: "/admin/hr", label: "HR / Staff", icon: UserCog },
+  { to: "/admin/rewards", label: "Rewards", icon: Gift },
   { to: "/admin/settings", label: "Settings", icon: Settings },
 ];
 

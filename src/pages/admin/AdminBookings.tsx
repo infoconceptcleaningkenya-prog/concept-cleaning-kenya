@@ -7,6 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { whatsappLink, adminBookingAlert } from "@/lib/whatsapp";
 import { generateInvoiceNumber } from "@/lib/numbering";
+import { getRewardTier } from "@/lib/rewards";
+import RewardBadge from "@/components/RewardBadge";
 
 const statusColor: Record<string, string> = {
   Pending: "bg-amber-100 text-amber-700",
@@ -35,8 +37,30 @@ const AdminBookings = () => {
   const updateStatus = async (id: string, status: string) => {
     const { error } = await supabase.from("bookings").update({ status }).eq("id", id);
     if (error) { toast.error("Failed to update"); return; }
+    const booking = bookings.find((b) => b.id === id);
     setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status } : b)));
     toast.success(`Status updated to ${status}`);
+
+    // Auto-assign reward on completion
+    if (status === "Completed" && booking) {
+      const { data: svc } = await supabase.from("services").select("price_value").eq("name", booking.service).single();
+      const amount = svc?.price_value ?? 0;
+      const tier = getRewardTier(amount);
+      if (tier) {
+        const { data: existing } = await supabase.from("rewards").select("id").eq("booking_id", id).limit(1);
+        if (!existing || existing.length === 0) {
+          await supabase.from("rewards").insert({
+            booking_id: id,
+            client_id: booking.client_id,
+            amount,
+            tier: tier.label,
+            items: tier.items,
+            status: "Pending",
+          });
+          toast.success(`🎁 ${tier.label} reward assigned!`);
+        }
+      }
+    }
   };
 
   const assignStaff = async (bookingId: string, staffId: string) => {

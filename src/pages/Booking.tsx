@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { whatsappLink, bookingConfirmationMessage } from "@/lib/whatsapp";
 import { useSearchParams } from "react-router-dom";
 import { generateBookingNumber } from "@/lib/numbering";
+import RewardBadge from "@/components/RewardBadge";
 
 const Booking = () => {
   const [searchParams] = useSearchParams();
@@ -27,7 +28,7 @@ const Booking = () => {
   });
 
   useEffect(() => {
-    supabase.from("services").select("name").eq("is_active", true).order("sort_order").then(({ data }) => {
+    supabase.from("services").select("name, price_value").eq("is_active", true).order("sort_order").then(({ data }) => {
       setServices(data ?? []);
     });
     const preselect = searchParams.get("service");
@@ -149,6 +150,10 @@ const Booking = () => {
                   {services.map((s) => (<SelectItem key={s.name} value={s.name}>{s.name}</SelectItem>))}
                 </SelectContent>
               </Select>
+              {(() => {
+                const selectedSvc = services.find((s) => s.name === formData.service);
+                return selectedSvc ? <RewardBadge amount={Number(selectedSvc.price_value)} /> : null;
+              })()}
             </div>
             <div>
               <label className="text-sm font-medium mb-1.5 block">Preferred Date *</label>
