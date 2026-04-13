@@ -425,6 +425,54 @@ export type Database = {
           },
         ]
       }
+      rewards: {
+        Row: {
+          amount: number
+          booking_id: string | null
+          client_id: string | null
+          created_at: string
+          id: string
+          items: Json
+          status: string
+          tier: string
+        }
+        Insert: {
+          amount?: number
+          booking_id?: string | null
+          client_id?: string | null
+          created_at?: string
+          id?: string
+          items?: Json
+          status?: string
+          tier: string
+        }
+        Update: {
+          amount?: number
+          booking_id?: string | null
+          client_id?: string | null
+          created_at?: string
+          id?: string
+          items?: Json
+          status?: string
+          tier?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rewards_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rewards_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       services: {
         Row: {
           category: string
