@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { whatsappLink, bookingConfirmationMessage } from "@/lib/whatsapp";
 import { useSearchParams } from "react-router-dom";
 import { generateBookingNumber } from "@/lib/numbering";
+import RewardBadge from "@/components/RewardBadge";
 
 const Booking = () => {
   const [searchParams] = useSearchParams();
