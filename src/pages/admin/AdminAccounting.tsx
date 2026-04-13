@@ -49,8 +49,16 @@ const AdminAccounting = () => {
   };
 
   const updateApproval = async (id: string, status: string) => {
-    await supabase.from("expenses").update({ approval_status: status }).eq("id", id);
-    setExpenses(expenses.map((e) => (e.id === id ? { ...e, approval_status: status } : e)));
+    const update: any = { approval_status: status };
+    if (status === "Approved") {
+      update.approved_by = "Admin";
+      update.approved_at = new Date().toISOString();
+    } else {
+      update.approved_by = null;
+      update.approved_at = null;
+    }
+    await supabase.from("expenses").update(update).eq("id", id);
+    setExpenses(expenses.map((e) => (e.id === id ? { ...e, ...update } : e)));
     toast.success(`Expense ${status}`);
   };
 
