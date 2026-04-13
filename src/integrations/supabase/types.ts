@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_settings: {
+        Row: {
+          id: string
+          key: string
+          updated_at: string
+          value: string
+        }
+        Insert: {
+          id?: string
+          key: string
+          updated_at?: string
+          value?: string
+        }
+        Update: {
+          id?: string
+          key?: string
+          updated_at?: string
+          value?: string
+        }
+        Relationships: []
+      }
       bookings: {
         Row: {
           assigned_staff_id: string | null
@@ -99,6 +120,8 @@ export type Database = {
         Row: {
           amount: number
           approval_status: string
+          approved_at: string | null
+          approved_by: string | null
           category: string
           created_at: string
           date: string
@@ -111,6 +134,8 @@ export type Database = {
         Insert: {
           amount?: number
           approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
           category?: string
           created_at?: string
           date?: string
@@ -123,6 +148,8 @@ export type Database = {
         Update: {
           amount?: number
           approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
           category?: string
           created_at?: string
           date?: string
@@ -146,6 +173,8 @@ export type Database = {
         Row: {
           amount: number
           approval_status: string
+          approved_at: string | null
+          approved_by: string | null
           booking_id: string | null
           client_id: string | null
           created_at: string
@@ -157,6 +186,8 @@ export type Database = {
         Insert: {
           amount?: number
           approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
           booking_id?: string | null
           client_id?: string | null
           created_at?: string
@@ -168,6 +199,8 @@ export type Database = {
         Update: {
           amount?: number
           approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
           booking_id?: string | null
           client_id?: string | null
           created_at?: string
@@ -235,6 +268,8 @@ export type Database = {
       lpos: {
         Row: {
           approval_status: string
+          approved_at: string | null
+          approved_by: string | null
           created_at: string
           id: string
           items: Json
@@ -246,6 +281,8 @@ export type Database = {
         }
         Insert: {
           approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
           created_at?: string
           id?: string
           items?: Json
@@ -257,6 +294,8 @@ export type Database = {
         }
         Update: {
           approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
           created_at?: string
           id?: string
           items?: Json
@@ -336,6 +375,8 @@ export type Database = {
       quotations: {
         Row: {
           approval_status: string
+          approved_at: string | null
+          approved_by: string | null
           client_id: string | null
           created_at: string
           id: string
@@ -348,6 +389,8 @@ export type Database = {
         }
         Insert: {
           approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
           client_id?: string | null
           created_at?: string
           id?: string
@@ -360,6 +403,8 @@ export type Database = {
         }
         Update: {
           approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
           client_id?: string | null
           created_at?: string
           id?: string

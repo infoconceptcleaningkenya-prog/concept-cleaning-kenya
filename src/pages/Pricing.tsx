@@ -5,22 +5,17 @@ import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 import { MessageCircle } from "lucide-react";
 import { whatsappLink } from "@/lib/whatsapp";
+import { useDiscount } from "@/hooks/useDiscount";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
   visible: (i: number) => ({ opacity: 1, y: 0, transition: { delay: i * 0.08, duration: 0.4 } }),
 };
 
-const formatPrice = (s: any) => {
-  if (s.price_type === "custom") return "Get a Quote";
-  if (s.price_type === "per_sqm") return `KES ${Number(s.price_value).toLocaleString()}/sqm`;
-  if (s.price_type === "range") return `KES ${Number(s.price_value).toLocaleString()} – ${s.price_max ? Number(s.price_max).toLocaleString() : "..."}`;
-  return `KES ${Number(s.price_value).toLocaleString()}`;
-};
-
 const Pricing = () => {
   const [services, setServices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const { discount, applyDiscount } = useDiscount();
 
   useEffect(() => {
     supabase.from("services").select("*").eq("is_active", true).order("sort_order").then(({ data }) => {
@@ -28,6 +23,17 @@ const Pricing = () => {
       setLoading(false);
     });
   }, []);
+
+  const formatPrice = (s: any, withDiscount: boolean) => {
+    if (s.price_type === "custom") return "Get a Quote";
+    const val = withDiscount ? applyDiscount(Number(s.price_value)) : Number(s.price_value);
+    if (s.price_type === "per_sqm") return `KES ${val.toLocaleString()}/sqm`;
+    if (s.price_type === "range") {
+      const max = withDiscount && s.price_max ? applyDiscount(Number(s.price_max)) : (s.price_max ? Number(s.price_max) : null);
+      return `KES ${val.toLocaleString()} – ${max ? max.toLocaleString() : "..."}`;
+    }
+    return `KES ${val.toLocaleString()}`;
+  };
 
   const grouped = services.reduce<Record<string, any[]>>((acc, s) => {
     (acc[s.category] = acc[s.category] || []).push(s);
@@ -47,6 +53,11 @@ const Pricing = () => {
 
       <section className="section-padding">
         <div className="max-w-5xl mx-auto space-y-10">
+          {discount > 0 && (
+            <div className="bg-primary/10 border border-primary/20 rounded-xl p-4 text-center">
+              <p className="text-primary font-bold text-lg">🎉 {discount}% OFF all services!</p>
+            </div>
+          )}
           {loading && <p className="text-center text-muted-foreground">Loading...</p>}
           {Object.entries(grouped).map(([category, items]) => (
             <div key={category}>
@@ -58,7 +69,12 @@ const Pricing = () => {
                     <h3 className="font-bold text-lg mb-1">{s.name}</h3>
                     <p className="text-muted-foreground text-sm mb-4 flex-1 line-clamp-2">{s.description}</p>
                     <div className="flex items-center justify-between">
-                      <span className="text-lg font-bold text-primary">{formatPrice(s)}</span>
+                      <div>
+                        {discount > 0 && s.price_type !== "custom" && (
+                          <span className="text-sm text-muted-foreground line-through mr-2">{formatPrice(s, false)}</span>
+                        )}
+                        <span className="text-lg font-bold text-primary">{formatPrice(s, true)}</span>
+                      </div>
                       <div className="flex gap-2">
                         <Button asChild size="sm">
                           <Link to={`/booking?service=${encodeURIComponent(s.name)}`}>Book</Link>

@@ -68,8 +68,16 @@ const AdminProcurement = () => {
   };
 
   const updateApproval = async (id: string, status: string) => {
-    await supabase.from("lpos").update({ approval_status: status }).eq("id", id);
-    setLpos(lpos.map((l) => (l.id === id ? { ...l, approval_status: status } : l)));
+    const update: any = { approval_status: status };
+    if (status === "Approved") {
+      update.approved_by = "Admin";
+      update.approved_at = new Date().toISOString();
+    } else {
+      update.approved_by = null;
+      update.approved_at = null;
+    }
+    await supabase.from("lpos").update(update).eq("id", id);
+    setLpos(lpos.map((l) => (l.id === id ? { ...l, ...update } : l)));
     toast.success(`LPO ${status}`);
   };
 

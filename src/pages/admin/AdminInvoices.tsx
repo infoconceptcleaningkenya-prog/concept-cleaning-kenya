@@ -28,8 +28,16 @@ const AdminInvoices = () => {
   };
 
   const updateApproval = async (id: string, approval: string) => {
-    await supabase.from("invoices").update({ approval_status: approval }).eq("id", id);
-    setInvoices((prev) => prev.map((i) => (i.id === id ? { ...i, approval_status: approval } : i)));
+    const update: any = { approval_status: approval };
+    if (approval === "Approved") {
+      update.approved_by = "Admin";
+      update.approved_at = new Date().toISOString();
+    } else {
+      update.approved_by = null;
+      update.approved_at = null;
+    }
+    await supabase.from("invoices").update(update).eq("id", id);
+    setInvoices((prev) => prev.map((i) => (i.id === id ? { ...i, ...update } : i)));
     toast.success(`Approval ${approval}`);
   };
 
