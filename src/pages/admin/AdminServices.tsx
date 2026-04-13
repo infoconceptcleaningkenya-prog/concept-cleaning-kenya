@@ -7,7 +7,7 @@ import { Plus, Trash2, Pencil } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
-const categories = ["Cleaning", "Fumigation", "Car Detailing", "Maintenance"];
+const categories = ["Cleaning", "Fumigation", "Car Detailing", "Maintenance", "Package"];
 const priceTypes = [
   { value: "fixed", label: "Fixed Price" },
   { value: "range", label: "Price Range" },
