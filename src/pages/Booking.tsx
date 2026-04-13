@@ -28,7 +28,7 @@ const Booking = () => {
   });
 
   useEffect(() => {
-    supabase.from("services").select("name").eq("is_active", true).order("sort_order").then(({ data }) => {
+    supabase.from("services").select("name, price_value").eq("is_active", true).order("sort_order").then(({ data }) => {
       setServices(data ?? []);
     });
     const preselect = searchParams.get("service");
