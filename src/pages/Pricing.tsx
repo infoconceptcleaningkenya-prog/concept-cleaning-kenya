@@ -76,7 +76,8 @@ const Pricing = () => {
           {packages.length > 0 && (
             <div>
               <h2 className="text-2xl font-bold mb-2">🔥 Combo Packages</h2>
-              <p className="text-muted-foreground text-sm mb-5">Save more with packages + FREE cleaning products</p>
+              <p className="text-muted-foreground text-sm mb-2">Save more with packages + FREE cleaning products</p>
+              <p className="text-primary font-semibold text-sm mb-5 animate-pulse">🎁 Book any package and get FREE cleaning detergents!</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 {packages.map((pkg) => (
                   <PackageCard key={pkg.id} service={pkg} discount={discount} applyDiscount={applyDiscount} />

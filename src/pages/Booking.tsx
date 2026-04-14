@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { whatsappLink, bookingConfirmationMessage } from "@/lib/whatsapp";
+import { getRewardTier } from "@/lib/rewards";
 import { useSearchParams } from "react-router-dom";
 import { generateBookingNumber } from "@/lib/numbering";
 import RewardBadge from "@/components/RewardBadge";
@@ -83,10 +84,13 @@ const Booking = () => {
     }
   };
 
-  const waMessage = bookingConfirmationMessage({
+  const selectedSvcForWa = services.find((s) => s.name === formData.service);
+  const rewardForWa = selectedSvcForWa ? getRewardTier(Number(selectedSvcForWa.price_value)) : null;
+
+  const waMessage = `${bookingConfirmationMessage({
     name: formData.name, phone: formData.phone, service: formData.service,
     location: formData.location, date: date ? format(date, "PPP") : "",
-  });
+  })}${rewardForWa ? `\n\nFree Rewards:\n${rewardForWa.items.map((i) => `- ${i}`).join("\n")}` : ""}`;
 
   if (submitted) {
     return (
