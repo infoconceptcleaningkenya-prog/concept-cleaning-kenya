@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { whatsappLink, bookingConfirmationMessage } from "@/lib/whatsapp";
+import { getRewardTier } from "@/lib/rewards";
 import { useSearchParams } from "react-router-dom";
 import { generateBookingNumber } from "@/lib/numbering";
 import RewardBadge from "@/components/RewardBadge";
