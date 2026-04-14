@@ -1,18 +1,19 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, CheckCircle, Sparkles, Shield, Clock, MessageCircle } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, Sparkles, Shield, Clock, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
 import heroImage from "@/assets/hero-cleaning.jpg";
 import { whatsappLink } from "@/lib/whatsapp";
 import RewardsSection from "@/components/RewardsSection";
+import AreasWeServe from "@/components/AreasWeServe";
+import PageHead from "@/components/PageHead";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
   visible: (i: number) => ({
-    opacity: 1,
-    y: 0,
+    opacity: 1, y: 0,
     transition: { delay: i * 0.1, duration: 0.5 },
   }),
 };
@@ -38,10 +39,17 @@ const Index = () => {
 
   return (
     <div>
+      <PageHead
+        title="Cleaning Services in Nairobi | Sofa, Carpet, Deep Cleaning & Car Detailing"
+        description="Affordable and professional cleaning services in Nairobi, Kiambu, Kajiado and Machakos. Book sofa cleaning, carpet cleaning, deep cleaning, fumigation and car detailing."
+        keywords="cleaning services Nairobi, sofa cleaning Nairobi, carpet cleaning Nairobi, house cleaning Nairobi, car detailing Nairobi, cleaning services Kiambu, cleaning services Kitengela, cleaning services Syokimau, cleaning services Ruiru"
+        canonical="https://concept-cleaning-kenya.lovable.app"
+      />
+
       {/* Hero */}
       <section className="relative overflow-hidden bg-foreground text-background section-padding pt-24 sm:pt-32 lg:pt-36">
         <div className="absolute inset-0">
-          <img src={heroImage} alt="Professional cleaning team" className="w-full h-full object-cover opacity-20" width={1920} height={1080} loading="eager" />
+          <img src={heroImage} alt="Professional cleaning team in Nairobi" className="w-full h-full object-cover opacity-20" width={1920} height={1080} loading="eager" />
         </div>
         <div className="absolute inset-0 bg-gradient-to-br from-foreground via-foreground/90 to-primary/20" />
         <div className="relative max-w-7xl mx-auto">
@@ -54,7 +62,7 @@ const Index = () => {
               <span className="text-primary">Car Detailing</span> Services
             </h1>
             <p className="text-background/60 text-lg sm:text-xl leading-relaxed mb-8 max-w-lg">
-              From homes to cars, we deliver spotless results every time. Serving Nairobi, Mombasa and beyond.
+              From homes to cars, we deliver spotless results every time. Serving Nairobi, Kiambu, Kajiado and Machakos.
             </p>
             <div className="flex flex-col sm:flex-row gap-3">
               <Button asChild size="lg" className="text-base">
@@ -102,7 +110,7 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Services Preview — now dynamic from DB */}
+      {/* Services Preview */}
       <section className="section-padding bg-muted/50">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-end justify-between mb-10">
@@ -142,8 +150,11 @@ const Index = () => {
         </div>
       </section>
 
+      {/* Areas We Serve */}
+      <AreasWeServe />
+
       {/* Recent Work */}
-      <section className="section-padding">
+      <section className="section-padding bg-muted/50">
         <div className="max-w-7xl mx-auto">
           <div className="flex items-end justify-between mb-10">
             <div>
@@ -164,7 +175,7 @@ const Index = () => {
                   <div className="grid grid-cols-2 h-48">
                     <div className="relative">
                       {item.before_image_url ? (
-                        <img src={item.before_image_url} alt="Before" className="w-full h-full object-cover" loading="lazy" />
+                        <img src={item.before_image_url} alt={`Before - ${item.title}`} className="w-full h-full object-cover" loading="lazy" />
                       ) : (
                         <div className="w-full h-full bg-muted flex items-center justify-center text-xs text-muted-foreground">Before</div>
                       )}
@@ -172,7 +183,7 @@ const Index = () => {
                     </div>
                     <div className="relative">
                       {item.after_image_url ? (
-                        <img src={item.after_image_url} alt="After" className="w-full h-full object-cover" loading="lazy" />
+                        <img src={item.after_image_url} alt={`After - ${item.title}`} className="w-full h-full object-cover" loading="lazy" />
                       ) : (
                         <div className="w-full h-full bg-muted flex items-center justify-center text-xs text-muted-foreground">After</div>
                       )}
@@ -197,7 +208,8 @@ const Index = () => {
       <section className="section-padding bg-foreground text-background">
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="text-3xl sm:text-4xl font-bold mb-4">Ready to Get Started?</h2>
-          <p className="text-background/60 mb-8 text-lg">Book your cleaning or detailing service today.</p>
+          <p className="text-background/60 mb-4 text-lg">Book your cleaning or detailing service today.</p>
+          <p className="text-primary font-semibold mb-8">🔥 Save more with packages + FREE cleaning products</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Button asChild size="lg">
               <Link to="/booking">Book a Service <ArrowRight className="w-4 h-4 ml-2" /></Link>

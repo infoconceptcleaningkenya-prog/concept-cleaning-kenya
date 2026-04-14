@@ -6,6 +6,8 @@ import { motion } from "framer-motion";
 import { MessageCircle } from "lucide-react";
 import { whatsappLink } from "@/lib/whatsapp";
 import { useDiscount } from "@/hooks/useDiscount";
+import PageHead from "@/components/PageHead";
+import PackageCard from "@/components/PackageCard";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -35,13 +37,23 @@ const Pricing = () => {
     return `KES ${val.toLocaleString()}`;
   };
 
-  const grouped = services.reduce<Record<string, any[]>>((acc, s) => {
+  const packages = services.filter((s) => s.category === "Package");
+  const individual = services.filter((s) => s.category !== "Package");
+
+  const grouped = individual.reduce<Record<string, any[]>>((acc, s) => {
     (acc[s.category] = acc[s.category] || []).push(s);
     return acc;
   }, {});
 
   return (
     <div>
+      <PageHead
+        title="Cleaning Prices in Nairobi | Affordable Packages & Rates"
+        description="Transparent pricing for professional cleaning services in Nairobi. View our combo packages, individual service rates, and free reward offers."
+        keywords="cleaning prices Nairobi, affordable cleaning, cleaning packages Kenya"
+        canonical="https://concept-cleaning-kenya.lovable.app/pricing"
+      />
+
       <section className="section-padding bg-foreground text-background pt-24 sm:pt-32">
         <div className="max-w-7xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl">
@@ -59,6 +71,21 @@ const Pricing = () => {
             </div>
           )}
           {loading && <p className="text-center text-muted-foreground">Loading...</p>}
+
+          {/* Packages */}
+          {packages.length > 0 && (
+            <div>
+              <h2 className="text-2xl font-bold mb-2">🔥 Combo Packages</h2>
+              <p className="text-muted-foreground text-sm mb-5">Save more with packages + FREE cleaning products</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                {packages.map((pkg) => (
+                  <PackageCard key={pkg.id} service={pkg} discount={discount} applyDiscount={applyDiscount} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Individual */}
           {Object.entries(grouped).map(([category, items]) => (
             <div key={category}>
               <h2 className="text-2xl font-bold mb-5">{category}</h2>

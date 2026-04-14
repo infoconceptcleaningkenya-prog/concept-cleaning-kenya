@@ -4,8 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
-import { whatsappLink } from "@/lib/whatsapp";
-import { MessageCircle } from "lucide-react";
+import PageHead from "@/components/PageHead";
+import PackageCard from "@/components/PackageCard";
+import { useDiscount } from "@/hooks/useDiscount";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -22,6 +23,7 @@ const formatPrice = (s: any) => {
 const Services = () => {
   const [services, setServices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const { discount, applyDiscount } = useDiscount();
 
   useEffect(() => {
     supabase.from("services").select("*").eq("is_active", true).order("sort_order").then(({ data }) => {
@@ -30,8 +32,18 @@ const Services = () => {
     });
   }, []);
 
+  const packages = services.filter((s) => s.category === "Package");
+  const individual = services.filter((s) => s.category !== "Package");
+
   return (
     <div>
+      <PageHead
+        title="Professional Cleaning Services in Nairobi, Kiambu, Kajiado & Machakos"
+        description="Browse our full range of professional cleaning services including sofa cleaning, carpet cleaning, deep cleaning, fumigation, car detailing and combo packages."
+        keywords="cleaning services Nairobi, sofa cleaning, carpet cleaning, deep cleaning, fumigation, car detailing, cleaning packages"
+        canonical="https://concept-cleaning-kenya.lovable.app/services"
+      />
+
       <section className="section-padding bg-foreground text-background pt-24 sm:pt-32">
         <div className="max-w-7xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl">
@@ -41,20 +53,32 @@ const Services = () => {
         </div>
       </section>
 
+      {/* Packages Section */}
+      {packages.length > 0 && (
+        <section className="section-padding bg-accent/30">
+          <div className="max-w-7xl mx-auto">
+            <div className="text-center mb-8">
+              <h2 className="text-2xl sm:text-3xl font-bold mb-2">🔥 Combo Packages</h2>
+              <p className="text-muted-foreground">Save more with packages + FREE cleaning products</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-6">
+              {packages.map((pkg) => (
+                <PackageCard key={pkg.id} service={pkg} discount={discount} applyDiscount={applyDiscount} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Individual Services */}
       <section className="section-padding">
         <div className="max-w-7xl mx-auto">
+          <h2 className="text-2xl font-bold mb-6">Individual Services</h2>
           {loading && <p className="text-center text-muted-foreground">Loading...</p>}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {services.map((service, i) => (
-              <motion.div
-                key={service.id}
-                custom={i}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                variants={fadeUp}
-                className="p-6 rounded-2xl bg-card border border-border hover:shadow-lg transition-shadow flex flex-col"
-              >
+            {individual.map((service, i) => (
+              <motion.div key={service.id} custom={i} initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}
+                className="p-6 rounded-2xl bg-card border border-border hover:shadow-lg transition-shadow flex flex-col">
                 <div className="w-12 h-12 rounded-xl bg-accent flex items-center justify-center mb-4">
                   <Sparkles className="w-6 h-6 text-accent-foreground" />
                 </div>
