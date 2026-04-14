@@ -50,7 +50,7 @@ const ServiceDetail = () => {
       "@type": "LocalBusiness",
       "name": "Concept Cleaning Services",
       "telephone": "+254796563741",
-      "areaServed": ["Nairobi", "Mombasa", "Kenya"],
+      "areaServed": ["Nairobi", "Kiambu", "Kajiado", "Machakos"],
     },
     "offers": service.price_type !== "custom" ? {
       "@type": "Offer",
