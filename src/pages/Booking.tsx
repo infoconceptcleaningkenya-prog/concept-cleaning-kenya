@@ -83,10 +83,13 @@ const Booking = () => {
     }
   };
 
-  const waMessage = bookingConfirmationMessage({
+  const selectedSvcForWa = services.find((s) => s.name === formData.service);
+  const rewardForWa = selectedSvcForWa ? getRewardTier(Number(selectedSvcForWa.price_value)) : null;
+
+  const waMessage = `${bookingConfirmationMessage({
     name: formData.name, phone: formData.phone, service: formData.service,
     location: formData.location, date: date ? format(date, "PPP") : "",
-  });
+  })}${rewardForWa ? `\n\nFree Rewards:\n${rewardForWa.items.map((i) => `- ${i}`).join("\n")}` : ""}`;
 
   if (submitted) {
     return (
