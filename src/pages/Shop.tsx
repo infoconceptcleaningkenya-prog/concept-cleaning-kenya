@@ -7,6 +7,8 @@ import { useCart } from "@/contexts/CartContext";
 import { motion } from "framer-motion";
 import PageHead from "@/components/PageHead";
 import ShopCheckout from "@/components/ShopCheckout";
+import ProductGallery from "@/components/ProductGallery";
+import { getFreeDeliveryRemaining, FREE_DELIVERY_THRESHOLD_VALUE } from "@/lib/delivery";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -17,6 +19,7 @@ const Shop = () => {
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCheckout, setShowCheckout] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
   const { items, addItem, updateQty, removeItem, total, count } = useCart();
 
   useEffect(() => {
@@ -32,6 +35,7 @@ const Shop = () => {
   }, []);
 
   const getCartQty = (id: string) => items.find((i) => i.id === id)?.qty ?? 0;
+  const remaining = getFreeDeliveryRemaining(total);
 
   return (
     <div className="py-12 sm:py-16">
@@ -48,7 +52,37 @@ const Shop = () => {
           <p className="text-muted-foreground max-w-2xl mx-auto">
             Professional-grade cleaning products delivered to your door. The same products we use in our services!
           </p>
+          <p className="text-sm text-primary font-semibold mt-2">
+            🎁 FREE delivery on orders above KES {FREE_DELIVERY_THRESHOLD_VALUE.toLocaleString()}!
+          </p>
         </div>
+
+        {/* Product detail modal */}
+        {selectedProduct && (
+          <div className="fixed inset-0 z-50 bg-foreground/50 flex items-center justify-center p-4" onClick={() => setSelectedProduct(null)}>
+            <Card className="w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+              <CardContent className="p-5 space-y-4">
+                <ProductGallery
+                  mainImage={selectedProduct.image_url}
+                  additionalImages={selectedProduct.additional_images || []}
+                  name={selectedProduct.name}
+                />
+                <h2 className="text-xl font-bold text-foreground">{selectedProduct.name}</h2>
+                <p className="text-muted-foreground text-sm">{selectedProduct.description}</p>
+                <p className="text-xl font-bold text-primary">KES {Number(selectedProduct.price).toLocaleString()}</p>
+                <Button
+                  className="w-full"
+                  onClick={() => {
+                    addItem({ id: selectedProduct.id, name: selectedProduct.name, price: selectedProduct.price, image_url: selectedProduct.image_url });
+                    setSelectedProduct(null);
+                  }}
+                >
+                  <ShoppingCart className="w-4 h-4 mr-1" /> Add to Cart
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -62,7 +96,7 @@ const Shop = () => {
               const qty = getCartQty(p.id);
               return (
                 <motion.div key={p.id} custom={i} initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}>
-                  <Card className="overflow-hidden hover:shadow-lg transition-shadow">
+                  <Card className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer" onClick={() => setSelectedProduct(p)}>
                     <div className="aspect-[4/3] bg-muted flex items-center justify-center">
                       {p.image_url ? (
                         <img src={p.image_url} alt={p.name} className="w-full h-full object-cover" loading="lazy" />
@@ -70,7 +104,7 @@ const Shop = () => {
                         <Package className="w-16 h-16 text-muted-foreground/40" />
                       )}
                     </div>
-                    <CardContent className="p-5 space-y-3">
+                    <CardContent className="p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
                       <h3 className="font-semibold text-foreground">{p.name}</h3>
                       <p className="text-sm text-muted-foreground line-clamp-2">{p.description}</p>
                       <p className="text-lg font-bold text-primary">KES {Number(p.price).toLocaleString()}</p>
@@ -112,7 +146,12 @@ const Shop = () => {
             className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-primary text-primary-foreground px-6 py-3 rounded-full shadow-xl flex items-center gap-4"
           >
             <ShoppingCart className="w-5 h-5" />
-            <span className="font-semibold">{count} item{count > 1 ? "s" : ""} — KES {total.toLocaleString()}</span>
+            <div className="text-center">
+              <span className="font-semibold">{count} item{count > 1 ? "s" : ""} — KES {total.toLocaleString()}</span>
+              {remaining > 0 && (
+                <p className="text-xs opacity-80">Add KES {remaining.toLocaleString()} more for FREE delivery 🎁</p>
+              )}
+            </div>
             <Button size="sm" variant="secondary" onClick={() => setShowCheckout(true)}>
               Checkout
             </Button>
