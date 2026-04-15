@@ -32,6 +32,7 @@ import AdminHR from "./pages/admin/AdminHR";
 import AdminSettings from "./pages/admin/AdminSettings";
 import AdminRewards from "./pages/admin/AdminRewards";
 import AdminProducts from "./pages/admin/AdminProducts";
+import AdminOrders from "./pages/admin/AdminOrders";
 
 const queryClient = new QueryClient();
 
@@ -71,6 +72,7 @@ const App = () => (
               <Route path="hr" element={<AdminHR />} />
               <Route path="rewards" element={<AdminRewards />} />
               <Route path="products" element={<AdminProducts />} />
+              <Route path="orders" element={<AdminOrders />} />
               <Route path="settings" element={<AdminSettings />} />
             </Route>
 

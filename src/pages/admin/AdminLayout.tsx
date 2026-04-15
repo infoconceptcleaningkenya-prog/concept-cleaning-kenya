@@ -30,6 +30,7 @@ const sidebarLinks = [
   { to: "/admin/hr", label: "HR / Staff", icon: UserCog },
   { to: "/admin/rewards", label: "Rewards", icon: Gift },
   { to: "/admin/products", label: "Products", icon: Package },
+  { to: "/admin/orders", label: "Orders", icon: Truck },
   { to: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
