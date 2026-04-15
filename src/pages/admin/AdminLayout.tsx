@@ -16,6 +16,7 @@ import {
   UserCog,
   Gift,
   Package,
+  Truck,
 } from "lucide-react";
 
 const sidebarLinks = [
