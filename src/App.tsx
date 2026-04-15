@@ -5,6 +5,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
+import { CartProvider } from "@/contexts/CartContext";
 import PublicLayout from "@/components/PublicLayout";
 import Index from "./pages/Index";
 import About from "./pages/About";
@@ -14,6 +15,7 @@ import Pricing from "./pages/Pricing";
 import Portfolio from "./pages/Portfolio";
 import Booking from "./pages/Booking";
 import Contact from "./pages/Contact";
+import Shop from "./pages/Shop";
 import NotFound from "./pages/NotFound";
 
 import AdminLogin from "./pages/admin/AdminLogin";
@@ -29,6 +31,7 @@ import AdminAccounting from "./pages/admin/AdminAccounting";
 import AdminHR from "./pages/admin/AdminHR";
 import AdminSettings from "./pages/admin/AdminSettings";
 import AdminRewards from "./pages/admin/AdminRewards";
+import AdminProducts from "./pages/admin/AdminProducts";
 
 const queryClient = new QueryClient();
 
@@ -38,6 +41,7 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <Sonner />
+        <CartProvider>
         <BrowserRouter>
           <Routes>
             {/* Public */}
@@ -50,6 +54,7 @@ const App = () => (
               <Route path="/portfolio" element={<Portfolio />} />
               <Route path="/booking" element={<Booking />} />
               <Route path="/contact" element={<Contact />} />
+              <Route path="/shop" element={<Shop />} />
             </Route>
 
             {/* Admin */}
@@ -65,12 +70,14 @@ const App = () => (
               <Route path="accounting" element={<AdminAccounting />} />
               <Route path="hr" element={<AdminHR />} />
               <Route path="rewards" element={<AdminRewards />} />
+              <Route path="products" element={<AdminProducts />} />
               <Route path="settings" element={<AdminSettings />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
+        </CartProvider>
       </TooltipProvider>
     </QueryClientProvider>
   </HelmetProvider>
