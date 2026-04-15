@@ -12,6 +12,7 @@ interface Product {
   description: string | null;
   price: number;
   image_url: string | null;
+  additional_images: string[] | null;
   category: string;
   is_active: boolean;
   sort_order: number;
@@ -22,6 +23,7 @@ const empty: Omit<Product, "id"> = {
   description: "",
   price: 0,
   image_url: "",
+  additional_images: [],
   category: "Cleaning",
   is_active: true,
   sort_order: 0,
@@ -45,11 +47,13 @@ const AdminProducts = () => {
 
   const save = async () => {
     if (!editing) return;
+    const additionalImgs = (editing.additional_images || []).filter((u) => u.trim());
     const payload = {
       name: editing.name,
       description: editing.description,
       price: editing.price,
       image_url: editing.image_url || null,
+      additional_images: additionalImgs,
       category: editing.category,
       is_active: editing.is_active,
       sort_order: editing.sort_order,
@@ -74,6 +78,21 @@ const AdminProducts = () => {
     await supabase.from("products").delete().eq("id", id);
     toast({ title: "Product deleted" });
     load();
+  };
+
+  const updateAdditionalImage = (index: number, value: string) => {
+    if (!editing) return;
+    const imgs = [...(editing.additional_images || [])];
+    imgs[index] = value;
+    setEditing({ ...editing, additional_images: imgs });
+  };
+
+  const addAdditionalImage = () => {
+    if (!editing) return;
+    const imgs = [...(editing.additional_images || [])];
+    if (imgs.length >= 3) return;
+    imgs.push("");
+    setEditing({ ...editing, additional_images: imgs });
   };
 
   return (
@@ -106,7 +125,38 @@ const AdminProducts = () => {
               <Input type="number" placeholder="Price (KES)" value={editing.price} onChange={(e) => setEditing({ ...editing, price: Number(e.target.value) })} />
               <Input type="number" placeholder="Sort Order" value={editing.sort_order} onChange={(e) => setEditing({ ...editing, sort_order: Number(e.target.value) })} />
             </div>
-            <Input placeholder="Image URL" value={editing.image_url ?? ""} onChange={(e) => setEditing({ ...editing, image_url: e.target.value })} />
+            <Input placeholder="Main Image URL" value={editing.image_url ?? ""} onChange={(e) => setEditing({ ...editing, image_url: e.target.value })} />
+            
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-foreground">Additional Images (up to 3)</p>
+              {(editing.additional_images || []).map((url, i) => (
+                <div key={i} className="flex gap-2">
+                  <Input
+                    placeholder={`Image URL ${i + 1}`}
+                    value={url}
+                    onChange={(e) => updateAdditionalImage(i, e.target.value)}
+                    className="flex-1"
+                  />
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => {
+                      const imgs = [...(editing.additional_images || [])];
+                      imgs.splice(i, 1);
+                      setEditing({ ...editing, additional_images: imgs });
+                    }}
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+              ))}
+              {(editing.additional_images || []).length < 3 && (
+                <Button size="sm" variant="outline" onClick={addAdditionalImage}>
+                  <Plus className="w-3 h-3 mr-1" /> Add Image
+                </Button>
+              )}
+            </div>
+
             <div className="flex items-center gap-3">
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={editing.is_active} onChange={(e) => setEditing({ ...editing, is_active: e.target.checked })} />
@@ -125,7 +175,10 @@ const AdminProducts = () => {
           <div key={p.id} className="flex items-center justify-between gap-3 p-3 rounded-lg border border-border bg-card">
             <div className="flex-1 min-w-0">
               <p className="font-medium text-sm truncate">{p.name}</p>
-              <p className="text-xs text-muted-foreground">KES {Number(p.price).toLocaleString()} {!p.is_active && "• Inactive"}</p>
+              <p className="text-xs text-muted-foreground">
+                KES {Number(p.price).toLocaleString()} {!p.is_active && "• Inactive"}
+                {(p.additional_images?.length ?? 0) > 0 && ` • ${p.additional_images!.length} extra images`}
+              </p>
             </div>
             <div className="flex gap-1">
               <Button size="icon" variant="ghost" onClick={() => { setEditing(p); setIsNew(false); }}>

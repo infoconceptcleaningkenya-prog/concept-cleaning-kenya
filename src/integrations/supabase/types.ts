@@ -116,6 +116,27 @@ export type Database = {
         }
         Relationships: []
       }
+      delivery_zones: {
+        Row: {
+          areas: string[]
+          fee: number
+          id: string
+          zone_name: string
+        }
+        Insert: {
+          areas?: string[]
+          fee?: number
+          id?: string
+          zone_name: string
+        }
+        Update: {
+          areas?: string[]
+          fee?: number
+          id?: string
+          zone_name?: string
+        }
+        Relationships: []
+      }
       expenses: {
         Row: {
           amount: number
@@ -315,6 +336,51 @@ export type Database = {
           },
         ]
       }
+      orders: {
+        Row: {
+          created_at: string
+          customer_location: string
+          customer_name: string
+          customer_phone: string
+          delivery_fee: number
+          delivery_zone: string | null
+          grand_total: number
+          id: string
+          items: Json
+          order_number: string
+          product_total: number
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          customer_location: string
+          customer_name: string
+          customer_phone: string
+          delivery_fee?: number
+          delivery_zone?: string | null
+          grand_total?: number
+          id?: string
+          items?: Json
+          order_number: string
+          product_total?: number
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          customer_location?: string
+          customer_name?: string
+          customer_phone?: string
+          delivery_fee?: number
+          delivery_zone?: string | null
+          grand_total?: number
+          id?: string
+          items?: Json
+          order_number?: string
+          product_total?: number
+          status?: string
+        }
+        Relationships: []
+      }
       portfolio_posts: {
         Row: {
           after_image_url: string | null
@@ -374,6 +440,7 @@ export type Database = {
       }
       products: {
         Row: {
+          additional_images: string[] | null
           category: string
           created_at: string
           description: string | null
@@ -385,6 +452,7 @@ export type Database = {
           sort_order: number
         }
         Insert: {
+          additional_images?: string[] | null
           category?: string
           created_at?: string
           description?: string | null
@@ -396,6 +464,7 @@ export type Database = {
           sort_order?: number
         }
         Update: {
+          additional_images?: string[] | null
           category?: string
           created_at?: string
           description?: string | null

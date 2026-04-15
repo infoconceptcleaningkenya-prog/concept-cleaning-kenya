@@ -1,30 +1,66 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MessageCircle, X, Minus, Plus } from "lucide-react";
+import { MessageCircle, X, Minus, Plus, Truck } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
-import { whatsappLink } from "@/lib/whatsapp";
+import { supabase } from "@/integrations/supabase/client";
+import { getDeliveryFee, getFreeDeliveryRemaining, generateOrderNumber, FREE_DELIVERY_THRESHOLD_VALUE, type DeliveryZone } from "@/lib/delivery";
+import OrderConfirmation from "@/components/OrderConfirmation";
 
 const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
-  const { items, total, updateQty, removeItem, clearCart } = useCart();
+  const { items, total, updateQty, clearCart } = useCart();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [location, setLocation] = useState("");
+  const [zones, setZones] = useState<DeliveryZone[]>([]);
+  const [orderPlaced, setOrderPlaced] = useState<any>(null);
 
-  const buildMessage = () => {
-    const productList = items
-      .map((i) => `• ${i.name} x${i.qty} — KES ${(i.price * i.qty).toLocaleString()}`)
-      .join("\n");
-    return `Hello Concept Cleaning Services,\n\nI would like to order the following products:\n\n${productList}\n\nTotal Amount: KES ${total.toLocaleString()}\n\nMy Details:\nName: ${name}\nPhone: ${phone}\nLocation: ${location}\n\nPlease confirm my order.`;
-  };
+  useEffect(() => {
+    supabase.from("delivery_zones").select("*").then(({ data }) => setZones((data as DeliveryZone[]) ?? []));
+  }, []);
 
-  const handleOrder = () => {
+  const delivery = getDeliveryFee(total, location, zones);
+  const grandTotal = total + delivery.fee;
+  const remaining = getFreeDeliveryRemaining(total);
+
+  const handleOrder = async () => {
     if (!name.trim() || !phone.trim() || !location.trim()) return;
-    window.open(whatsappLink(buildMessage()), "_blank");
+
+    const orderNumber = generateOrderNumber();
+    const orderItems = items.map((i) => ({ name: i.name, qty: i.qty, price: i.price }));
+
+    await supabase.from("orders").insert({
+      order_number: orderNumber,
+      customer_name: name,
+      customer_phone: phone,
+      customer_location: location,
+      delivery_zone: delivery.zone,
+      items: orderItems,
+      product_total: total,
+      delivery_fee: delivery.fee,
+      grand_total: grandTotal,
+      status: "Pending",
+    });
+
+    setOrderPlaced({
+      orderNumber,
+      items: orderItems,
+      productTotal: total,
+      deliveryFee: delivery.fee,
+      grandTotal,
+      customerName: name,
+      customerPhone: phone,
+      location,
+      status: "Pending",
+    });
+
     clearCart();
-    onClose();
   };
+
+  if (orderPlaced) {
+    return <OrderConfirmation order={orderPlaced} onClose={onClose} />;
+  }
 
   return (
     <div className="fixed inset-0 z-50 bg-foreground/50 flex items-end sm:items-center justify-center p-4">
@@ -61,15 +97,45 @@ const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
                 ))}
               </div>
 
-              <div className="flex justify-between text-lg font-bold pt-2">
-                <span>Total</span>
-                <span className="text-primary">KES {total.toLocaleString()}</span>
+              {/* Delivery info */}
+              <div className="bg-muted rounded-lg p-3 space-y-1">
+                <div className="flex items-center gap-2 text-sm font-medium">
+                  <Truck className="w-4 h-4" />
+                  <span>Delivery</span>
+                </div>
+                {remaining > 0 ? (
+                  <p className="text-xs text-primary font-semibold">
+                    Add KES {remaining.toLocaleString()} more to get FREE delivery 🎁
+                  </p>
+                ) : (
+                  <p className="text-xs font-semibold text-primary">You qualify for FREE delivery 🎉</p>
+                )}
+                {location.trim() && (
+                  <p className="text-xs text-muted-foreground">
+                    {delivery.freeDelivery ? "Free Delivery" : `${delivery.zone}: KES ${delivery.fee.toLocaleString()}`}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1 pt-2">
+                <div className="flex justify-between text-sm">
+                  <span>Products</span>
+                  <span>KES {total.toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span>Delivery</span>
+                  <span>{delivery.freeDelivery ? "FREE 🎉" : `KES ${delivery.fee.toLocaleString()}`}</span>
+                </div>
+                <div className="flex justify-between text-lg font-bold pt-1">
+                  <span>Total</span>
+                  <span className="text-primary">KES {grandTotal.toLocaleString()}</span>
+                </div>
               </div>
 
               <div className="space-y-3 pt-2">
                 <Input placeholder="Your Name" value={name} onChange={(e) => setName(e.target.value)} />
                 <Input placeholder="Phone Number" value={phone} onChange={(e) => setPhone(e.target.value)} />
-                <Input placeholder="Delivery Location" value={location} onChange={(e) => setLocation(e.target.value)} />
+                <Input placeholder="Delivery Location (e.g. Westlands, Ruaka)" value={location} onChange={(e) => setLocation(e.target.value)} />
               </div>
 
               <Button
@@ -78,7 +144,7 @@ const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
                 onClick={handleOrder}
                 disabled={!name.trim() || !phone.trim() || !location.trim()}
               >
-                <MessageCircle className="w-4 h-4 mr-2" /> Order via WhatsApp
+                <MessageCircle className="w-4 h-4 mr-2" /> Place Order — KES {grandTotal.toLocaleString()}
               </Button>
             </>
           )}
