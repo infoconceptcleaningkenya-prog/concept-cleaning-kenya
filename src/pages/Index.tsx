@@ -88,6 +88,29 @@ const Index = () => {
       {/* Rewards Marketing */}
       <RewardsSection />
 
+      {/* Latest from Blog */}
+      {latestPosts.length > 0 && (
+        <section className="section-padding">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex items-end justify-between mb-10">
+              <div>
+                <h2 className="text-3xl sm:text-4xl font-bold mb-2">Latest from the Blog</h2>
+                <p className="text-muted-foreground">Cleaning tips, guides and news.</p>
+              </div>
+              <Link to="/blog" className="hidden sm:flex items-center gap-1 text-primary font-medium text-sm hover:underline">
+                View All <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {latestPosts.map((p) => <BlogCard key={p.id} post={p} />)}
+            </div>
+            <div className="sm:hidden mt-6 text-center">
+              <Link to="/blog" className="text-primary font-medium text-sm hover:underline">View All Posts →</Link>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Why Choose Us */}
       <section className="section-padding">
         <div className="max-w-7xl mx-auto">
