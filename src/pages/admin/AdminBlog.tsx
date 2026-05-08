@@ -390,11 +390,21 @@ const AdminBlog = () => {
               </select>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground mb-1">Caption (editable)</p>
-              <Textarea rows={10} value={shareCaption} onChange={(e) => setShareCaption(e.target.value)} />
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-xs text-muted-foreground">Caption (editable)</p>
+                <button type="button" onClick={() => copyText(shareCaption, "Caption")} className="text-xs text-primary hover:underline">Copy Caption</button>
+              </div>
+              <Textarea rows={8} value={shareCaption} onChange={(e) => setShareCaption(e.target.value)} />
+            </div>
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-xs text-muted-foreground">Hashtags (auto-generated, editable)</p>
+                <button type="button" onClick={() => copyText(shareHashtags, "Hashtags")} className="text-xs text-primary hover:underline">Copy Hashtags</button>
+              </div>
+              <Textarea rows={3} value={shareHashtags} onChange={(e) => setShareHashtags(e.target.value)} />
             </div>
             {shareTarget?.featured_image_url && (
-              <img src={shareTarget.featured_image_url} alt="" className="w-full max-h-48 object-cover rounded" />
+              <img src={shareTarget.featured_image_url} alt="" className="w-full max-h-40 object-cover rounded" />
             )}
             {!shareTarget?.featured_image_url && (
               <p className="text-xs text-destructive">⚠ This post has no featured image. Instagram requires an image.</p>
