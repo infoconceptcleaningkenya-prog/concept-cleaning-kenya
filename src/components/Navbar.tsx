@@ -10,6 +10,7 @@ const navLinks = [
   { to: "/pricing", label: "Pricing" },
   { to: "/portfolio", label: "Our Work" },
   { to: "/shop", label: "Shop" },
+  { to: "/blog", label: "Blog" },
   { to: "/booking", label: "Book Now" },
   { to: "/contact", label: "Contact" },
 ];

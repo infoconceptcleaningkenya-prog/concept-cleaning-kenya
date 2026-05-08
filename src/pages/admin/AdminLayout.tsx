@@ -17,6 +17,7 @@ import {
   Gift,
   Package,
   Truck,
+  Newspaper,
 } from "lucide-react";
 
 const sidebarLinks = [
@@ -32,6 +33,7 @@ const sidebarLinks = [
   { to: "/admin/rewards", label: "Rewards", icon: Gift },
   { to: "/admin/products", label: "Products", icon: Package },
   { to: "/admin/orders", label: "Orders", icon: Truck },
+  { to: "/admin/blog", label: "Blog", icon: Newspaper },
   { to: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
