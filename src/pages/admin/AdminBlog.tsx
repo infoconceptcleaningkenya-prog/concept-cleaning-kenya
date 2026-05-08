@@ -42,6 +42,10 @@ const AdminBlog = () => {
   const [editing, setEditing] = useState<BlogPost | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [shareTarget, setShareTarget] = useState<BlogPost | null>(null);
+  const [shareCaption, setShareCaption] = useState("");
+  const [sharePlatform, setSharePlatform] = useState<"facebook" | "instagram" | "both">("both");
+  const [sharing, setSharing] = useState(false);
   const { toast } = useToast();
 
   const load = () => {
@@ -105,15 +109,72 @@ const AdminBlog = () => {
       return;
     }
     toast({ title: isNew ? "Post created" : "Post updated" });
+    const justPublished = editing.is_published && (isNew || true);
+    const savedPost = { ...editing, slug } as BlogPost;
     setEditing(null);
     setIsNew(false);
     load();
+    if (justPublished && editing.is_published) {
+      await maybeAutoShare(savedPost);
+    }
+  };
+
+  const maybeAutoShare = async (p: BlogPost) => {
+    const { data } = await supabase
+      .from("admin_settings")
+      .select("key,value")
+      .in("key", ["social_autoshare_enabled", "social_autoshare_platforms"]);
+    const map: Record<string, string> = {};
+    (data ?? []).forEach((r: any) => (map[r.key] = r.value));
+    if (map.social_autoshare_enabled !== "true") return;
+    const platform = (map.social_autoshare_platforms || "both") as "facebook" | "instagram" | "both";
+    const caption = buildSocialCaption(p.title, p.excerpt, p.slug);
+    const { data: res, error } = await supabase.functions.invoke("social-share", {
+      body: { action: "share", platform, caption, imageUrl: p.featured_image_url, link: `${window.location.origin}/blog/${p.slug}` },
+    });
+    if (error || (res && res.success === false)) {
+      toast({ title: "Auto-share failed", description: error?.message || res?.error, variant: "destructive" });
+    } else {
+      toast({ title: "Shared to social media" });
+    }
+  };
+
+  const openShare = (p: BlogPost) => {
+    setShareTarget(p);
+    setShareCaption(buildSocialCaption(p.title, p.excerpt, p.slug));
+    setSharePlatform("both");
+  };
+
+  const doShare = async () => {
+    if (!shareTarget) return;
+    setSharing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("social-share", {
+        body: {
+          action: "share",
+          platform: sharePlatform,
+          caption: shareCaption,
+          imageUrl: shareTarget.featured_image_url,
+          link: `${window.location.origin}/blog/${shareTarget.slug}`,
+        },
+      });
+      if (error) throw error;
+      if (data?.success === false) throw new Error(data.error);
+      toast({ title: "Shared successfully" });
+      setShareTarget(null);
+    } catch (e: any) {
+      toast({ title: "Share failed", description: e.message, variant: "destructive" });
+    } finally {
+      setSharing(false);
+    }
   };
 
   const togglePublish = async (p: BlogPost) => {
-    await supabase.from("blog_posts").update({ is_published: !p.is_published }).eq("id", p.id);
-    toast({ title: p.is_published ? "Unpublished" : "Published" });
+    const newVal = !p.is_published;
+    await supabase.from("blog_posts").update({ is_published: newVal }).eq("id", p.id);
+    toast({ title: newVal ? "Published" : "Unpublished" });
     load();
+    if (newVal) await maybeAutoShare(p);
   };
 
   const remove = async (id: string) => {
