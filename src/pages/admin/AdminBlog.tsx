@@ -100,6 +100,7 @@ const AdminBlog = () => {
       meta_title: editing.meta_title || null,
       meta_description: editing.meta_description || null,
       keywords: editing.keywords || null,
+      category: editing.category || null,
       updated_at: new Date().toISOString(),
     };
 
@@ -132,8 +133,10 @@ const AdminBlog = () => {
     if (map.social_autoshare_enabled !== "true") return;
     const platform = (map.social_autoshare_platforms || "both") as "facebook" | "instagram" | "both";
     const caption = buildSocialCaption(p.title, p.excerpt, p.slug);
+    const hashtags = buildHashtags({ title: p.title, category: p.category, keywords: p.keywords });
+    const fullCaption = `${caption}\n\n${hashtags}`;
     const { data: res, error } = await supabase.functions.invoke("social-share", {
-      body: { action: "share", platform, caption, imageUrl: p.featured_image_url, link: `${window.location.origin}/blog/${p.slug}` },
+      body: { action: "share", platform, caption: fullCaption, imageUrl: p.featured_image_url, link: `${window.location.origin}/blog/${p.slug}` },
     });
     if (error || (res && res.success === false)) {
       toast({ title: "Auto-share failed", description: error?.message || res?.error, variant: "destructive" });
@@ -145,18 +148,31 @@ const AdminBlog = () => {
   const openShare = (p: BlogPost) => {
     setShareTarget(p);
     setShareCaption(buildSocialCaption(p.title, p.excerpt, p.slug));
+    setShareHashtags(buildHashtags({ title: p.title, category: p.category, keywords: p.keywords }));
     setSharePlatform("both");
+  };
+
+  const copyText = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({ title: `${label} copied` });
+    } catch {
+      toast({ title: "Copy failed", variant: "destructive" });
+    }
   };
 
   const doShare = async () => {
     if (!shareTarget) return;
     setSharing(true);
     try {
+      const fullCaption = shareHashtags.trim()
+        ? `${shareCaption}\n\n${shareHashtags}`
+        : shareCaption;
       const { data, error } = await supabase.functions.invoke("social-share", {
         body: {
           action: "share",
           platform: sharePlatform,
-          caption: shareCaption,
+          caption: fullCaption,
           imageUrl: shareTarget.featured_image_url,
           link: `${window.location.origin}/blog/${shareTarget.slug}`,
         },
