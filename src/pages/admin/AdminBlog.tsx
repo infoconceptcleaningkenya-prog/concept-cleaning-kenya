@@ -22,6 +22,7 @@ interface BlogPost {
   meta_title: string | null;
   meta_description: string | null;
   keywords: string | null;
+  category: string | null;
 }
 
 const empty: Omit<BlogPost, "id"> = {
@@ -35,6 +36,7 @@ const empty: Omit<BlogPost, "id"> = {
   meta_title: "",
   meta_description: "",
   keywords: "",
+  category: "Cleaning Tips",
 };
 
 const AdminBlog = () => {
@@ -44,6 +46,7 @@ const AdminBlog = () => {
   const [uploading, setUploading] = useState(false);
   const [shareTarget, setShareTarget] = useState<BlogPost | null>(null);
   const [shareCaption, setShareCaption] = useState("");
+  const [shareHashtags, setShareHashtags] = useState("");
   const [sharePlatform, setSharePlatform] = useState<"facebook" | "instagram" | "both">("both");
   const [sharing, setSharing] = useState(false);
   const { toast } = useToast();
