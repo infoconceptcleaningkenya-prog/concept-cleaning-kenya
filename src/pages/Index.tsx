@@ -9,6 +9,7 @@ import { whatsappLink } from "@/lib/whatsapp";
 import RewardsSection from "@/components/RewardsSection";
 import AreasWeServe from "@/components/AreasWeServe";
 import PageHead from "@/components/PageHead";
+import BlogCard from "@/components/BlogCard";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -26,14 +27,17 @@ const formatPrice = (s: any) => {
 const Index = () => {
   const [recentWork, setRecentWork] = useState<any[]>([]);
   const [services, setServices] = useState<any[]>([]);
+  const [latestPosts, setLatestPosts] = useState<any[]>([]);
 
   useEffect(() => {
     Promise.all([
       supabase.from("portfolio_posts").select("*").order("created_at", { ascending: false }).limit(4),
       supabase.from("services").select("*").eq("is_active", true).order("sort_order").limit(6),
-    ]).then(([work, svc]) => {
+      supabase.from("blog_posts").select("*").eq("is_published", true).order("publish_date", { ascending: false }).limit(3),
+    ]).then(([work, svc, blog]) => {
       setRecentWork(work.data ?? []);
       setServices(svc.data ?? []);
+      setLatestPosts(blog.data ?? []);
     });
   }, []);
 
