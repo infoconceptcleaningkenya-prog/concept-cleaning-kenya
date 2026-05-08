@@ -37,6 +37,7 @@ export type Database = {
       }
       blog_posts: {
         Row: {
+          category: string | null
           content: string
           created_at: string
           excerpt: string | null
@@ -52,6 +53,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          category?: string | null
           content?: string
           created_at?: string
           excerpt?: string | null
@@ -67,6 +69,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          category?: string | null
           content?: string
           created_at?: string
           excerpt?: string | null

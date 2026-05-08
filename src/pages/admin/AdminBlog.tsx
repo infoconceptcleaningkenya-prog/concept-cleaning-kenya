@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Pencil, Trash2, Save, X, Upload, Eye, EyeOff, Share2, Loader2 } from "lucide-react";
 import { slugify } from "@/lib/slug";
-import { buildSocialCaption } from "@/lib/social";
+import { buildSocialCaption, buildHashtags, BLOG_CATEGORIES } from "@/lib/social";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 interface BlogPost {
@@ -22,6 +22,7 @@ interface BlogPost {
   meta_title: string | null;
   meta_description: string | null;
   keywords: string | null;
+  category: string | null;
 }
 
 const empty: Omit<BlogPost, "id"> = {
@@ -35,6 +36,7 @@ const empty: Omit<BlogPost, "id"> = {
   meta_title: "",
   meta_description: "",
   keywords: "",
+  category: "Cleaning Tips",
 };
 
 const AdminBlog = () => {
@@ -44,6 +46,7 @@ const AdminBlog = () => {
   const [uploading, setUploading] = useState(false);
   const [shareTarget, setShareTarget] = useState<BlogPost | null>(null);
   const [shareCaption, setShareCaption] = useState("");
+  const [shareHashtags, setShareHashtags] = useState("");
   const [sharePlatform, setSharePlatform] = useState<"facebook" | "instagram" | "both">("both");
   const [sharing, setSharing] = useState(false);
   const { toast } = useToast();
@@ -97,6 +100,7 @@ const AdminBlog = () => {
       meta_title: editing.meta_title || null,
       meta_description: editing.meta_description || null,
       keywords: editing.keywords || null,
+      category: editing.category || null,
       updated_at: new Date().toISOString(),
     };
 
@@ -129,8 +133,10 @@ const AdminBlog = () => {
     if (map.social_autoshare_enabled !== "true") return;
     const platform = (map.social_autoshare_platforms || "both") as "facebook" | "instagram" | "both";
     const caption = buildSocialCaption(p.title, p.excerpt, p.slug);
+    const hashtags = buildHashtags({ title: p.title, category: p.category, keywords: p.keywords });
+    const fullCaption = `${caption}\n\n${hashtags}`;
     const { data: res, error } = await supabase.functions.invoke("social-share", {
-      body: { action: "share", platform, caption, imageUrl: p.featured_image_url, link: `${window.location.origin}/blog/${p.slug}` },
+      body: { action: "share", platform, caption: fullCaption, imageUrl: p.featured_image_url, link: `${window.location.origin}/blog/${p.slug}` },
     });
     if (error || (res && res.success === false)) {
       toast({ title: "Auto-share failed", description: error?.message || res?.error, variant: "destructive" });
@@ -142,18 +148,31 @@ const AdminBlog = () => {
   const openShare = (p: BlogPost) => {
     setShareTarget(p);
     setShareCaption(buildSocialCaption(p.title, p.excerpt, p.slug));
+    setShareHashtags(buildHashtags({ title: p.title, category: p.category, keywords: p.keywords }));
     setSharePlatform("both");
+  };
+
+  const copyText = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({ title: `${label} copied` });
+    } catch {
+      toast({ title: "Copy failed", variant: "destructive" });
+    }
   };
 
   const doShare = async () => {
     if (!shareTarget) return;
     setSharing(true);
     try {
+      const fullCaption = shareHashtags.trim()
+        ? `${shareCaption}\n\n${shareHashtags}`
+        : shareCaption;
       const { data, error } = await supabase.functions.invoke("social-share", {
         body: {
           action: "share",
           platform: sharePlatform,
-          caption: shareCaption,
+          caption: fullCaption,
           imageUrl: shareTarget.featured_image_url,
           link: `${window.location.origin}/blog/${shareTarget.slug}`,
         },
@@ -218,6 +237,19 @@ const AdminBlog = () => {
               value={editing.slug}
               onChange={(e) => setEditing({ ...editing, slug: slugify(e.target.value) })}
             />
+            <div>
+              <p className="text-xs text-muted-foreground mb-1">Category</p>
+              <select
+                className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+                value={editing.category ?? ""}
+                onChange={(e) => setEditing({ ...editing, category: e.target.value })}
+              >
+                <option value="">— None —</option>
+                {BLOG_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
             <Textarea
               placeholder="Short excerpt / summary (shown on cards)"
               value={editing.excerpt ?? ""}
@@ -358,11 +390,21 @@ const AdminBlog = () => {
               </select>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground mb-1">Caption (editable)</p>
-              <Textarea rows={10} value={shareCaption} onChange={(e) => setShareCaption(e.target.value)} />
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-xs text-muted-foreground">Caption (editable)</p>
+                <button type="button" onClick={() => copyText(shareCaption, "Caption")} className="text-xs text-primary hover:underline">Copy Caption</button>
+              </div>
+              <Textarea rows={8} value={shareCaption} onChange={(e) => setShareCaption(e.target.value)} />
+            </div>
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-xs text-muted-foreground">Hashtags (auto-generated, editable)</p>
+                <button type="button" onClick={() => copyText(shareHashtags, "Hashtags")} className="text-xs text-primary hover:underline">Copy Hashtags</button>
+              </div>
+              <Textarea rows={3} value={shareHashtags} onChange={(e) => setShareHashtags(e.target.value)} />
             </div>
             {shareTarget?.featured_image_url && (
-              <img src={shareTarget.featured_image_url} alt="" className="w-full max-h-48 object-cover rounded" />
+              <img src={shareTarget.featured_image_url} alt="" className="w-full max-h-40 object-cover rounded" />
             )}
             {!shareTarget?.featured_image_url && (
               <p className="text-xs text-destructive">⚠ This post has no featured image. Instagram requires an image.</p>
