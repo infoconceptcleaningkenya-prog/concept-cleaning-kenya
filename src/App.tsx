@@ -16,6 +16,8 @@ import Portfolio from "./pages/Portfolio";
 import Booking from "./pages/Booking";
 import Contact from "./pages/Contact";
 import Shop from "./pages/Shop";
+import Blog from "./pages/Blog";
+import BlogPost from "./pages/BlogPost";
 import NotFound from "./pages/NotFound";
 
 import AdminLogin from "./pages/admin/AdminLogin";
@@ -33,6 +35,7 @@ import AdminSettings from "./pages/admin/AdminSettings";
 import AdminRewards from "./pages/admin/AdminRewards";
 import AdminProducts from "./pages/admin/AdminProducts";
 import AdminOrders from "./pages/admin/AdminOrders";
+import AdminBlog from "./pages/admin/AdminBlog";
 
 const queryClient = new QueryClient();
 
@@ -56,6 +59,8 @@ const App = () => (
               <Route path="/booking" element={<Booking />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/shop" element={<Shop />} />
+              <Route path="/blog" element={<Blog />} />
+              <Route path="/blog/:slug" element={<BlogPost />} />
             </Route>
 
             {/* Admin */}
@@ -73,6 +78,7 @@ const App = () => (
               <Route path="rewards" element={<AdminRewards />} />
               <Route path="products" element={<AdminProducts />} />
               <Route path="orders" element={<AdminOrders />} />
+              <Route path="blog" element={<AdminBlog />} />
               <Route path="settings" element={<AdminSettings />} />
             </Route>
 
