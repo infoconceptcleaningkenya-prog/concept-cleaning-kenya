@@ -5,8 +5,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Pencil, Trash2, Save, X, Upload, Eye, EyeOff } from "lucide-react";
+import { Plus, Pencil, Trash2, Save, X, Upload, Eye, EyeOff, Share2, Loader2 } from "lucide-react";
 import { slugify } from "@/lib/slug";
+import { buildSocialCaption } from "@/lib/social";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 interface BlogPost {
   id: string;
