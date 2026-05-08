@@ -5,8 +5,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Pencil, Trash2, Save, X, Upload, Eye, EyeOff } from "lucide-react";
+import { Plus, Pencil, Trash2, Save, X, Upload, Eye, EyeOff, Share2, Loader2 } from "lucide-react";
 import { slugify } from "@/lib/slug";
+import { buildSocialCaption } from "@/lib/social";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 interface BlogPost {
   id: string;
@@ -40,6 +42,10 @@ const AdminBlog = () => {
   const [editing, setEditing] = useState<BlogPost | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [shareTarget, setShareTarget] = useState<BlogPost | null>(null);
+  const [shareCaption, setShareCaption] = useState("");
+  const [sharePlatform, setSharePlatform] = useState<"facebook" | "instagram" | "both">("both");
+  const [sharing, setSharing] = useState(false);
   const { toast } = useToast();
 
   const load = () => {
@@ -103,15 +109,72 @@ const AdminBlog = () => {
       return;
     }
     toast({ title: isNew ? "Post created" : "Post updated" });
+    const justPublished = editing.is_published && (isNew || true);
+    const savedPost = { ...editing, slug } as BlogPost;
     setEditing(null);
     setIsNew(false);
     load();
+    if (justPublished && editing.is_published) {
+      await maybeAutoShare(savedPost);
+    }
+  };
+
+  const maybeAutoShare = async (p: BlogPost) => {
+    const { data } = await supabase
+      .from("admin_settings")
+      .select("key,value")
+      .in("key", ["social_autoshare_enabled", "social_autoshare_platforms"]);
+    const map: Record<string, string> = {};
+    (data ?? []).forEach((r: any) => (map[r.key] = r.value));
+    if (map.social_autoshare_enabled !== "true") return;
+    const platform = (map.social_autoshare_platforms || "both") as "facebook" | "instagram" | "both";
+    const caption = buildSocialCaption(p.title, p.excerpt, p.slug);
+    const { data: res, error } = await supabase.functions.invoke("social-share", {
+      body: { action: "share", platform, caption, imageUrl: p.featured_image_url, link: `${window.location.origin}/blog/${p.slug}` },
+    });
+    if (error || (res && res.success === false)) {
+      toast({ title: "Auto-share failed", description: error?.message || res?.error, variant: "destructive" });
+    } else {
+      toast({ title: "Shared to social media" });
+    }
+  };
+
+  const openShare = (p: BlogPost) => {
+    setShareTarget(p);
+    setShareCaption(buildSocialCaption(p.title, p.excerpt, p.slug));
+    setSharePlatform("both");
+  };
+
+  const doShare = async () => {
+    if (!shareTarget) return;
+    setSharing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("social-share", {
+        body: {
+          action: "share",
+          platform: sharePlatform,
+          caption: shareCaption,
+          imageUrl: shareTarget.featured_image_url,
+          link: `${window.location.origin}/blog/${shareTarget.slug}`,
+        },
+      });
+      if (error) throw error;
+      if (data?.success === false) throw new Error(data.error);
+      toast({ title: "Shared successfully" });
+      setShareTarget(null);
+    } catch (e: any) {
+      toast({ title: "Share failed", description: e.message, variant: "destructive" });
+    } finally {
+      setSharing(false);
+    }
   };
 
   const togglePublish = async (p: BlogPost) => {
-    await supabase.from("blog_posts").update({ is_published: !p.is_published }).eq("id", p.id);
-    toast({ title: p.is_published ? "Unpublished" : "Published" });
+    const newVal = !p.is_published;
+    await supabase.from("blog_posts").update({ is_published: newVal }).eq("id", p.id);
+    toast({ title: newVal ? "Published" : "Unpublished" });
     load();
+    if (newVal) await maybeAutoShare(p);
   };
 
   const remove = async (id: string) => {
@@ -256,6 +319,9 @@ const AdminBlog = () => {
               </p>
             </div>
             <div className="flex gap-1">
+              <Button size="icon" variant="ghost" onClick={() => openShare(p)} title="Share to social media">
+                <Share2 className="w-4 h-4" />
+              </Button>
               <Button size="icon" variant="ghost" onClick={() => togglePublish(p)} title={p.is_published ? "Unpublish" : "Publish"}>
                 {p.is_published ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </Button>
@@ -272,6 +338,44 @@ const AdminBlog = () => {
           <p className="text-sm text-muted-foreground text-center py-8">No blog posts yet.</p>
         )}
       </div>
+
+      <Dialog open={!!shareTarget} onOpenChange={(o) => !o && setShareTarget(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Share to Social Media</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <p className="text-xs text-muted-foreground mb-1">Platforms</p>
+              <select
+                className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+                value={sharePlatform}
+                onChange={(e) => setSharePlatform(e.target.value as any)}
+              >
+                <option value="both">Both Facebook & Instagram</option>
+                <option value="facebook">Facebook only</option>
+                <option value="instagram">Instagram only</option>
+              </select>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground mb-1">Caption (editable)</p>
+              <Textarea rows={10} value={shareCaption} onChange={(e) => setShareCaption(e.target.value)} />
+            </div>
+            {shareTarget?.featured_image_url && (
+              <img src={shareTarget.featured_image_url} alt="" className="w-full max-h-48 object-cover rounded" />
+            )}
+            {!shareTarget?.featured_image_url && (
+              <p className="text-xs text-destructive">⚠ This post has no featured image. Instagram requires an image.</p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShareTarget(null)}>Cancel</Button>
+            <Button onClick={doShare} disabled={sharing}>
+              {sharing ? <><Loader2 className="w-4 h-4 mr-1 animate-spin" /> Sharing…</> : "Share now"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
