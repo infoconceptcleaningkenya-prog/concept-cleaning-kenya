@@ -237,6 +237,19 @@ const AdminBlog = () => {
               value={editing.slug}
               onChange={(e) => setEditing({ ...editing, slug: slugify(e.target.value) })}
             />
+            <div>
+              <p className="text-xs text-muted-foreground mb-1">Category</p>
+              <select
+                className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+                value={editing.category ?? ""}
+                onChange={(e) => setEditing({ ...editing, category: e.target.value })}
+              >
+                <option value="">— None —</option>
+                {BLOG_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
             <Textarea
               placeholder="Short excerpt / summary (shown on cards)"
               value={editing.excerpt ?? ""}
