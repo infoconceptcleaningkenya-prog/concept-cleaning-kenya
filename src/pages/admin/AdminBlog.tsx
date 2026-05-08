@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Pencil, Trash2, Save, X, Upload, Eye, EyeOff, Share2, Loader2 } from "lucide-react";
 import { slugify } from "@/lib/slug";
-import { buildSocialCaption } from "@/lib/social";
+import { buildSocialCaption, buildHashtags, BLOG_CATEGORIES } from "@/lib/social";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 interface BlogPost {
