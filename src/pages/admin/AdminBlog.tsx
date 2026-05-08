@@ -319,6 +319,9 @@ const AdminBlog = () => {
               </p>
             </div>
             <div className="flex gap-1">
+              <Button size="icon" variant="ghost" onClick={() => openShare(p)} title="Share to social media">
+                <Share2 className="w-4 h-4" />
+              </Button>
               <Button size="icon" variant="ghost" onClick={() => togglePublish(p)} title={p.is_published ? "Unpublish" : "Publish"}>
                 {p.is_published ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </Button>
@@ -335,6 +338,44 @@ const AdminBlog = () => {
           <p className="text-sm text-muted-foreground text-center py-8">No blog posts yet.</p>
         )}
       </div>
+
+      <Dialog open={!!shareTarget} onOpenChange={(o) => !o && setShareTarget(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Share to Social Media</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <p className="text-xs text-muted-foreground mb-1">Platforms</p>
+              <select
+                className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+                value={sharePlatform}
+                onChange={(e) => setSharePlatform(e.target.value as any)}
+              >
+                <option value="both">Both Facebook & Instagram</option>
+                <option value="facebook">Facebook only</option>
+                <option value="instagram">Instagram only</option>
+              </select>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground mb-1">Caption (editable)</p>
+              <Textarea rows={10} value={shareCaption} onChange={(e) => setShareCaption(e.target.value)} />
+            </div>
+            {shareTarget?.featured_image_url && (
+              <img src={shareTarget.featured_image_url} alt="" className="w-full max-h-48 object-cover rounded" />
+            )}
+            {!shareTarget?.featured_image_url && (
+              <p className="text-xs text-destructive">⚠ This post has no featured image. Instagram requires an image.</p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShareTarget(null)}>Cancel</Button>
+            <Button onClick={doShare} disabled={sharing}>
+              {sharing ? <><Loader2 className="w-4 h-4 mr-1 animate-spin" /> Sharing…</> : "Share now"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
