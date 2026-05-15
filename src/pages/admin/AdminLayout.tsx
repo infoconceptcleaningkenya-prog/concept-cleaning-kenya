@@ -35,7 +35,6 @@ const sidebarLinks = [
   { to: "/admin/products", label: "Products", icon: Package },
   { to: "/admin/orders", label: "Orders", icon: Truck },
   { to: "/admin/blog", label: "Blog", icon: Newspaper },
-  { to: "/admin/social", label: "Social Media", icon: Share2 },
   { to: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
