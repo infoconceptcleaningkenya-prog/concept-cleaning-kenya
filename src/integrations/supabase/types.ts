@@ -48,6 +48,7 @@ export type Database = {
           meta_description: string | null
           meta_title: string | null
           publish_date: string
+          share_disabled: boolean
           slug: string
           title: string
           updated_at: string
@@ -64,6 +65,7 @@ export type Database = {
           meta_description?: string | null
           meta_title?: string | null
           publish_date?: string
+          share_disabled?: boolean
           slug: string
           title: string
           updated_at?: string
@@ -80,6 +82,7 @@ export type Database = {
           meta_description?: string | null
           meta_title?: string | null
           publish_date?: string
+          share_disabled?: boolean
           slug?: string
           title?: string
           updated_at?: string
