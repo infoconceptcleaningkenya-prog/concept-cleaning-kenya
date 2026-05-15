@@ -18,7 +18,6 @@ import {
   Package,
   Truck,
   Newspaper,
-  Share2,
 } from "lucide-react";
 
 const sidebarLinks = [
