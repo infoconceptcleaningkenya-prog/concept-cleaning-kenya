@@ -237,7 +237,7 @@ const Index = () => {
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="text-3xl sm:text-4xl font-bold mb-4">Ready to Get Started?</h2>
           <p className="text-background/60 mb-4 text-lg">Book your cleaning or detailing service today.</p>
-          <p className="text-primary font-semibold mb-8">🔥 Save more with packages + FREE cleaning products</p>
+          <p className="text-gold font-semibold mb-8">🔥 Save more with packages + FREE cleaning products</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Button asChild size="lg">
               <Link to="/booking">Book a Service <ArrowRight className="w-4 h-4 ml-2" /></Link>
