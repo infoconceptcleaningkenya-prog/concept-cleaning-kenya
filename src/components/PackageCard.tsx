@@ -52,7 +52,6 @@ const PackageCard = ({ service, discount = 0, applyDiscount }: PackageCardProps)
         <span className="text-xl font-bold text-terracotta-dark">KES {discountedPrice.toLocaleString()}</span>
       </div>
 
-      </div>
 
       {/* Expand/Collapse */}
       <button
