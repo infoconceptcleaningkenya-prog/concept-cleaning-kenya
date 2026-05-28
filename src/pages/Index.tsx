@@ -66,7 +66,6 @@ const Index = () => {
               <span className="text-terracotta">Car Detailing</span> Services
             </h1>
 
-            </h1>
             <p className="text-background/60 text-lg sm:text-xl leading-relaxed mb-8 max-w-lg">
               From homes to cars, we deliver spotless results every time. Serving Nairobi, Kiambu, Kajiado and Machakos.
             </p>
