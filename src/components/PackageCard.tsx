@@ -32,12 +32,12 @@ const PackageCard = ({ service, discount = 0, applyDiscount }: PackageCardProps)
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      className="rounded-2xl bg-card border-2 border-border hover:border-primary/40 transition-all p-5 flex flex-col"
+      className="rounded-2xl bg-cream border border-gold/40 hover:border-terracotta/60 shadow-card hover:shadow-soft transition-all p-6 flex flex-col"
     >
       <div className="flex items-start justify-between mb-2">
         <h3 className="font-bold text-lg">{service.name}</h3>
         {reward && (
-          <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+          <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-terracotta/15 text-terracotta-dark">
             {reward.label}
           </span>
         )}
@@ -49,7 +49,9 @@ const PackageCard = ({ service, discount = 0, applyDiscount }: PackageCardProps)
         {discount > 0 && (
           <span className="text-sm text-muted-foreground line-through mr-2">KES {price.toLocaleString()}</span>
         )}
-        <span className="text-xl font-bold text-primary">KES {discountedPrice.toLocaleString()}</span>
+        <span className="text-xl font-bold text-terracotta-dark">KES {discountedPrice.toLocaleString()}</span>
+      </div>
+
       </div>
 
       {/* Expand/Collapse */}
