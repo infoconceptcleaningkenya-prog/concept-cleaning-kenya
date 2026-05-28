@@ -239,9 +239,10 @@ const Index = () => {
           <h2 className="text-3xl sm:text-4xl font-bold mb-4">Ready to Get Started?</h2>
           <p className="text-background/60 mb-4 text-lg">Book your cleaning or detailing service today.</p>
           <p className="text-gold font-semibold mb-8">🔥 Save more with packages + FREE cleaning products</p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Button asChild size="lg" className="bg-terracotta hover:bg-gold text-primary-foreground">
-
               <Link to="/booking">Book a Service <ArrowRight className="w-4 h-4 ml-2" /></Link>
+
             </Button>
             <Button asChild variant="outline" size="lg" className="border-background/20 text-background hover:bg-background/10">
               <a href={whatsappLink("Hello, I would like to book a cleaning service")} target="_blank" rel="noopener noreferrer">
