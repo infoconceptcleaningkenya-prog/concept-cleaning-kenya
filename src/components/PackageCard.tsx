@@ -56,7 +56,7 @@ const PackageCard = ({ service, discount = 0, applyDiscount }: PackageCardProps)
       {/* Expand/Collapse */}
       <button
         onClick={() => setExpanded(!expanded)}
-        className="flex items-center gap-1 text-sm font-semibold text-destructive mb-3 animate-pulse"
+        className="flex items-center gap-1 text-sm font-semibold text-terracotta-dark mb-3"
       >
         {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         View Package
