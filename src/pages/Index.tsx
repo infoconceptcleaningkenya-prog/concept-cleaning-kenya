@@ -58,12 +58,14 @@ const Index = () => {
         <div className="absolute inset-0 bg-gradient-to-br from-foreground via-foreground/90 to-primary/20" />
         <div className="relative max-w-7xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/15 text-primary text-xs font-medium mb-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-terracotta/20 text-gold text-xs font-medium mb-6">
               <Sparkles className="w-3.5 h-3.5" /> Trusted Cleaning Professionals
             </div>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight tracking-tight mb-6">
               Professional Cleaning &{" "}
-              <span className="text-primary">Car Detailing</span> Services
+              <span className="text-terracotta">Car Detailing</span> Services
+            </h1>
+
             </h1>
             <p className="text-background/60 text-lg sm:text-xl leading-relaxed mb-8 max-w-lg">
               From homes to cars, we deliver spotless results every time. Serving Nairobi, Kiambu, Kajiado and Machakos.
