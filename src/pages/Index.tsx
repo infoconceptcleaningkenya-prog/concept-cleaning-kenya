@@ -70,7 +70,8 @@ const Index = () => {
               From homes to cars, we deliver spotless results every time. Serving Nairobi, Kiambu, Kajiado and Machakos.
             </p>
             <div className="flex flex-col sm:flex-row gap-3">
-              <Button asChild size="lg" className="text-base">
+              <Button asChild size="lg" className="text-base bg-terracotta hover:bg-gold text-primary-foreground">
+
                 <Link to="/booking">Book Now <ArrowRight className="w-4 h-4 ml-2" /></Link>
               </Button>
               <Button asChild variant="outline" size="lg" className="text-base border-background/20 text-background hover:bg-background/10">
