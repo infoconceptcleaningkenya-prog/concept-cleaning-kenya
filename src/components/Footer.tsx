@@ -7,7 +7,7 @@ const Footer = () => (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         <div>
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-terracotta flex items-center justify-center">
               <Sparkles className="w-4 h-4 text-primary-foreground" />
             </div>
             <span className="font-bold text-lg text-background">Concept</span>
@@ -22,7 +22,7 @@ const Footer = () => (
           <ul className="space-y-2 text-sm">
             {["Home Cleaning", "Deep Cleaning", "Car Detailing", "Fumigation"].map((s) => (
               <li key={s}>
-                <Link to="/services" className="hover:text-primary transition-colors">{s}</Link>
+                <Link to="/services" className="hover:text-terracotta transition-colors">{s}</Link>
               </li>
             ))}
           </ul>
@@ -31,10 +31,10 @@ const Footer = () => (
         <div>
           <h4 className="font-semibold text-background mb-4 text-sm uppercase tracking-wider">Quick Links</h4>
           <ul className="space-y-2 text-sm">
-            <li><Link to="/about" className="hover:text-primary transition-colors">About Us</Link></li>
-            <li><Link to="/portfolio" className="hover:text-primary transition-colors">Our Work</Link></li>
-            <li><Link to="/booking" className="hover:text-primary transition-colors">Book Now</Link></li>
-            <li><Link to="/contact" className="hover:text-primary transition-colors">Contact</Link></li>
+            <li><Link to="/about" className="hover:text-terracotta transition-colors">About Us</Link></li>
+            <li><Link to="/portfolio" className="hover:text-terracotta transition-colors">Our Work</Link></li>
+            <li><Link to="/booking" className="hover:text-terracotta transition-colors">Book Now</Link></li>
+            <li><Link to="/contact" className="hover:text-terracotta transition-colors">Contact</Link></li>
           </ul>
         </div>
 
@@ -42,11 +42,11 @@ const Footer = () => (
           <h4 className="font-semibold text-background mb-4 text-sm uppercase tracking-wider">Contact</h4>
           <ul className="space-y-3 text-sm">
             <li className="flex items-center gap-2">
-              <Phone className="w-4 h-4 text-primary" />
-              <a href="tel:+254796563741" className="hover:text-primary transition-colors">+254 796 563 741</a>
+              <Phone className="w-4 h-4 text-terracotta" />
+              <a href="tel:+254796563741" className="hover:text-terracotta transition-colors">+254 796 563 741</a>
             </li>
             <li className="flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-primary" />
+              <MapPin className="w-4 h-4 text-terracotta" />
               <span>Nairobi, Kenya</span>
             </li>
           </ul>
