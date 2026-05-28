@@ -241,7 +241,6 @@ const Index = () => {
           <p className="text-gold font-semibold mb-8">🔥 Save more with packages + FREE cleaning products</p>
             <Button asChild size="lg" className="bg-terracotta hover:bg-gold text-primary-foreground">
 
-            <Button asChild size="lg">
               <Link to="/booking">Book a Service <ArrowRight className="w-4 h-4 ml-2" /></Link>
             </Button>
             <Button asChild variant="outline" size="lg" className="border-background/20 text-background hover:bg-background/10">
