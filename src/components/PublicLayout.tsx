@@ -4,9 +4,9 @@ import Footer from "./Footer";
 import WhatsAppButton from "./WhatsAppButton";
 
 const PublicLayout = () => (
-  <div className="min-h-screen flex flex-col">
+  <div className="min-h-dvh flex flex-col bg-background">
     <Navbar />
-    <main className="flex-1 pt-16 sm:pt-20">
+    <main className="flex-1">
       <Outlet />
     </main>
     <Footer />
