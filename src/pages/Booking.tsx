@@ -15,10 +15,13 @@ import { whatsappLink, bookingConfirmationMessage } from "@/lib/whatsapp";
 import { getRewardTier } from "@/lib/rewards";
 import { useSearchParams } from "react-router-dom";
 import { generateBookingNumber } from "@/lib/numbering";
+import { useAuth } from "@/hooks/useAuth";
 import RewardBadge from "@/components/RewardBadge";
+
 
 const Booking = () => {
   const [searchParams] = useSearchParams();
+  const { user, profile } = useAuth();
   const [submitted, setSubmitted] = useState(false);
   const [bookingNumber, setBookingNumber] = useState("");
   const [date, setDate] = useState<Date>();
@@ -27,6 +30,18 @@ const Booking = () => {
   const [formData, setFormData] = useState({
     name: "", phone: "", location: "", service: "", time: "", notes: "",
   });
+
+  useEffect(() => {
+    if (profile) {
+      setFormData((f) => ({
+        ...f,
+        name: f.name || profile.full_name || "",
+        phone: f.phone || profile.phone || "",
+        location: f.location || profile.address || "",
+      }));
+    }
+  }, [profile]);
+
 
   useEffect(() => {
     supabase.from("services").select("name, price_value").eq("is_active", true).order("sort_order").then(({ data }) => {
@@ -45,19 +60,23 @@ const Booking = () => {
     setLoading(true);
     try {
       const { data: existingClients } = await supabase
-        .from("clients").select("id").eq("phone", formData.phone).limit(1);
+        .from("clients").select("id, user_id").eq("phone", formData.phone).limit(1);
 
       let clientId: string;
       if (existingClients && existingClients.length > 0) {
         clientId = existingClients[0].id;
+        if (user && !existingClients[0].user_id) {
+          await supabase.from("clients").update({ user_id: user.id, email: user.email }).eq("id", clientId);
+        }
       } else {
         const { data: newClient, error: clientError } = await supabase
           .from("clients")
-          .insert({ name: formData.name, phone: formData.phone, location: formData.location })
+          .insert({ name: formData.name, phone: formData.phone, location: formData.location, user_id: user?.id ?? null, email: user?.email ?? null })
           .select("id").single();
         if (clientError) throw clientError;
         clientId = newClient.id;
       }
+
 
       const bkNum = await generateBookingNumber();
 

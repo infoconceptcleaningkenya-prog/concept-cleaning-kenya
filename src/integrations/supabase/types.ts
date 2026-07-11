@@ -149,24 +149,30 @@ export type Database = {
       clients: {
         Row: {
           created_at: string
+          email: string | null
           id: string
           location: string | null
           name: string
           phone: string
+          user_id: string | null
         }
         Insert: {
           created_at?: string
+          email?: string | null
           id?: string
           location?: string | null
           name: string
           phone: string
+          user_id?: string | null
         }
         Update: {
           created_at?: string
+          email?: string | null
           id?: string
           location?: string | null
           name?: string
           phone?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -531,6 +537,83 @@ export type Database = {
         }
         Relationships: []
       }
+      profiles: {
+        Row: {
+          address: string | null
+          avatar_url: string | null
+          county: string | null
+          created_at: string
+          email: string | null
+          favourite_service: string | null
+          full_name: string | null
+          id: string
+          last_booking_at: string | null
+          lifetime_spend: number
+          loyalty_points: number
+          membership_tier: string
+          notes: string | null
+          phone: string | null
+          referral_code: string | null
+          referred_by: string | null
+          status: string
+          total_bookings: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          avatar_url?: string | null
+          county?: string | null
+          created_at?: string
+          email?: string | null
+          favourite_service?: string | null
+          full_name?: string | null
+          id?: string
+          last_booking_at?: string | null
+          lifetime_spend?: number
+          loyalty_points?: number
+          membership_tier?: string
+          notes?: string | null
+          phone?: string | null
+          referral_code?: string | null
+          referred_by?: string | null
+          status?: string
+          total_bookings?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          avatar_url?: string | null
+          county?: string | null
+          created_at?: string
+          email?: string | null
+          favourite_service?: string | null
+          full_name?: string | null
+          id?: string
+          last_booking_at?: string | null
+          lifetime_spend?: number
+          loyalty_points?: number
+          membership_tier?: string
+          notes?: string | null
+          phone?: string | null
+          referral_code?: string | null
+          referred_by?: string | null
+          status?: string
+          total_bookings?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_referred_by_fkey"
+            columns: ["referred_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       quotations: {
         Row: {
           approval_status: string
@@ -752,15 +835,42 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "customer"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -887,6 +997,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "customer"],
+    },
   },
 } as const
