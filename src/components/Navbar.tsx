@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { Menu, X, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
+
 
 const navLinks = [
   { to: "/", label: "Home" },
@@ -17,6 +19,8 @@ const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
+  const { user } = useAuth();
+
 
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 12);
@@ -63,11 +67,21 @@ const Navbar = () => {
             ))}
           </div>
 
-          <div className="hidden lg:block">
+          <div className="hidden lg:flex items-center gap-2">
+            {user ? (
+              <Button asChild variant="outline" size="default" className="rounded-full">
+                <Link to="/portal"><User className="w-4 h-4 mr-1.5" /> My Portal</Link>
+              </Button>
+            ) : (
+              <Button asChild variant="outline" size="default" className="rounded-full">
+                <Link to="/auth?mode=signup">Join the Family</Link>
+              </Button>
+            )}
             <Button asChild size="default">
               <Link to="/booking">Book Now</Link>
             </Button>
           </div>
+
 
           <button
             onClick={() => setIsOpen(!isOpen)}
@@ -96,11 +110,21 @@ const Navbar = () => {
                 {link.label}
               </Link>
             ))}
-            <div className="pt-2">
+            <div className="pt-2 space-y-2">
+              {user ? (
+                <Button asChild variant="outline" className="w-full rounded-full">
+                  <Link to="/portal" onClick={() => setIsOpen(false)}><User className="w-4 h-4 mr-1.5" />My Portal</Link>
+                </Button>
+              ) : (
+                <Button asChild variant="outline" className="w-full rounded-full">
+                  <Link to="/auth?mode=signup" onClick={() => setIsOpen(false)}>Join the Family</Link>
+                </Button>
+              )}
               <Button asChild className="w-full">
                 <Link to="/booking" onClick={() => setIsOpen(false)}>Book Now</Link>
               </Button>
             </div>
+
           </div>
         </div>
       )}
