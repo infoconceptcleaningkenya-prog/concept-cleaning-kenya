@@ -35,6 +35,107 @@ export type Database = {
         }
         Relationships: []
       }
+      asset_service_history: {
+        Row: {
+          asset_id: string
+          booking_id: string | null
+          cleaned_on: string
+          created_at: string
+          id: string
+          notes: string | null
+          user_id: string
+        }
+        Insert: {
+          asset_id: string
+          booking_id?: string | null
+          cleaned_on?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          user_id: string
+        }
+        Update: {
+          asset_id?: string
+          booking_id?: string | null
+          cleaned_on?: string
+          created_at?: string
+          id?: string
+          notes?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "asset_service_history_asset_id_fkey"
+            columns: ["asset_id"]
+            isOneToOne: false
+            referencedRelation: "assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "asset_service_history_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assets: {
+        Row: {
+          category: string | null
+          created_at: string
+          id: string
+          last_cleaned_at: string | null
+          material: string | null
+          name: string
+          next_recommended_at: string | null
+          notes: string | null
+          property_id: string
+          room: string | null
+          size: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          last_cleaned_at?: string | null
+          material?: string | null
+          name: string
+          next_recommended_at?: string | null
+          notes?: string | null
+          property_id: string
+          room?: string | null
+          size?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          last_cleaned_at?: string | null
+          material?: string | null
+          name?: string
+          next_recommended_at?: string | null
+          notes?: string | null
+          property_id?: string
+          room?: string | null
+          size?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assets_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       blog_posts: {
         Row: {
           category: string | null
@@ -89,45 +190,105 @@ export type Database = {
         }
         Relationships: []
       }
+      booking_drafts: {
+        Row: {
+          created_at: string
+          id: string
+          payload: Json
+          step: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          payload?: Json
+          step?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          payload?: Json
+          step?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       bookings: {
         Row: {
+          asset_ids: string[] | null
           assigned_staff_id: string | null
           booking_number: string
           client_id: string | null
           created_at: string
           date: string
+          discount: number | null
+          estimated_duration_minutes: number | null
           id: string
           location: string | null
           notes: string | null
+          payment_method: string | null
+          property_id: string | null
           service: string
+          services: Json | null
           status: string
+          subtotal: number | null
           time: string | null
+          total: number | null
+          tracker_events: Json | null
+          tracker_stage: string | null
+          transport: number | null
         }
         Insert: {
+          asset_ids?: string[] | null
           assigned_staff_id?: string | null
           booking_number: string
           client_id?: string | null
           created_at?: string
           date: string
+          discount?: number | null
+          estimated_duration_minutes?: number | null
           id?: string
           location?: string | null
           notes?: string | null
+          payment_method?: string | null
+          property_id?: string | null
           service: string
+          services?: Json | null
           status?: string
+          subtotal?: number | null
           time?: string | null
+          total?: number | null
+          tracker_events?: Json | null
+          tracker_stage?: string | null
+          transport?: number | null
         }
         Update: {
+          asset_ids?: string[] | null
           assigned_staff_id?: string | null
           booking_number?: string
           client_id?: string | null
           created_at?: string
           date?: string
+          discount?: number | null
+          estimated_duration_minutes?: number | null
           id?: string
           location?: string | null
           notes?: string | null
+          payment_method?: string | null
+          property_id?: string | null
           service?: string
+          services?: Json | null
           status?: string
+          subtotal?: number | null
           time?: string | null
+          total?: number | null
+          tracker_events?: Json | null
+          tracker_stage?: string | null
+          transport?: number | null
         }
         Relationships: [
           {
@@ -142,6 +303,13 @@ export type Database = {
             columns: ["client_id"]
             isOneToOne: false
             referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
             referencedColumns: ["id"]
           },
         ]
@@ -613,6 +781,60 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      properties: {
+        Row: {
+          address: string | null
+          bedrooms: number | null
+          county: string | null
+          created_at: string
+          estate: string | null
+          floors: number | null
+          gate_notes: string | null
+          id: string
+          maps_url: string | null
+          name: string
+          notes: string | null
+          parking_notes: string | null
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          bedrooms?: number | null
+          county?: string | null
+          created_at?: string
+          estate?: string | null
+          floors?: number | null
+          gate_notes?: string | null
+          id?: string
+          maps_url?: string | null
+          name: string
+          notes?: string | null
+          parking_notes?: string | null
+          type?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          bedrooms?: number | null
+          county?: string | null
+          created_at?: string
+          estate?: string | null
+          floors?: number | null
+          gate_notes?: string | null
+          id?: string
+          maps_url?: string | null
+          name?: string
+          notes?: string | null
+          parking_notes?: string | null
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       quotations: {
         Row: {

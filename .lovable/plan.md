@@ -1,55 +1,48 @@
-# Premium Customer Portal Upgrade
+# Intelligent Booking System
 
-Turn `/portal` into a luxury concierge experience using the existing Navy / Emerald / Champagne Gold / Off‑White palette, Playfair + Inter typography, glassmorphism, soft shadows, and animated counters. Delivered in 4 phases so each ships working, reviewable value.
+This is a large multi-module build. I'll deliver it in 4 phases so each ships working end-to-end and you can review before continuing.
 
-## Phase 1 — Dashboard redesign (frontend only, no DB)
+## Phase 1 — Foundation (DB + Property/Asset library)
+Backend groundwork the wizard depends on.
 
-Rebuild `PortalDashboard.tsx`:
+- New tables (RLS scoped to `auth.uid()`):
+  - `properties` — name, type (Home/Office/Airbnb/Commercial/Vehicle), county, estate, address, maps_url, bedrooms, floors, parking_notes, gate_notes, notes
+  - `assets` — property_id, room/category, name, size, material, last_cleaned_at, next_recommended_at
+  - `asset_service_history` — asset_id, booking_id, cleaned_on
+  - `booking_drafts` — user_id, step, payload JSONB (save & continue)
+- Extend `bookings`: `property_id`, `asset_ids` (uuid[]), `services` (jsonb), `subtotal`, `discount`, `transport`, `total`, `payment_method`, `estimated_duration_minutes`, `tracker_stage`
+- Portal pages `/portal/properties` and `/portal/assets` with add/edit/delete
+- Auto-log asset history when a booking completes
 
-- **Premium welcome card** — time-based greeting (Good Morning/Afternoon/Evening + emoji), first name, tagline "Welcome to your Premium Cleaning Concierge", subtext. Glassmorphism, gold blur orbs, subtle motion.
-- **Quick Actions row** — 6 pill cards with icons + hover lift: Book a Service, Book Again (last service), Download Last Invoice, WhatsApp Support, Leave a Review, Redeem Rewards.
-- **Membership card** — current tier, benefits chips, loyalty points, progress bar to next tier, "Spend KES X more…" line, View Benefits button linking to `/portal/rewards`.
-- **Customer Summary** — 6 animated stat tiles (Total Bookings, Lifetime Spend, Loyalty Points, Referrals, Money Saved, Reviews) with count-up animation via `framer-motion`.
-- **Upcoming Bookings** — richer card: service, property, date/time, technician, status pill, buttons View / Reschedule / Book Again.
-- **Profile Completion** — % ring + missing-fields checklist + "Complete profile to earn 200 points" CTA.
-- **Service Timeline** — vertical timeline of key lifecycle events (account created, first booking, last cleaning, last review, last reward).
-- **Reminders strip** — auto-generated suggestions from asset dates + last completed bookings.
+## Phase 2 — Wizard (steps 1–6)
+Guided step-by-step booking flow replacing current `Booking.tsx`.
 
-Skeleton loaders, responsive, no graphs.
+- Animated progress indicator (framer-motion), save-draft + resume, works for guests + logged-in users
+- Step 1: pick saved property / add new (inline form)
+- Step 2: multi-select service cards with icons + starting prices
+- Step 3: asset checklist grouped by room, with "add asset" inline
+- Step 4: AI-style recommendations (rule-based: stale assets, bundle discounts)
+- Step 5: live price calculator sidebar (sticky on desktop, bottom sheet on mobile) — service lines, transport, membership %, promo, total
+- Step 6: date + time slot picker (Morning/Afternoon/Evening/Emergency) with disabled unavailable slots
 
-## Phase 2 — Properties, Assets & Service History
+## Phase 3 — Confirmation, tracker, book again
+- Step 7: technician assignment card (photo, rating, jobs, ETA) or "assigning shortly" state
+- Step 8: payment method chooser (Pay After Service / M-Pesa / Card / Bank / Corporate) with instructions
+- Step 9: confirmation screen — booking #, PDF download, WhatsApp share, email, "Book another"
+- Live booking tracker component (Received → Confirmed → Assigned → Travelling → Arrived → In Progress → QC → Completed → Review) with timestamps, embedded in portal booking detail
+- "Book Again" preloads property/assets/services into wizard
+- Portal `PortalBookings` tabs: Upcoming / Past / Cancelled / Completed with detail drawer
 
-New tables + pages behind auth (RLS scoped to `auth.uid()`):
+## Phase 4 — Admin + integrations
+- Admin bookings upgraded: calendar view, filters (status/county/technician/service/customer/date), reschedule, lock, discount approval, job card generation
+- Auto integrations on status change: quotation on Approved, invoice on Completed, receipt on Paid, loyalty points, timeline updates, notifications
+- Analytics counters (no graphs, per your rule)
 
-- `properties` — name, type, county, estate, bedrooms, notes.
-- `assets` — property_id, category (Living Room / Bedroom / Vehicle / …), name, size, material, purchase_date, last_cleaned_at, next_recommended_at.
-- `asset_service_history` — asset_id, booking_id, cleaned_on, notes.
+## Technical notes
+- All new tables in `public` with GRANTs to `authenticated` + `service_role`, RLS `USING (auth.uid() = user_id)`, `updated_at` trigger
+- Wizard state in a `useBookingWizard` context; draft persisted to `booking_drafts` (debounced) for logged-in users, localStorage for guests
+- Reuse existing design tokens (navy/emerald/gold/off-white), Playfair + Inter, glassmorphism cards, no hardcoded colors
+- Pricing engine in `src/lib/pricing.ts` — pure function, unit-testable
+- PDF generation via existing document pipeline; WhatsApp via existing `lib/whatsapp.ts`
 
-Pages:
-
-- `/portal/properties` — grid + add/edit modal.
-- `/portal/assets` — grouped by category, per-asset card shows next due date and one-click Book Again.
-- Booking page property selector added (dropdown of saved properties).
-
-## Phase 3 — Subscriptions, Family, Rewards Wallet, Notifications
-
-- `subscriptions` — plan, status, next_visit, included_services, price. Page `/portal/subscription` with pause/upgrade.
-- `family_members` — email, role (Owner/Spouse/House Manager/Office Admin/Caretaker), permissions JSONB. Page `/portal/family`.
-- `rewards_wallet` view aggregating coupons, vouchers, referral rewards, free detergent, gift cards, loyalty points. Rebuild `/portal/rewards` as wallet.
-- `notifications` — type, title, body, read_at, link. Page `/portal/notifications` with bell in header + unread badge.
-
-## Phase 4 — Home Health Score & Smart Reminders
-
-- `home_health` derived score (0–100) per user from asset next_recommended dates + booking recency, with recommendation list.
-- Card on dashboard: score + label (Excellent / Good / Needs Attention) + top 3 recommendations, each linking to pre-filled booking.
-- Smart reminder generator (client-side computed from assets + bookings) surfaces on dashboard and notifications.
-
-## Technical details
-
-- All new tables in `public` with `GRANT SELECT, INSERT, UPDATE, DELETE ... TO authenticated`, `GRANT ALL ... TO service_role`, RLS `USING (auth.uid() = user_id)`.
-- `updated_at` trigger via existing `public.update_updated_at_column`.
-- Reuse `Button`, `Card`, tokens from `index.css`; no hardcoded colors.
-- `framer-motion` already installed — use for count-up and card entry.
-- Nav in `PortalLayout.tsx` extended with Properties, Assets, Subscription, Family, Notifications.
-
-Start with Phase 1 (pure frontend, immediate visible upgrade). Confirm to proceed, or tell me to jump to a specific phase.
+Reply **"Phase 1"** to start with the database + property/asset library, or tell me to reorder / trim scope.
