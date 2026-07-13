@@ -1,12 +1,14 @@
 import { NavLink, Outlet, useNavigate, Link } from "react-router-dom";
 import { useEffect } from "react";
-import { Home, Calendar, FileText, Gift, User, LogOut, Sparkles, Users } from "lucide-react";
+import { Home, Calendar, FileText, Gift, User, LogOut, Sparkles, Users, Building2, Sofa } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 
 const navItems = [
   { to: "/portal", label: "Dashboard", icon: Home, end: true },
   { to: "/portal/bookings", label: "My Bookings", icon: Calendar },
+  { to: "/portal/properties", label: "Properties", icon: Building2 },
+  { to: "/portal/assets", label: "Assets", icon: Sofa },
   { to: "/portal/documents", label: "Documents", icon: FileText },
   { to: "/portal/rewards", label: "Rewards", icon: Gift },
   { to: "/portal/refer", label: "Refer & Earn", icon: Users },

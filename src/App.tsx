@@ -27,6 +27,8 @@ import PortalDocuments from "./pages/portal/PortalDocuments";
 import PortalRewards from "./pages/portal/PortalRewards";
 import PortalRefer from "./pages/portal/PortalRefer";
 import PortalProfile from "./pages/portal/PortalProfile";
+import PortalProperties from "./pages/portal/PortalProperties";
+import PortalAssets from "./pages/portal/PortalAssets";
 import NotFound from "./pages/NotFound";
 
 
@@ -84,6 +86,8 @@ const App = () => (
               <Route path="rewards" element={<PortalRewards />} />
               <Route path="refer" element={<PortalRefer />} />
               <Route path="profile" element={<PortalProfile />} />
+              <Route path="properties" element={<PortalProperties />} />
+              <Route path="assets" element={<PortalAssets />} />
             </Route>
 
             {/* Admin */}
