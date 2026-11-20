@@ -173,36 +173,6 @@ const Index = () => {
         <div className="absolute bottom-0 left-0 right-0 gold-divider" />
       </section>
 
-      {/* WHY CHOOSE US */}
-      <section className="section-padding bg-background">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <p className="text-gold text-xs font-semibold tracking-[0.24em] uppercase mb-4">Why Choose Concept</p>
-            <h2 className="font-display text-4xl sm:text-5xl font-bold text-foreground mb-5">Premium standards.<br />Consistent results.</h2>
-            <p className="text-muted-foreground text-lg">Six reasons Nairobi's most discerning homes and offices choose us.</p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {whyChoose.map((item, i) => (
-              <motion.div
-                key={item.title}
-                custom={i}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, margin: "-80px" }}
-                variants={fadeUp}
-                className="group p-8 rounded-3xl bg-card border border-border/60 hover-lift"
-              >
-                <div className="w-14 h-14 rounded-2xl bg-primary/5 border border-primary/10 flex items-center justify-center mb-6 group-hover:bg-primary group-hover:border-primary transition-colors">
-                  <item.icon className="w-6 h-6 text-primary group-hover:text-gold transition-colors" />
-                </div>
-                <h3 className="font-display font-semibold text-xl text-foreground mb-2">{item.title}</h3>
-                <p className="text-muted-foreground text-sm leading-relaxed">{item.desc}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* SERVICES */}
       <section className="section-padding bg-surface">
         <div className="max-w-7xl mx-auto">
@@ -241,6 +211,36 @@ const Index = () => {
                     <Link to={`/booking?service=${encodeURIComponent(service.name)}`}>Book</Link>
                   </Button>
                 </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* WHY CHOOSE US */}
+      <section className="section-padding bg-background">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center max-w-2xl mx-auto mb-16">
+            <p className="text-gold text-xs font-semibold tracking-[0.24em] uppercase mb-4">Why Choose Concept</p>
+            <h2 className="font-display text-4xl sm:text-5xl font-bold text-foreground mb-5">Why Nairobi chooses Concept Cleaning Services.</h2>
+            <p className="text-muted-foreground text-lg">From sofa, carpet and deep cleaning to car detailing, our trained team serves homes and businesses across Nairobi, Kiambu, Kajiado and Machakos.</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {whyChoose.map((item, i) => (
+              <motion.div
+                key={item.title}
+                custom={i}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, margin: "-80px" }}
+                variants={fadeUp}
+                className="group p-8 rounded-3xl bg-card border border-border/60 hover-lift"
+              >
+                <div className="w-14 h-14 rounded-2xl bg-primary/5 border border-primary/10 flex items-center justify-center mb-6 group-hover:bg-primary group-hover:border-primary transition-colors">
+                  <item.icon className="w-6 h-6 text-primary group-hover:text-gold transition-colors" />
+                </div>
+                <h3 className="font-display font-semibold text-xl text-foreground mb-2">{item.title}</h3>
+                <p className="text-muted-foreground text-sm leading-relaxed">{item.desc}</p>
               </motion.div>
             ))}
           </div>
