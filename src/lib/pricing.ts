@@ -1,5 +1,6 @@
 export interface ServiceLine {
   name: string;
+  description?: string | null;
   quantity: number;
   unitPrice: number;
 }

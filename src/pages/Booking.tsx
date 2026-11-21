@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import {
   Home, Building2, Car, Store, Plus, Check, Sparkles, ArrowRight, ArrowLeft,
   CheckCircle, MessageCircle, Calendar as CalIcon, CreditCard, Banknote,
-  Smartphone, Wallet, Gift, Clock, Sofa, MapPin, Loader2,
+  Smartphone, Wallet, Gift, Clock, Sofa, MapPin, Loader2, Download, LockKeyhole,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,9 +17,19 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { whatsappLink, bookingConfirmationMessage } from "@/lib/whatsapp";
+import { whatsappLink } from "@/lib/whatsapp";
 import { generateBookingNumber } from "@/lib/numbering";
 import { calculatePricing, tierDiscountPct, formatKES, type ServiceLine } from "@/lib/pricing";
+import { buildBookingWhatsAppMessage, type BookingQuotationData } from "@/lib/booking-quotation";
+import { downloadBookingQuotationPdf } from "@/lib/booking-quotation-pdf";
+import { lovable } from "@/integrations/lovable/index";
+
+const PENDING_QUOTATION_KEY = "concept-pending-booking-quotation";
+const AUTH_RETURN_KEY = "concept-auth-return-to";
+
+const GoogleMark = () => (
+  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+);
 
 const STEPS = [
   { id: 1, label: "Property" },
@@ -57,6 +67,7 @@ const Booking = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, profile } = useAuth();
+  const downloadQuotationRequested = searchParams.get("downloadQuotation") === "1";
 
   const [step, setStep] = useState(1);
   const [services, setServices] = useState<any[]>([]);
@@ -79,13 +90,28 @@ const Booking = () => {
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState<{ number: string } | null>(null);
+  const [pendingQuotation, setPendingQuotation] = useState<BookingQuotationData | null>(null);
+
+  useEffect(() => {
+    if (!downloadQuotationRequested) return;
+    try {
+      const stored = sessionStorage.getItem(PENDING_QUOTATION_KEY);
+      if (!stored) return;
+      const parsed = JSON.parse(stored) as BookingQuotationData;
+      if (typeof parsed.bookingNumber === "string" && Array.isArray(parsed.serviceLines)) {
+        setPendingQuotation(parsed);
+      }
+    } catch {
+      sessionStorage.removeItem(PENDING_QUOTATION_KEY);
+    }
+  }, [downloadQuotationRequested]);
 
   // Load catalog & user data
   useEffect(() => {
     (async () => {
       setLoadingCatalog(true);
       const [svc, prop, ast] = await Promise.all([
-        supabase.from("services").select("id, name, price_value, category").eq("is_active", true).order("sort_order"),
+        supabase.from("services").select("*").eq("is_active", true).order("sort_order"),
         user ? supabase.from("properties").select("*").order("created_at", { ascending: false }) : Promise.resolve({ data: [] as any[] }),
         user ? supabase.from("assets").select("*, properties(name)").order("created_at", { ascending: false }) : Promise.resolve({ data: [] as any[] }),
       ]);
@@ -128,6 +154,7 @@ const Booking = () => {
       const s = services.find(x => x.id === id);
       return {
         name: s?.name ?? "",
+        description: s?.description ?? "",
         quantity: serviceQty[id] ?? 1,
         unitPrice: Number(s?.price_value ?? 0),
       };
@@ -142,6 +169,33 @@ const Booking = () => {
     membershipDiscountPct: membershipPct,
     bundleDiscountPct: bundlePct,
   }), [serviceLines, membershipPct, bundlePct]);
+
+  const makeQuotationData = (bookingNumber: string): BookingQuotationData => ({
+    bookingNumber,
+    clientName: user ? (profile?.full_name ?? "") : guestInfo.name,
+    phone: user ? (profile?.phone ?? guestInfo.phone) : guestInfo.phone,
+    location: currentProperty?.address ?? guestInfo.address,
+    date: date ? format(date, "PPP") : "",
+    timeSlot,
+    paymentMethod: PAYMENT_METHODS.find(method => method.id === paymentMethod)?.label ?? paymentMethod,
+    notes,
+    serviceLines,
+    freeAddons: [],
+    pricing,
+  });
+
+  const startGoogleQuotationSignup = async (quotation: BookingQuotationData) => {
+    sessionStorage.setItem(PENDING_QUOTATION_KEY, JSON.stringify(quotation));
+    sessionStorage.setItem(AUTH_RETURN_KEY, "/booking?downloadQuotation=1");
+    const result = await lovable.auth.signInWithOAuth("google", {
+      redirect_uri: `${window.location.origin}/auth`,
+      extraParams: { prompt: "select_account" },
+    });
+    if (result.error) {
+      sessionStorage.removeItem(AUTH_RETURN_KEY);
+      toast.error("Google sign-up did not complete. Please try again.");
+    }
+  };
 
   // Recommendations
   const recommendations = useMemo(() => {
@@ -326,15 +380,33 @@ const Booking = () => {
     })();
   }, [user]);
 
+  if (downloadQuotationRequested && user && pendingQuotation) {
+    return (
+      <div className="min-h-[80vh] bg-cream py-16 px-4">
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="max-w-xl mx-auto bg-card border border-border rounded-3xl p-8 sm:p-10 text-center shadow-lg">
+          <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-5">
+            <Download className="w-6 h-6 text-primary" />
+          </div>
+          <h1 className="font-display text-2xl font-bold text-primary mb-2">Your booking quotation is ready</h1>
+          <p className="text-muted-foreground mb-2">Booking {pendingQuotation.bookingNumber} · {formatKES(pendingQuotation.pricing.total)}</p>
+          <p className="text-sm text-muted-foreground mb-6">You’re signed in with Google. Download your preliminary quotation below.</p>
+          <Button className="w-full" onClick={() => {
+            downloadBookingQuotationPdf(pendingQuotation);
+            sessionStorage.removeItem(PENDING_QUOTATION_KEY);
+            navigate("/portal/bookings", { replace: true });
+          }}>
+            <Download className="w-4 h-4 mr-2" /> Download quotation PDF
+          </Button>
+          <Button variant="ghost" className="w-full mt-2" onClick={() => navigate("/portal/bookings")}>View my bookings</Button>
+        </motion.div>
+      </div>
+    );
+  }
+
   // Confirmation screen
   if (confirmed) {
-    const summaryText = `${bookingConfirmationMessage({
-      name: user ? (profile?.full_name ?? "") : guestInfo.name,
-      phone: user ? (profile?.phone ?? "") : guestInfo.phone,
-      service: serviceLines.map(s => s.name).join(", "),
-      location: currentProperty?.address ?? guestInfo.address,
-      date: date ? format(date, "PPP") : "",
-    })}\n\nBooking #: ${confirmed.number}\nTotal: ${formatKES(pricing.total)}`;
+    const quotationData = makeQuotationData(confirmed.number);
+    const summaryText = buildBookingWhatsAppMessage(quotationData);
 
     return (
       <div className="min-h-[80vh] bg-cream py-16 px-4">
@@ -354,9 +426,15 @@ const Booking = () => {
 
             <div className="text-left space-y-2 mb-6 text-sm">
               <div className="flex justify-between"><span className="text-muted-foreground">Services</span><span className="font-medium">{serviceLines.map(s => s.name).join(", ")}</span></div>
+              {serviceLines.map((line) => line.description ? (
+                <p key={line.name} className="text-xs text-muted-foreground">{line.description}</p>
+              ) : null)}
               <div className="flex justify-between"><span className="text-muted-foreground">Date</span><span className="font-medium">{date && format(date, "PPP")} · {timeSlot}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Estimated duration</span><span className="font-medium">{Math.round(pricing.estimatedDurationMinutes / 60 * 10) / 10} hrs</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Payment</span><span className="font-medium">{PAYMENT_METHODS.find(m => m.id === paymentMethod)?.label}</span></div>
+              {pricing.membershipDiscount + pricing.bundleDiscount + pricing.promoDiscount > 0 && (
+                <div className="flex justify-between text-emerald-700"><span>You save</span><span className="font-semibold">{formatKES(pricing.membershipDiscount + pricing.bundleDiscount + pricing.promoDiscount)}</span></div>
+              )}
               <div className="flex justify-between border-t border-border pt-2 mt-2 text-base"><span className="font-semibold">Total</span><span className="font-bold text-primary">{formatKES(pricing.total)}</span></div>
             </div>
 
@@ -374,6 +452,15 @@ const Booking = () => {
                   <MessageCircle className="w-4 h-4 mr-2" /> Share on WhatsApp
                 </a>
               </Button>
+              {user ? (
+                <Button variant="outline" className="flex-1" onClick={() => downloadBookingQuotationPdf(quotationData)}>
+                  <Download className="w-4 h-4 mr-2" /> Download quotation PDF
+                </Button>
+              ) : (
+                <Button className="flex-1" onClick={() => void startGoogleQuotationSignup(quotationData)}>
+                  <GoogleMark /> <span className="ml-2">Sign up with Google for PDF</span>
+                </Button>
+              )}
               {user ? (
                 <Button variant="outline" className="flex-1" onClick={() => navigate("/portal/bookings")}>
                   View in Portal
