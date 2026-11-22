@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import PageHead from "@/components/PageHead";
+import ImageCompareSlider, { type ImageComparison } from "@/components/ImageCompareSlider";
 
 const INITIAL_COUNT = 6;
 
@@ -88,24 +89,18 @@ const Portfolio = () => {
                 className="rounded-2xl overflow-hidden bg-card border border-border hover:shadow-md transition-shadow cursor-pointer"
                 onClick={() => setSelected(item)}
               >
-                <div className="grid grid-cols-2 h-48">
-                  <div className="relative">
-                    {item.before_image_url ? (
-                      <img src={item.before_image_url} alt={`Before - ${item.title}`} className="w-full h-full object-cover" loading="lazy" />
-                    ) : (
-                      <div className="w-full h-full bg-muted flex items-center justify-center text-xs text-muted-foreground">Before</div>
-                    )}
-                    <span className="absolute bottom-2 left-2 text-xs font-medium bg-foreground/80 text-background px-2 py-0.5 rounded">Before</span>
-                  </div>
-                  <div className="relative">
-                    {item.after_image_url ? (
-                      <img src={item.after_image_url} alt={`After - ${item.title}`} className="w-full h-full object-cover" loading="lazy" />
-                    ) : (
-                      <div className="w-full h-full bg-muted flex items-center justify-center text-xs text-muted-foreground">After</div>
-                    )}
-                    <span className="absolute bottom-2 left-2 text-xs font-medium bg-primary text-primary-foreground px-2 py-0.5 rounded">After</span>
-                  </div>
-                </div>
+                <ImageCompareSlider
+                  showHint={false}
+                  aspectClassName="aspect-[3/2]"
+                  comparisons={[{
+                    id: String(item.id),
+                    label: item.category,
+                    beforeImage: item.before_image_url,
+                    afterImage: item.after_image_url,
+                    beforeAlt: `Before: ${item.title}`,
+                    afterAlt: `After: ${item.title}`,
+                  } satisfies ImageComparison]}
+                />
                 <div className="p-4">
                   <div className="flex items-center justify-between mb-1">
                     <h3 className="font-semibold text-sm">{item.title}</h3>
@@ -148,15 +143,18 @@ const Portfolio = () => {
                 <h2 className="font-bold text-lg">{selected.title}</h2>
                 <button onClick={() => setSelected(null)} className="p-1 rounded-lg hover:bg-muted"><X className="w-5 h-5" /></button>
               </div>
-              <div className="grid grid-cols-2 gap-1">
-                <div className="relative">
-                  {selected.before_image_url ? <img src={selected.before_image_url} alt="Before" className="w-full aspect-square object-cover" loading="lazy" /> : <div className="w-full aspect-square bg-muted flex items-center justify-center">Before</div>}
-                  <span className="absolute bottom-3 left-3 text-sm font-medium bg-foreground/80 text-background px-3 py-1 rounded-lg">Before</span>
-                </div>
-                <div className="relative">
-                  {selected.after_image_url ? <img src={selected.after_image_url} alt="After" className="w-full aspect-square object-cover" loading="lazy" /> : <div className="w-full aspect-square bg-muted flex items-center justify-center">After</div>}
-                  <span className="absolute bottom-3 left-3 text-sm font-medium bg-primary text-primary-foreground px-3 py-1 rounded-lg">After</span>
-                </div>
+              <div className="px-4 pt-4">
+                <ImageCompareSlider
+                  aspectClassName="aspect-[4/3]"
+                  comparisons={[{
+                    id: String(selected.id),
+                    label: selected.category,
+                    beforeImage: selected.before_image_url,
+                    afterImage: selected.after_image_url,
+                    beforeAlt: `Before: ${selected.title}`,
+                    afterAlt: `After: ${selected.title}`,
+                  }]}
+                />
               </div>
               <div className="p-5">
                 <div className="flex items-center gap-2 mb-3">
