@@ -18,14 +18,8 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { whatsappLink } from "@/lib/whatsapp";
-import { generateBookingNumber } from "@/lib/numbering";
+import { fetchERPServices, submitERPServiceRequest } from "@/lib/erp-service-intake";
 import { calculatePricing, tierDiscountPct, formatKES, type ServiceLine } from "@/lib/pricing";
-import { buildBookingWhatsAppMessage, type BookingQuotationData } from "@/lib/booking-quotation";
-import { downloadBookingQuotationPdf } from "@/lib/booking-quotation-pdf";
-import { lovable } from "@/integrations/lovable/index";
-
-const PENDING_QUOTATION_KEY = "concept-pending-booking-quotation";
-const AUTH_RETURN_KEY = "concept-auth-return-to";
 
 const GoogleMark = () => (
   <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
@@ -67,7 +61,6 @@ const Booking = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, profile } = useAuth();
-  const downloadQuotationRequested = searchParams.get("downloadQuotation") === "1";
 
   const [step, setStep] = useState(1);
   const [services, setServices] = useState<any[]>([]);
@@ -90,40 +83,32 @@ const Booking = () => {
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState<{ number: string } | null>(null);
-  const [pendingQuotation, setPendingQuotation] = useState<BookingQuotationData | null>(null);
-
-  useEffect(() => {
-    if (!downloadQuotationRequested) return;
-    try {
-      const stored = sessionStorage.getItem(PENDING_QUOTATION_KEY);
-      if (!stored) return;
-      const parsed = JSON.parse(stored) as BookingQuotationData;
-      if (typeof parsed.bookingNumber === "string" && Array.isArray(parsed.serviceLines)) {
-        setPendingQuotation(parsed);
-      }
-    } catch {
-      sessionStorage.removeItem(PENDING_QUOTATION_KEY);
-    }
-  }, [downloadQuotationRequested]);
 
   // Load catalog & user data
   useEffect(() => {
     (async () => {
       setLoadingCatalog(true);
-      const [svc, prop, ast] = await Promise.all([
-        supabase.from("services").select("*").eq("is_active", true).order("sort_order"),
-        user ? supabase.from("properties").select("*").order("created_at", { ascending: false }) : Promise.resolve({ data: [] as any[] }),
-        user ? supabase.from("assets").select("*, properties(name)").order("created_at", { ascending: false }) : Promise.resolve({ data: [] as any[] }),
-      ]);
-      setServices(svc.data ?? []);
-      setProperties(prop.data ?? []);
-      setAssets(ast.data ?? []);
-      setLoadingCatalog(false);
+      try {
+        const [svc, prop, ast] = await Promise.all([
+          fetchERPServices(),
+          user ? supabase.from("properties").select("*").order("created_at", { ascending: false }) : Promise.resolve({ data: [] as any[] }),
+          user ? supabase.from("assets").select("*, properties(name)").order("created_at", { ascending: false }) : Promise.resolve({ data: [] as any[] }),
+        ]);
+        setServices(svc ?? []);
+        setProperties(prop.data ?? []);
+        setAssets(ast.data ?? []);
 
-      const preselect = searchParams.get("service");
-      if (preselect) {
-        const found = (svc.data ?? []).find((s: any) => s.name === preselect);
-        if (found) setSelectedServices([found.id]);
+        const preselect = searchParams.get("service");
+        if (preselect) {
+          const found = (svc ?? []).find((s: any) => s.name === preselect);
+          if (found) setSelectedServices([found.id]);
+        }
+      } catch (error: any) {
+        console.error(error);
+        toast.error(error.message || "Unable to load services. Please try again.");
+        setServices([]);
+      } finally {
+        setLoadingCatalog(false);
       }
     })();
   }, [user, searchParams]);
@@ -169,33 +154,6 @@ const Booking = () => {
     membershipDiscountPct: membershipPct,
     bundleDiscountPct: bundlePct,
   }), [serviceLines, membershipPct, bundlePct]);
-
-  const makeQuotationData = (bookingNumber: string): BookingQuotationData => ({
-    bookingNumber,
-    clientName: user ? (profile?.full_name ?? "") : guestInfo.name,
-    phone: user ? (profile?.phone ?? guestInfo.phone) : guestInfo.phone,
-    location: currentProperty?.address ?? guestInfo.address,
-    date: date ? format(date, "PPP") : "",
-    timeSlot,
-    paymentMethod: PAYMENT_METHODS.find(method => method.id === paymentMethod)?.label ?? paymentMethod,
-    notes,
-    serviceLines,
-    freeAddons: [],
-    pricing,
-  });
-
-  const startGoogleQuotationSignup = async (quotation: BookingQuotationData) => {
-    sessionStorage.setItem(PENDING_QUOTATION_KEY, JSON.stringify(quotation));
-    sessionStorage.setItem(AUTH_RETURN_KEY, "/booking?downloadQuotation=1");
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: `${window.location.origin}/auth`,
-      extraParams: { prompt: "select_account" },
-    });
-    if (result.error) {
-      sessionStorage.removeItem(AUTH_RETURN_KEY);
-      toast.error("Google sign-up did not complete. Please try again.");
-    }
-  };
 
   // Recommendations
   const recommendations = useMemo(() => {
@@ -281,61 +239,43 @@ const Booking = () => {
   const submit = async () => {
     setSubmitting(true);
     try {
-      // Ensure client record
-      const clientPhone = user ? (profile?.phone ?? guestInfo.phone) : guestInfo.phone;
-      const clientName = user ? (profile?.full_name ?? guestInfo.name) : guestInfo.name;
-      const clientAddr = currentProperty?.address ?? guestInfo.address;
-
-      let clientId: string;
-      const { data: existing } = await supabase.from("clients").select("id, user_id").eq("phone", clientPhone).limit(1);
-      if (existing && existing.length > 0) {
-        clientId = existing[0].id;
-        if (user && !existing[0].user_id) {
-          await supabase.from("clients").update({ user_id: user.id, email: user.email }).eq("id", clientId);
-        }
-      } else {
-        const { data: newClient, error } = await supabase.from("clients")
-          .insert({ name: clientName, phone: clientPhone, location: clientAddr, user_id: user?.id ?? null, email: user?.email ?? null })
-          .select("id").single();
-        if (error) throw error;
-        clientId = newClient.id;
+      const clientPhone = user ? (profile?.phone || guestInfo.phone) : guestInfo.phone;
+      const clientName = user ? (profile?.full_name || guestInfo.name) : guestInfo.name;
+      const clientAddr = currentProperty?.address || guestInfo.address;
+      if (!clientName?.trim() || !clientPhone?.trim() || !clientAddr?.trim()) {
+        throw new Error("Please provide your name, phone number and service location.");
       }
+      const selectedAssets = propertyAssets
+        .filter((asset: any) => selectedAssetIds.includes(asset.id))
+        .map((asset: any) => ({ name: asset.name, room: asset.room || null, material: asset.material || null }));
 
-      const bookingNumber = await generateBookingNumber();
-      const primaryService = serviceLines[0]?.name ?? "Booking";
-
-      const { error: bkError } = await supabase.from("bookings").insert({
-        booking_number: bookingNumber,
-        client_id: clientId,
-        property_id: propertyId,
-        asset_ids: selectedAssetIds,
-        service: primaryService,
-        services: serviceLines as any,
-        date: format(date!, "yyyy-MM-dd"),
-        time: timeSlot,
+      const result = await submitERPServiceRequest({
+        customer_type: user ? "registered" : "guest",
+        name: clientName,
+        phone: clientPhone,
+        whatsapp_number: clientPhone,
+        email: user?.email || null,
         location: clientAddr,
-        notes,
-        status: "Pending",
-        subtotal: pricing.subtotal,
-        discount: pricing.membershipDiscount + pricing.bundleDiscount + pricing.promoDiscount,
-        transport: pricing.transport,
-        total: pricing.total,
-        payment_method: paymentMethod,
-        estimated_duration_minutes: pricing.estimatedDurationMinutes,
-        tracker_stage: "Received",
-        tracker_events: [{ stage: "Received", at: new Date().toISOString() }] as any,
+        property_type: currentProperty?.type || (user ? null : "Home"),
+        property_name: currentProperty?.name || null,
+        preferred_date: date ? format(date, "yyyy-MM-dd") : null,
+        preferred_time: timeSlot,
+        payment_preference: PAYMENT_METHODS.find(method => method.id === paymentMethod)?.label ?? paymentMethod,
+        instructions: notes,
+        selected_assets: selectedAssets,
+        items: selectedServices.map(id => ({
+          service_id: id,
+          quantity: serviceQty[id] ?? 1,
+        })),
       });
-      if (bkError) throw bkError;
 
-      // Clear draft
       if (user) await supabase.from("booking_drafts").delete().eq("user_id", user.id);
-
-      setConfirmed({ number: bookingNumber });
+      setConfirmed({ number: result.request_reference });
       setStep(7);
-      toast.success("Booking confirmed!");
+      toast.success("Your service request has been received.");
     } catch (err: any) {
       console.error(err);
-      toast.error(err.message ?? "Failed to submit booking");
+      toast.error(err.message ?? "Failed to submit service request");
     } finally {
       setSubmitting(false);
     }
@@ -380,33 +320,25 @@ const Booking = () => {
     })();
   }, [user]);
 
-  if (downloadQuotationRequested && user && pendingQuotation) {
-    return (
-      <div className="min-h-[80vh] bg-cream py-16 px-4">
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="max-w-xl mx-auto bg-card border border-border rounded-3xl p-8 sm:p-10 text-center shadow-lg">
-          <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-5">
-            <Download className="w-6 h-6 text-primary" />
-          </div>
-          <h1 className="font-display text-2xl font-bold text-primary mb-2">Your booking quotation is ready</h1>
-          <p className="text-muted-foreground mb-2">Booking {pendingQuotation.bookingNumber} · {formatKES(pendingQuotation.pricing.total)}</p>
-          <p className="text-sm text-muted-foreground mb-6">You’re signed in with Google. Download your preliminary quotation below.</p>
-          <Button className="w-full" onClick={() => {
-            downloadBookingQuotationPdf(pendingQuotation);
-            sessionStorage.removeItem(PENDING_QUOTATION_KEY);
-            navigate("/portal/bookings", { replace: true });
-          }}>
-            <Download className="w-4 h-4 mr-2" /> Download quotation PDF
-          </Button>
-          <Button variant="ghost" className="w-full mt-2" onClick={() => navigate("/portal/bookings")}>View my bookings</Button>
-        </motion.div>
-      </div>
-    );
-  }
-
   // Confirmation screen
   if (confirmed) {
-    const quotationData = makeQuotationData(confirmed.number);
-    const summaryText = buildBookingWhatsAppMessage(quotationData);
+    const serviceSummary = serviceLines.map(line => `${line.name} × ${line.quantity}`).join(", ");
+    const summaryText = `Hello Concept Cleaning Services,
+
+I have submitted a booking request through your website and would like to confirm the details below:
+
+Request Reference: ${confirmed.number}
+Client Name: ${user ? (profile?.full_name || guestInfo.name) : guestInfo.name}
+Phone: ${user ? (profile?.phone || guestInfo.phone) : guestInfo.phone}
+Service: ${serviceSummary}
+Preferred Date: ${date ? format(date, "PPP") : "To be confirmed"} · ${timeSlot}
+Service Location: ${currentProperty?.address || guestInfo.address}
+Amount: Estimated KES ${pricing.total.toLocaleString()} (subject to the official quotation)
+Notes: ${notes || "None"}
+
+Please confirm my booking request.
+
+Concept Cleaning Services`;
 
     return (
       <div className="min-h-[80vh] bg-cream py-16 px-4">
@@ -416,33 +348,27 @@ const Booking = () => {
               className="w-20 h-20 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-6">
               <CheckCircle className="w-10 h-10 text-emerald-600" />
             </motion.div>
-            <h1 className="font-display text-3xl font-bold text-primary mb-2">Booking Confirmed</h1>
-            <p className="text-muted-foreground mb-6">Your premium concierge team is on it.</p>
+            <h1 className="font-display text-3xl font-bold text-primary mb-2">Request Received</h1>
+            <p className="text-muted-foreground mb-6">Our team will review your services and prepare your official quotation.</p>
 
             <div className="bg-primary text-primary-foreground rounded-2xl p-6 mb-6">
-              <p className="text-xs uppercase tracking-widest text-gold/80 mb-1">Booking Number</p>
+              <p className="text-xs uppercase tracking-widest text-gold/80 mb-1">Request Reference</p>
               <p className="font-display text-3xl font-bold">{confirmed.number}</p>
             </div>
 
             <div className="text-left space-y-2 mb-6 text-sm">
-              <div className="flex justify-between"><span className="text-muted-foreground">Services</span><span className="font-medium">{serviceLines.map(s => s.name).join(", ")}</span></div>
-              {serviceLines.map((line) => line.description ? (
-                <p key={line.name} className="text-xs text-muted-foreground">{line.description}</p>
-              ) : null)}
-              <div className="flex justify-between"><span className="text-muted-foreground">Date</span><span className="font-medium">{date && format(date, "PPP")} · {timeSlot}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Estimated duration</span><span className="font-medium">{Math.round(pricing.estimatedDurationMinutes / 60 * 10) / 10} hrs</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Payment</span><span className="font-medium">{PAYMENT_METHODS.find(m => m.id === paymentMethod)?.label}</span></div>
-              {pricing.membershipDiscount + pricing.bundleDiscount + pricing.promoDiscount > 0 && (
-                <div className="flex justify-between text-emerald-700"><span>You save</span><span className="font-semibold">{formatKES(pricing.membershipDiscount + pricing.bundleDiscount + pricing.promoDiscount)}</span></div>
-              )}
-              <div className="flex justify-between border-t border-border pt-2 mt-2 text-base"><span className="font-semibold">Total</span><span className="font-bold text-primary">{formatKES(pricing.total)}</span></div>
+              <div className="flex justify-between gap-4"><span className="text-muted-foreground">Services</span><span className="font-medium text-right">{serviceSummary}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Preferred date</span><span className="font-medium">{date && format(date, "PPP")} · {timeSlot}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Payment preference</span><span className="font-medium">{PAYMENT_METHODS.find(m => m.id === paymentMethod)?.label}</span></div>
+              <div className="flex justify-between border-t border-border pt-2 mt-2 text-base"><span className="font-semibold">Estimated amount</span><span className="font-bold text-primary">{formatKES(pricing.total)}</span></div>
+              <p className="text-xs text-muted-foreground">This is an estimate only, not an approved quotation or confirmed booking.</p>
             </div>
 
             <div className="bg-muted/50 rounded-xl p-4 mb-6 flex items-start gap-3 text-left">
               <Clock className="w-5 h-5 text-primary shrink-0 mt-0.5" />
               <div className="text-sm">
-                <p className="font-medium">Technician being assigned</p>
-                <p className="text-muted-foreground text-xs">You'll receive an SMS with their photo & ETA within 1 hour.</p>
+                <p className="font-medium">What happens next?</p>
+                <p className="text-muted-foreground text-xs">Our team will verify your request and contact you with the official quotation and confirmation.</p>
               </div>
             </div>
 
@@ -452,24 +378,9 @@ const Booking = () => {
                   <MessageCircle className="w-4 h-4 mr-2" /> Share on WhatsApp
                 </a>
               </Button>
-              {user ? (
-                <Button variant="outline" className="flex-1" onClick={() => downloadBookingQuotationPdf(quotationData)}>
-                  <Download className="w-4 h-4 mr-2" /> Download quotation PDF
-                </Button>
-              ) : (
-                <Button className="flex-1" onClick={() => void startGoogleQuotationSignup(quotationData)}>
-                  <GoogleMark /> <span className="ml-2">Sign up with Google for PDF</span>
-                </Button>
-              )}
-              {user ? (
-                <Button variant="outline" className="flex-1" onClick={() => navigate("/portal/bookings")}>
-                  View in Portal
-                </Button>
-              ) : (
-                <Button variant="outline" className="flex-1" onClick={() => window.location.reload()}>
-                  Book Another
-                </Button>
-              )}
+              <Button variant="outline" className="flex-1" onClick={() => window.location.assign("/booking")}>
+                Submit Another Request
+              </Button>
             </div>
           </div>
         </motion.div>
