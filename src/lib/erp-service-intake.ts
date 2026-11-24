@@ -1,6 +1,5 @@
-import type { ServiceLine } from "@/lib/pricing";
-
 const ERP_INTAKE_URL = "https://bauvxqckhcymtdbttafv.supabase.co/functions/v1/website-service-intake";
+const ERP_PUBLIC_KEY = import.meta.env.VITE_ERP_SUPABASE_ANON_KEY as string | undefined;
 
 export interface ERPService {
   id: string;
@@ -14,8 +13,21 @@ export interface ERPService {
   is_active: boolean;
 }
 
+function getERPHeaders(): Record<string, string> {
+  if (!ERP_PUBLIC_KEY?.trim()) {
+    throw new Error("The service catalogue connection is not configured. Please contact Concept Cleaning Services.");
+  }
+  return {
+    apikey: ERP_PUBLIC_KEY,
+    Accept: "application/json",
+  };
+}
+
 export async function fetchERPServices(): Promise<ERPService[]> {
-  const response = await fetch(ERP_INTAKE_URL, { method: "GET" });
+  const response = await fetch(ERP_INTAKE_URL, {
+    method: "GET",
+    headers: getERPHeaders(),
+  });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.error || "Unable to load the service catalogue");
   return Array.isArray(body.services) ? body.services : [];
@@ -24,7 +36,10 @@ export async function fetchERPServices(): Promise<ERPService[]> {
 export async function submitERPServiceRequest(payload: Record<string, unknown>): Promise<{ request_reference: string }> {
   const response = await fetch(ERP_INTAKE_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      ...getERPHeaders(),
+      "Content-Type": "application/json",
+    },
     body: JSON.stringify(payload),
   });
   const body = await response.json().catch(() => ({}));
