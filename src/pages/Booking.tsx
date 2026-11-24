@@ -83,6 +83,14 @@ const Booking = () => {
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState<{ number: string } | null>(null);
+  const [submissionId] = useState(() => {
+    const storageKey = "concept-cleaning:website-request-id";
+    const existing = sessionStorage.getItem(storageKey);
+    if (existing) return existing;
+    const nextId = crypto.randomUUID();
+    sessionStorage.setItem(storageKey, nextId);
+    return nextId;
+  });
 
   // Load catalog & user data
   useEffect(() => {
@@ -250,6 +258,7 @@ const Booking = () => {
         .map((asset: any) => ({ name: asset.name, room: asset.room || null, material: asset.material || null }));
 
       const result = await submitERPServiceRequest({
+        client_submission_id: submissionId,
         customer_type: user ? "registered" : "guest",
         name: clientName,
         phone: clientPhone,
@@ -270,6 +279,7 @@ const Booking = () => {
       });
 
       if (user) await supabase.from("booking_drafts").delete().eq("user_id", user.id);
+      sessionStorage.removeItem("concept-cleaning:website-request-id");
       setConfirmed({ number: result.request_reference });
       setStep(7);
       toast.success("Your service request has been received.");
