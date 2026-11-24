@@ -327,7 +327,6 @@ const Booking = () => {
 
 I have submitted a booking request through your website and would like to confirm the details below:
 
-Request Reference: ${confirmed.number}
 Client Name: ${user ? (profile?.full_name || guestInfo.name) : guestInfo.name}
 Phone: ${user ? (profile?.phone || guestInfo.phone) : guestInfo.phone}
 Service: ${serviceSummary}
@@ -335,6 +334,7 @@ Preferred Date: ${date ? format(date, "PPP") : "To be confirmed"} · ${timeSlot}
 Service Location: ${currentProperty?.address || guestInfo.address}
 Amount: Estimated KES ${pricing.total.toLocaleString()} (subject to the official quotation)
 Notes: ${notes || "None"}
+Request Reference: ${confirmed.number}
 
 Please confirm my booking request.
 
