@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { whatsappLink } from "@/lib/whatsapp";
-import { fetchERPServices, submitERPServiceRequest } from "@/lib/erp-service-intake";
+import { clearERPSubmissionId, fetchERPServices, getERPSubmissionId, submitERPServiceRequest } from "@/lib/erp-service-intake";
 import { calculatePricing, tierDiscountPct, formatKES, type ServiceLine } from "@/lib/pricing";
 
 const GoogleMark = () => (
@@ -83,15 +83,6 @@ const Booking = () => {
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState<{ number: string } | null>(null);
-  const [submissionId] = useState(() => {
-    const storageKey = "concept-cleaning:website-request-id";
-    const existing = sessionStorage.getItem(storageKey);
-    if (existing) return existing;
-    const nextId = crypto.randomUUID();
-    sessionStorage.setItem(storageKey, nextId);
-    return nextId;
-  });
-
   // Load catalog & user data
   useEffect(() => {
     (async () => {
@@ -257,8 +248,7 @@ const Booking = () => {
         .filter((asset: any) => selectedAssetIds.includes(asset.id))
         .map((asset: any) => ({ name: asset.name, room: asset.room || null, material: asset.material || null }));
 
-      const result = await submitERPServiceRequest({
-        client_submission_id: submissionId,
+      const requestPayload = {
         customer_type: user ? "registered" : "guest",
         name: clientName,
         phone: clientPhone,
@@ -276,10 +266,14 @@ const Booking = () => {
           service_id: id,
           quantity: serviceQty[id] ?? 1,
         })),
+      };
+      const result = await submitERPServiceRequest({
+        ...requestPayload,
+        client_submission_id: getERPSubmissionId(requestPayload),
       });
 
       if (user) await supabase.from("booking_drafts").delete().eq("user_id", user.id);
-      sessionStorage.removeItem("concept-cleaning:website-request-id");
+      clearERPSubmissionId();
       setConfirmed({ number: result.request_reference });
       setStep(7);
       toast.success("Your service request has been received.");

@@ -1,3 +1,40 @@
+
+const ERP_SUBMISSION_STORAGE_KEY = "concept-cleaning:website-request-id";
+
+type StoredSubmission = { id: string; fingerprint: string };
+
+/**
+ * Reuse an idempotency token only when the submitted request is unchanged.
+ * If the customer edits the request after a failed attempt, issue a new token
+ * so the ERP cannot mistake the changed request for the earlier submission.
+ */
+export function getERPSubmissionId(payload: Record<string, unknown>): string {
+  const fingerprint = JSON.stringify(payload);
+  try {
+    const raw = sessionStorage.getItem(ERP_SUBMISSION_STORAGE_KEY);
+    if (raw) {
+      const stored = JSON.parse(raw) as Partial<StoredSubmission>;
+      if (typeof stored.id === "string" && stored.fingerprint === fingerprint) {
+        return stored.id;
+      }
+    }
+
+    const id = crypto.randomUUID();
+    sessionStorage.setItem(ERP_SUBMISSION_STORAGE_KEY, JSON.stringify({ id, fingerprint }));
+    return id;
+  } catch {
+    throw new Error("Your browser could not save this request safely. Please enable session storage and try again.");
+  }
+}
+
+export function clearERPSubmissionId(): void {
+  try {
+    sessionStorage.removeItem(ERP_SUBMISSION_STORAGE_KEY);
+  } catch {
+    // A successful request should not be reported as failed because storage cleanup failed.
+  }
+}
+
 const ERP_INTAKE_URL = "https://bauvxqckhcymtdbttafv.supabase.co/functions/v1/website-service-intake";
 const ERP_PUBLIC_KEY = import.meta.env.VITE_ERP_SUPABASE_ANON_KEY as string | undefined;
 
