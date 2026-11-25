@@ -90,8 +90,8 @@ const Booking = () => {
       try {
         const [svc, prop, ast] = await Promise.all([
           fetchERPServices(),
-          user ? supabase.from("properties").select("*").order("created_at", { ascending: false }) : Promise.resolve({ data: [] as any[] }),
-          user ? supabase.from("assets").select("*, properties(name)").order("created_at", { ascending: false }) : Promise.resolve({ data: [] as any[] }),
+          user ? supabase.from("customer_properties").select("*").order("created_at", { ascending: false }) : Promise.resolve({ data: [] as any[] }),
+          user ? supabase.from("customer_property_assets").select("*, customer_properties(name)").order("created_at", { ascending: false }) : Promise.resolve({ data: [] as any[] }),
         ]);
         setServices(svc ?? []);
         setProperties(prop.data ?? []);
@@ -223,8 +223,9 @@ const Booking = () => {
     if (!canProceed()) { toast.error("Please complete this step"); return; }
     // If adding a new property inline, save it now
     if (step === 1 && user && addingProperty && newProperty.name) {
-      const { data, error } = await supabase.from("properties")
-        .insert({ ...newProperty, user_id: user.id }).select("*").single();
+      if (!profile?.id) { toast.error("Your customer profile is still being linked. Please refresh and try again."); return; }
+      const { data, error } = await supabase.from("customer_properties")
+        .insert({ ...newProperty, user_id: user.id, client_id: profile.id }).select("*").single();
       if (error) { toast.error("Failed to save property"); return; }
       setProperties(p => [data, ...p]);
       setPropertyId(data.id);
@@ -272,7 +273,7 @@ const Booking = () => {
         client_submission_id: getERPSubmissionId(requestPayload),
       });
 
-      if (user) await supabase.from("booking_drafts").delete().eq("user_id", user.id);
+      if (user) await supabase.from("customer_booking_drafts").delete().eq("user_id", user.id);
       clearERPSubmissionId();
       setConfirmed({ number: result.request_reference });
       setStep(7);
@@ -292,11 +293,12 @@ const Booking = () => {
       propertyId, selectedServices, serviceQty, selectedAssetIds, appliedRecs,
       date: date ? format(date, "yyyy-MM-dd") : null, timeSlot, paymentMethod, notes,
     };
-    await supabase.from("booking_drafts").upsert(
-      { user_id: user.id, step, payload: payload as any },
+    if (!profile?.id) return;
+    await supabase.from("customer_booking_drafts").upsert(
+      { user_id: user.id, client_id: profile.id, draft_payload: { step, ...payload } as any },
       { onConflict: "user_id" },
     );
-  }, [user, propertyId, selectedServices, serviceQty, selectedAssetIds, appliedRecs, date, timeSlot, paymentMethod, notes, step]);
+  }, [user, propertyId, selectedServices, serviceQty, selectedAssetIds, appliedRecs, date, timeSlot, paymentMethod, notes, step, profile?.id]);
 
   useEffect(() => {
     if (!user || confirmed) return;
@@ -308,9 +310,9 @@ const Booking = () => {
   useEffect(() => {
     if (!user) return;
     (async () => {
-      const { data } = await supabase.from("booking_drafts").select("*").eq("user_id", user.id).maybeSingle();
-      if (data?.payload) {
-        const p: any = data.payload;
+      const { data } = await supabase.from("customer_booking_drafts").select("*").eq("user_id", user.id).maybeSingle();
+      if (data?.draft_payload) {
+        const p: any = data.draft_payload;
         if (p.propertyId) setPropertyId(p.propertyId);
         if (p.selectedServices) setSelectedServices(p.selectedServices);
         if (p.serviceQty) setServiceQty(p.serviceQty);

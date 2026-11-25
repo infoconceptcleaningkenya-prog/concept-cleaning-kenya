@@ -53,7 +53,7 @@ const Section = ({ title, items, numField, empty }: any) => (
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm">{d[numField]}</p>
-                <p className="text-xs text-muted-foreground truncate">{d.service} · KES {Number(d.amount).toLocaleString()}</p>
+                <p className="text-xs text-muted-foreground truncate">{d.service ?? d.service_name ?? "Service"} · KES {Number(d.amount ?? d.price ?? 0).toLocaleString()}</p>
               </div>
               <Button variant="ghost" size="sm" onClick={() => window.print()}>
                 <Download className="w-4 h-4" />

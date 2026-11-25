@@ -27,7 +27,7 @@ const emptyForm = {
 };
 
 const PortalProperties = () => {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -37,7 +37,7 @@ const PortalProperties = () => {
   const load = async () => {
     if (!user) return;
     setLoading(true);
-    const { data } = await supabase.from("properties").select("*").order("created_at", { ascending: false });
+    const { data } = await supabase.from("customer_properties").select("*").order("created_at", { ascending: false });
     setItems(data ?? []);
     setLoading(false);
   };
@@ -55,6 +55,7 @@ const PortalProperties = () => {
     if (!user || !form.name) { toast.error("Property name is required"); return; }
     const payload = {
       user_id: user.id,
+      client_id: profile?.id,
       name: form.name, type: form.type, county: form.county || null, estate: form.estate || null,
       address: form.address || null, maps_url: form.maps_url || null,
       bedrooms: form.bedrooms ? Number(form.bedrooms) : null,
@@ -62,8 +63,8 @@ const PortalProperties = () => {
       parking_notes: form.parking_notes || null, gate_notes: form.gate_notes || null, notes: form.notes || null,
     };
     const q = editing
-      ? supabase.from("properties").update(payload).eq("id", editing.id)
-      : supabase.from("properties").insert(payload);
+      ? supabase.from("customer_properties").update(payload).eq("id", editing.id)
+      : supabase.from("customer_properties").insert(payload);
     const { error } = await q;
     if (error) { toast.error("Failed to save"); return; }
     toast.success(editing ? "Property updated" : "Property added");
@@ -73,7 +74,7 @@ const PortalProperties = () => {
 
   const remove = async (id: string) => {
     if (!confirm("Delete this property?")) return;
-    await supabase.from("properties").delete().eq("id", id);
+    await supabase.from("customer_properties").delete().eq("id", id);
     toast.success("Deleted");
     load();
   };

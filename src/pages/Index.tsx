@@ -21,6 +21,7 @@ const fadeUp = {
 
 const formatPrice = (s: any) => {
   if (s.price_type === "custom") return "Get Quote";
+  if (s.price_type === "per_unit") return `KES ${Number(s.price_value).toLocaleString()}/${s.pricing_unit || "unit"}`;
   return `From KES ${Number(s.price_value).toLocaleString()}`;
 };
 
@@ -82,12 +83,12 @@ const Index = () => {
 
   useEffect(() => {
     Promise.all([
-      supabase.from("portfolio_posts").select("*").order("created_at", { ascending: false }).limit(6),
-      supabase.from("services").select("*").eq("is_active", true).order("sort_order").limit(6),
-      supabase.from("blog_posts").select("*").eq("is_published", true).order("publish_date", { ascending: false }).limit(3),
+      supabase.from("portfolio_posts").select("*").eq("is_published", true).order("created_at", { ascending: false }).limit(6),
+      supabase.from("services").select("*, service_categories(name)").eq("is_active", true).order("name").limit(6),
+      supabase.from("blog_posts").select("*").eq("is_published", true).order("published_at", { ascending: false }).limit(3),
     ]).then(([work, svc, blog]) => {
       setRecentWork(work.data ?? []);
-      setServices(svc.data ?? []);
+      setServices((svc.data ?? []).map((s: any) => ({ ...s, category: s.service_categories?.name?.trim() ?? "Other", price_value: Number(s.base_price ?? 0), price_type: s.pricing_model === "variation" ? "range" : s.pricing_model === "per_unit" && s.pricing_unit === "sqm" ? "per_sqm" : s.pricing_model })));
       setLatestPosts(blog.data ?? []);
     });
   }, []);

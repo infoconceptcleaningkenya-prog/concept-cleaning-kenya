@@ -24,7 +24,7 @@ const Shop = () => {
 
   useEffect(() => {
     supabase
-      .from("products")
+      .from("website_shop_products")
       .select("*")
       .eq("is_active", true)
       .order("sort_order")

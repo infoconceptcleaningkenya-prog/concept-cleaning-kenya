@@ -56,6 +56,7 @@ function getERPHeaders(): Record<string, string> {
   }
   return {
     apikey: ERP_PUBLIC_KEY,
+    Authorization: `Bearer ${ERP_PUBLIC_KEY}`,
     Accept: "application/json",
   };
 }

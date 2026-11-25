@@ -25,7 +25,7 @@ const PortalProfile = () => {
     e.preventDefault();
     if (!user) return;
     setSaving(true);
-    const { error } = await supabase.from("profiles").update(form).eq("user_id", user.id);
+    const { error } = await supabase.from("clients").update({ full_name: form.full_name, phone: form.phone, location: form.address, county: form.county, whatsapp_number: form.phone, notes: form.notes || null }).eq("user_id", user.id);
     setSaving(false);
     if (error) { toast.error(error.message); return; }
     await refreshProfile();

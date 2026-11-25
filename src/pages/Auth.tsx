@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { useAuth } from "@/hooks/useAuth";
 import PageHead from "@/components/PageHead";
 
@@ -42,7 +41,7 @@ const Auth = () => {
           password: form.password,
           options: {
             emailRedirectTo: `${window.location.origin}/portal`,
-            data: { full_name: form.full_name, phone: form.phone },
+            data: { full_name: form.full_name, phone: form.phone, referral_code: params.get("ref") || null },
           },
         });
         if (error) throw error;
@@ -67,7 +66,8 @@ const Auth = () => {
     setLoading(true);
     const returnPath = safeReturnPath(params.get("next")) ?? "/portal";
     sessionStorage.setItem(AUTH_RETURN_KEY, returnPath);
-    const res = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/auth` });
+    const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth` } });
+    const res = { error };
     if (res.error) {
       toast.error("Google sign-in failed");
       sessionStorage.removeItem(AUTH_RETURN_KEY);
@@ -118,7 +118,7 @@ const Auth = () => {
                   </div>
                   <div className="relative">
                     <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input className="pl-10 rounded-full h-11" placeholder="Phone (+254...)" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+                    <Input className="pl-10 rounded-full h-11" placeholder="Phone (+254...)" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required />
                   </div>
                 </>
               )}

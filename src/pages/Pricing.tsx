@@ -20,8 +20,8 @@ const Pricing = () => {
   const { discount, applyDiscount } = useDiscount();
 
   useEffect(() => {
-    supabase.from("services").select("*").eq("is_active", true).order("sort_order").then(({ data }) => {
-      setServices(data ?? []);
+    supabase.from("services").select("*, service_categories(name)").eq("is_active", true).order("name").then(({ data }) => {
+      setServices((data ?? []).map((s: any) => ({ ...s, category: s.service_categories?.name?.trim() ?? "Other", price_value: Number(s.base_price ?? 0), price_type: s.pricing_model === "variation" ? "range" : s.pricing_model === "per_unit" && s.pricing_unit === "sqm" ? "per_sqm" : s.pricing_model })));
       setLoading(false);
     });
   }, []);
@@ -30,6 +30,7 @@ const Pricing = () => {
     if (s.price_type === "custom") return "Get a Quote";
     const val = withDiscount ? applyDiscount(Number(s.price_value)) : Number(s.price_value);
     if (s.price_type === "per_sqm") return `KES ${val.toLocaleString()}/sqm`;
+    if (s.price_type === "per_unit") return `KES ${val.toLocaleString()}/${s.pricing_unit || "unit"}`;
     if (s.price_type === "range") {
       const max = withDiscount && s.price_max ? applyDiscount(Number(s.price_max)) : (s.price_max ? Number(s.price_max) : null);
       return `KES ${val.toLocaleString()} – ${max ? max.toLocaleString() : "..."}`;

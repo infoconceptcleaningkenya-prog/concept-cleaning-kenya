@@ -17,7 +17,7 @@ const PortalRefer = () => {
     <div className="space-y-6">
       <h1 className="font-display text-2xl font-bold text-primary">Refer & Earn</h1>
       <p className="text-sm text-muted-foreground max-w-lg">
-        Share Concept Cleaning with friends. When they book their first service, you both earn loyalty points and a KES 500 credit.
+        Share your referral code with friends. Referrals are recorded against your account, and any eligible rewards are confirmed by the Concept Cleaning team.
       </p>
 
       <div className="bg-card border border-border rounded-2xl p-6 space-y-4">

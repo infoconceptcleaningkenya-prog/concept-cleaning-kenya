@@ -19,7 +19,7 @@ const emptyForm = {
 };
 
 const PortalAssets = () => {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [assets, setAssets] = useState<any[]>([]);
   const [properties, setProperties] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,8 +31,8 @@ const PortalAssets = () => {
     if (!user) return;
     setLoading(true);
     const [a, p] = await Promise.all([
-      supabase.from("assets").select("*, properties(name)").order("created_at", { ascending: false }),
-      supabase.from("properties").select("id, name").order("name"),
+      supabase.from("customer_property_assets").select("*, customer_properties(name)").order("created_at", { ascending: false }),
+      supabase.from("customer_properties").select("id, name").order("name"),
     ]);
     setAssets(a.data ?? []);
     setProperties(p.data ?? []);
@@ -56,14 +56,15 @@ const PortalAssets = () => {
     if (!user || !form.name || !form.property_id) { toast.error("Property and name are required"); return; }
     const payload = {
       user_id: user.id,
+      client_id: profile?.id,
       property_id: form.property_id,
       room: form.room, category: form.category, name: form.name,
       size: form.size || null, material: form.material || null,
       last_cleaned_at: form.last_cleaned_at || null, notes: form.notes || null,
     };
     const q = editing
-      ? supabase.from("assets").update(payload).eq("id", editing.id)
-      : supabase.from("assets").insert(payload);
+      ? supabase.from("customer_property_assets").update(payload).eq("id", editing.id)
+      : supabase.from("customer_property_assets").insert(payload);
     const { error } = await q;
     if (error) { toast.error("Failed to save"); return; }
     toast.success(editing ? "Asset updated" : "Asset added");
@@ -73,7 +74,7 @@ const PortalAssets = () => {
 
   const remove = async (id: string) => {
     if (!confirm("Delete this asset?")) return;
-    await supabase.from("assets").delete().eq("id", id);
+    await supabase.from("customer_property_assets").delete().eq("id", id);
     toast.success("Deleted");
     load();
   };
@@ -121,7 +122,7 @@ const PortalAssets = () => {
                     </div>
                     <div>
                       <h3 className="font-semibold text-sm">{a.name}</h3>
-                      <p className="text-[11px] text-muted-foreground">{a.properties?.name} · {a.room}</p>
+                      <p className="text-[11px] text-muted-foreground">{a.customer_properties?.name} · {a.room}</p>
                     </div>
                   </div>
                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition">

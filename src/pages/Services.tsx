@@ -16,6 +16,7 @@ const fadeUp = {
 const formatPrice = (s: any) => {
   if (s.price_type === "custom") return "Get a Quote";
   if (s.price_type === "per_sqm") return `KES ${Number(s.price_value).toLocaleString()}/sqm`;
+  if (s.price_type === "per_unit") return `KES ${Number(s.price_value).toLocaleString()}/${s.pricing_unit || "unit"}`;
   if (s.price_type === "range") return `From KES ${Number(s.price_value).toLocaleString()}`;
   return `From KES ${Number(s.price_value).toLocaleString()}`;
 };
@@ -26,8 +27,8 @@ const Services = () => {
   const { discount, applyDiscount } = useDiscount();
 
   useEffect(() => {
-    supabase.from("services").select("*").eq("is_active", true).order("sort_order").then(({ data }) => {
-      setServices(data ?? []);
+    supabase.from("services").select("*, service_categories(name)").eq("is_active", true).order("name").then(({ data }) => {
+      setServices((data ?? []).map((s: any) => ({ ...s, category: s.service_categories?.name?.trim() ?? "Other", price_value: Number(s.base_price ?? 0), price_type: s.pricing_model === "variation" ? "range" : s.pricing_model === "per_unit" && s.pricing_unit === "sqm" ? "per_sqm" : s.pricing_model })));
       setLoading(false);
     });
   }, []);

@@ -39,7 +39,7 @@ const BlogPost = () => {
     );
   }
 
-  const date = new Date(post.publish_date).toLocaleDateString("en-KE", {
+  const date = new Date((post.published_at ?? post.created_at)).toLocaleDateString("en-KE", {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -50,7 +50,7 @@ const BlogPost = () => {
       <PageHead
         title={post.meta_title || `${post.title} | Concept Cleaning Blog`}
         description={post.meta_description || post.excerpt || post.title}
-        keywords={post.keywords}
+        keywords={(post.tags ?? []).join(", ")}
         canonical={`https://concept-cleaning-kenya.lovable.app/blog/${post.slug}`}
       />
 
@@ -65,9 +65,9 @@ const BlogPost = () => {
           </div>
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight mb-6">{post.title}</h1>
 
-          {post.featured_image_url && (
+          {post.cover_image && (
             <img
-              src={post.featured_image_url}
+              src={post.cover_image}
               alt={post.title}
               loading="eager"
               className="w-full rounded-2xl mb-8 aspect-[16/9] object-cover"

@@ -23,8 +23,9 @@ const Portfolio = () => {
 
   useEffect(() => {
     supabase
-      .from("portfolio_posts")
+       .from("portfolio_posts")
       .select("*")
+      .eq("is_published", true)
       .order("created_at", { ascending: false })
       .then(({ data }) => {
         setPosts(data ?? []);

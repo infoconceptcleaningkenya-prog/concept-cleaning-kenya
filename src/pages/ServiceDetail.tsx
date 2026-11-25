@@ -10,6 +10,7 @@ import { Helmet } from "react-helmet-async";
 const formatPrice = (s: any) => {
   if (s.price_type === "custom") return "Custom Quote";
   if (s.price_type === "per_sqm") return `KES ${Number(s.price_value).toLocaleString()}/sqm`;
+  if (s.price_type === "per_unit") return `KES ${Number(s.price_value).toLocaleString()}/${s.pricing_unit || "unit"}`;
   if (s.price_type === "range") return `KES ${Number(s.price_value).toLocaleString()} – ${s.price_max ? Number(s.price_max).toLocaleString() : "..."}`;
   return `From KES ${Number(s.price_value).toLocaleString()}`;
 };
@@ -22,13 +23,15 @@ const ServiceDetail = () => {
 
   useEffect(() => {
     const load = async () => {
-      const { data } = await supabase.from("services").select("*").eq("slug", slug).single();
-      setService(data);
-      if (data) {
+      const { data } = await supabase.from("services").select("*, service_categories(name)").eq("slug", slug).single();
+      const serviceData = data ? { ...data, category: data.service_categories?.name?.trim() ?? "Other", price_value: Number(data.base_price ?? 0), price_type: data.pricing_model === "variation" ? "range" : data.pricing_model === "per_unit" && data.pricing_unit === "sqm" ? "per_sqm" : data.pricing_model } : null;
+      setService(serviceData);
+      if (serviceData) {
         const { data: work } = await supabase
           .from("portfolio_posts")
           .select("*")
-          .eq("category", data.category)
+          .eq("is_published", true)
+          .eq("category", serviceData.category)
           .order("created_at", { ascending: false })
           .limit(4);
         setRelatedWork(work ?? []);

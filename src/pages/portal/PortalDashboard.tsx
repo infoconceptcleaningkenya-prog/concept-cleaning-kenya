@@ -69,7 +69,7 @@ const PortalDashboard = () => {
         setBookings([]); setInvoices([]); setLoading(false); return;
       }
       const [b, i] = await Promise.all([
-        supabase.from("bookings").select("*").in("client_id", clientIds).order("date", { ascending: false }).limit(10),
+        supabase.from("bookings").select("*, services(name)").in("client_id", clientIds).order("service_date", { ascending: false }).limit(10),
         supabase.from("invoices").select("*").in("client_id", clientIds).order("created_at", { ascending: false }).limit(5),
       ]);
       setBookings(b.data ?? []);
@@ -87,14 +87,13 @@ const PortalDashboard = () => {
   const remaining = tierInfo.next ? Math.max(0, tierInfo.threshold - spend) : 0;
   const pct = tierInfo.next ? Math.min(100, (spend / tierInfo.threshold) * 100) : 100;
 
-  const upcoming = bookings.filter((b) => b.status !== "Completed" && b.status !== "Cancelled");
+  const upcoming = bookings.filter((b) => !["completed","cancelled"].includes(String(b.status).toLowerCase()));
   const lastBooking = bookings[0];
   const lastInvoice = invoices[0];
 
   /* profile completion */
   const fields = [
-    ["full_name", "Full name"], ["phone", "Phone number"], ["address", "Address"],
-    ["county", "County"], ["avatar_url", "Profile photo"],
+    ["full_name", "Full name"], ["phone", "Phone number"], ["address", "Address"], ["county", "County"],
   ] as const;
   const missing = fields.filter(([k]) => !(profile as any)?.[k]);
   const completion = Math.round(((fields.length - missing.length) / fields.length) * 100);
@@ -103,8 +102,8 @@ const PortalDashboard = () => {
   const timeline = useMemo(() => {
     const items: { label: string; date?: string; icon: any; done: boolean }[] = [
       { label: "Account created", date: user?.created_at?.slice(0, 10), icon: Sparkles, done: true },
-      { label: "First booking placed", date: bookings.at(-1)?.date, icon: Calendar, done: bookings.length > 0 },
-      { label: "Last cleaning completed", date: bookings.find((b) => b.status === "Completed")?.date, icon: Check, done: bookings.some((b) => b.status === "Completed") },
+      { label: "First booking placed", date: bookings.at(-1)?.service_date, icon: Calendar, done: bookings.length > 0 },
+      { label: "Last cleaning completed", date: bookings.find((b) => String(b.status).toLowerCase() === "completed")?.service_date, icon: Check, done: bookings.some((b) => String(b.status).toLowerCase() === "completed") },
       { label: "Last invoice issued", date: lastInvoice?.created_at?.slice(0, 10), icon: FileText, done: !!lastInvoice },
       { label: "Reward earned", date: (profile?.loyalty_points ?? 0) > 0 ? "In wallet" : undefined, icon: Gift, done: (profile?.loyalty_points ?? 0) > 0 },
     ];
@@ -114,10 +113,10 @@ const PortalDashboard = () => {
   /* reminders */
   const reminders = useMemo(() => {
     const r: string[] = [];
-    const lastCompleted = bookings.find((b) => b.status === "Completed");
-    if (!lastCompleted) r.push("Book your first professional cleaning and earn 100 bonus points.");
-    else r.push(`It’s been a while since ${lastCompleted.service}. Consider a refresh.`);
-    if (missing.length) r.push(`Complete your profile to unlock 200 bonus points.`);
+    const lastCompleted = bookings.find((b) => String(b.status).toLowerCase() === "completed");
+    if (!lastCompleted) r.push("Book your first professional cleaning to start your service history.");
+    else r.push(`It’s been a while since ${lastCompleted.services?.name ?? "your last service"}. Consider a refresh.`);
+    if (missing.length) r.push(`Keep your contact details up to date so our team can serve you better.`);
     r.push("Annual pest inspection is recommended for premium homes.");
     return r.slice(0, 3);
   }, [bookings, missing]);
@@ -158,7 +157,7 @@ const PortalDashboard = () => {
         <SectionHeading title="Quick Actions" subtitle="Everything you need, one tap away" />
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <QuickAction icon={Calendar} label="Book a Service" to="/booking" />
-          <QuickAction icon={Repeat} label="Book Again" to={lastBooking ? `/booking?service=${encodeURIComponent(lastBooking.service)}` : "/booking"} />
+          <QuickAction icon={Repeat} label="Book Again" to={lastBooking ? `/booking?service=${encodeURIComponent(lastBooking.services?.name ?? "")}` : "/booking"} />
           <QuickAction icon={Download} label="Last Invoice" to="/portal/documents" />
           <QuickAction icon={MessageCircle} label="WhatsApp Support" href={whatsappLink(`Hello, this is ${firstName} from my member portal.`)} accent="emerald" />
           <QuickAction icon={Star} label="Leave a Review" href="https://g.page/r/" accent="gold" />

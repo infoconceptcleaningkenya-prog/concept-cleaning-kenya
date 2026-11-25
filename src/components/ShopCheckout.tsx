@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,6 +7,7 @@ import { useCart } from "@/contexts/CartContext";
 import { supabase } from "@/integrations/supabase/client";
 import { getDeliveryFee, getFreeDeliveryRemaining, generateOrderNumber, FREE_DELIVERY_THRESHOLD_VALUE, type DeliveryZone } from "@/lib/delivery";
 import OrderConfirmation from "@/components/OrderConfirmation";
+import { toast } from "sonner";
 
 const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
   const { items, total, updateQty, clearCart } = useCart();
@@ -15,9 +16,11 @@ const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
   const [location, setLocation] = useState("");
   const [zones, setZones] = useState<DeliveryZone[]>([]);
   const [orderPlaced, setOrderPlaced] = useState<any>(null);
+  const [orderSubmitting, setOrderSubmitting] = useState(false);
+  const idempotencyKey = useRef(crypto.randomUUID());
 
   useEffect(() => {
-    supabase.from("delivery_zones").select("*").then(({ data }) => setZones((data as DeliveryZone[]) ?? []));
+    supabase.from("website_delivery_zones").select("*").then(({ data }) => setZones((data as DeliveryZone[]) ?? []));
   }, []);
 
   const delivery = getDeliveryFee(total, location, zones);
@@ -25,37 +28,38 @@ const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
   const remaining = getFreeDeliveryRemaining(total);
 
   const handleOrder = async () => {
-    if (!name.trim() || !phone.trim() || !location.trim()) return;
-
-    const orderNumber = generateOrderNumber();
-    const orderItems = items.map((i) => ({ name: i.name, qty: i.qty, price: i.price }));
-
-    await supabase.from("orders").insert({
-      order_number: orderNumber,
-      customer_name: name,
-      customer_phone: phone,
-      customer_location: location,
-      delivery_zone: delivery.zone,
-      items: orderItems,
-      product_total: total,
-      delivery_fee: delivery.fee,
-      grand_total: grandTotal,
-      status: "Pending",
-    });
-
-    setOrderPlaced({
-      orderNumber,
-      items: orderItems,
-      productTotal: total,
-      deliveryFee: delivery.fee,
-      grandTotal,
-      customerName: name,
-      customerPhone: phone,
-      location,
-      status: "Pending",
-    });
-
-    clearCart();
+    if (!name.trim() || !phone.trim() || !location.trim() || orderSubmitting) return;
+    setOrderSubmitting(true);
+    try {
+      const orderItems = items.map((i) => ({ name: i.name, qty: i.qty, price: i.price }));
+      const { data, error } = await supabase.rpc("submit_website_shop_order", {
+        p_payload: {
+          idempotency_key: idempotencyKey.current,
+          customer_name: name.trim(),
+          customer_phone: phone.trim(),
+          customer_location: location.trim(),
+          items: items.map((i) => ({ product_id: i.id, quantity: i.qty })),
+        },
+      });
+      if (error) throw error;
+      setOrderPlaced({
+        orderNumber: data.order_number,
+        items: orderItems,
+        productTotal: Number(data.product_total),
+        deliveryFee: Number(data.delivery_fee),
+        grandTotal: Number(data.grand_total),
+        customerName: name,
+        customerPhone: phone,
+        location,
+        status: "Pending",
+      });
+      idempotencyKey.current = crypto.randomUUID();
+      clearCart();
+    } catch (error: any) {
+      toast.error(error.message || "Unable to place your order. Please try again.");
+    } finally {
+      setOrderSubmitting(false);
+    }
   };
 
   if (orderPlaced) {
@@ -142,9 +146,9 @@ const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
                 className="w-full"
                 size="lg"
                 onClick={handleOrder}
-                disabled={!name.trim() || !phone.trim() || !location.trim()}
+                disabled={!name.trim() || !phone.trim() || !location.trim() || orderSubmitting}
               >
-                <MessageCircle className="w-4 h-4 mr-2" /> Place Order — KES {grandTotal.toLocaleString()}
+                <MessageCircle className="w-4 h-4 mr-2" /> {orderSubmitting ? "Submitting…" : `Place Order — KES ${grandTotal.toLocaleString()}`}
               </Button>
             </>
           )}

@@ -6,10 +6,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { Calendar, RotateCw } from "lucide-react";
 
 const statusStyle: Record<string, string> = {
-  Pending: "bg-gold/10 text-gold-foreground",
-  Approved: "bg-emerald/10 text-emerald",
-  Completed: "bg-primary/10 text-primary",
-  Cancelled: "bg-destructive/10 text-destructive",
+  pending: "bg-gold/10 text-gold-foreground",
+  approved: "bg-emerald/10 text-emerald",
+  completed: "bg-primary/10 text-primary",
+  cancelled: "bg-destructive/10 text-destructive",
 };
 
 const PortalBookings = () => {
@@ -23,7 +23,7 @@ const PortalBookings = () => {
       const { data: clients } = await supabase.from("clients").select("id").eq("user_id", user.id);
       const ids = (clients ?? []).map((c) => c.id);
       if (!ids.length) { setRows([]); setLoading(false); return; }
-      const { data } = await supabase.from("bookings").select("*").in("client_id", ids).order("date", { ascending: false });
+      const { data } = await supabase.from("bookings").select("*, services(name)").in("client_id", ids).order("service_date", { ascending: false });
       setRows(data ?? []);
       setLoading(false);
     })();
@@ -42,12 +42,12 @@ const PortalBookings = () => {
           {rows.map((b) => (
             <div key={b.id} className="p-4 flex items-center gap-3 flex-wrap">
               <div className="flex-1 min-w-0">
-                <p className="font-medium">{b.service}</p>
-                <p className="text-xs text-muted-foreground">{b.booking_number} · {b.date}{b.time ? ` · ${b.time}` : ""}{b.location ? ` · ${b.location}` : ""}</p>
+                <p className="font-medium">{b.services?.name ?? "Cleaning service"}</p>
+                <p className="text-xs text-muted-foreground">{b.booking_code ?? b.id.slice(0,8)} · {b.service_date}{b.service_time ? ` · ${b.service_time}` : ""}{b.location ? ` · ${b.location}` : ""}</p>
               </div>
-              <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${statusStyle[b.status] ?? "bg-muted"}`}>{b.status}</span>
+              <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${statusStyle[String(b.status).toLowerCase()] ?? "bg-muted"}`}>{b.status}</span>
               <Button variant="outline" size="sm" asChild>
-                <Link to={`/booking?service=${encodeURIComponent(b.service)}`}><RotateCw className="w-3.5 h-3.5 mr-1.5" />Book Again</Link>
+                <Link to={`/booking?service=${encodeURIComponent(b.services?.name ?? "")}`}><RotateCw className="w-3.5 h-3.5 mr-1.5" />Book Again</Link>
               </Button>
             </div>
           ))}
