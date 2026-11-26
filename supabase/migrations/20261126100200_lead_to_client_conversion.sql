@@ -20,8 +20,8 @@ DECLARE
   v_created boolean := false;
 BEGIN
   IF auth.uid() IS NULL OR NOT (
-    public.has_role(auth.uid(), 'admin'::public.app_role)
-    OR public.has_role(auth.uid(), 'super_admin'::public.app_role)
+    public.has_role('admin'::public.app_role, auth.uid())
+    OR public.has_role('super_admin'::public.app_role, auth.uid())
   ) THEN
     RAISE EXCEPTION 'Only ERP administrators can convert leads'
       USING ERRCODE = '42501';

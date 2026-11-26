@@ -130,34 +130,34 @@ ALTER TABLE public.crm_activities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.crm_tasks ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "ERP admins read leads" ON public.leads FOR SELECT TO authenticated
-  USING (public.has_role(auth.uid(), 'admin'::public.app_role) OR public.has_role(auth.uid(), 'super_admin'::public.app_role));
+  USING (public.has_role('admin'::public.app_role, auth.uid()) OR public.has_role('super_admin'::public.app_role, auth.uid()));
 CREATE POLICY "ERP admins create leads" ON public.leads FOR INSERT TO authenticated
-  WITH CHECK (public.has_role(auth.uid(), 'admin'::public.app_role) OR public.has_role(auth.uid(), 'super_admin'::public.app_role));
+  WITH CHECK (public.has_role('admin'::public.app_role, auth.uid()) OR public.has_role('super_admin'::public.app_role, auth.uid()));
 CREATE POLICY "ERP admins update leads" ON public.leads FOR UPDATE TO authenticated
-  USING (public.has_role(auth.uid(), 'admin'::public.app_role) OR public.has_role(auth.uid(), 'super_admin'::public.app_role))
-  WITH CHECK (public.has_role(auth.uid(), 'admin'::public.app_role) OR public.has_role(auth.uid(), 'super_admin'::public.app_role));
+  USING (public.has_role('admin'::public.app_role, auth.uid()) OR public.has_role('super_admin'::public.app_role, auth.uid()))
+  WITH CHECK (public.has_role('admin'::public.app_role, auth.uid()) OR public.has_role('super_admin'::public.app_role, auth.uid()));
 CREATE POLICY "Super admins delete leads" ON public.leads FOR DELETE TO authenticated
-  USING (public.has_role(auth.uid(), 'super_admin'::public.app_role));
+  USING (public.has_role('super_admin'::public.app_role, auth.uid()));
 
 CREATE POLICY "ERP admins read CRM activities" ON public.crm_activities FOR SELECT TO authenticated
-  USING (public.has_role(auth.uid(), 'admin'::public.app_role) OR public.has_role(auth.uid(), 'super_admin'::public.app_role));
+  USING (public.has_role('admin'::public.app_role, auth.uid()) OR public.has_role('super_admin'::public.app_role, auth.uid()));
 CREATE POLICY "ERP admins create CRM activities" ON public.crm_activities FOR INSERT TO authenticated
-  WITH CHECK (public.has_role(auth.uid(), 'admin'::public.app_role) OR public.has_role(auth.uid(), 'super_admin'::public.app_role));
+  WITH CHECK (public.has_role('admin'::public.app_role, auth.uid()) OR public.has_role('super_admin'::public.app_role, auth.uid()));
 CREATE POLICY "ERP admins update CRM activities" ON public.crm_activities FOR UPDATE TO authenticated
-  USING (public.has_role(auth.uid(), 'admin'::public.app_role) OR public.has_role(auth.uid(), 'super_admin'::public.app_role))
-  WITH CHECK (public.has_role(auth.uid(), 'admin'::public.app_role) OR public.has_role(auth.uid(), 'super_admin'::public.app_role));
+  USING (public.has_role('admin'::public.app_role, auth.uid()) OR public.has_role('super_admin'::public.app_role, auth.uid()))
+  WITH CHECK (public.has_role('admin'::public.app_role, auth.uid()) OR public.has_role('super_admin'::public.app_role, auth.uid()));
 CREATE POLICY "Super admins delete CRM activities" ON public.crm_activities FOR DELETE TO authenticated
-  USING (public.has_role(auth.uid(), 'super_admin'::public.app_role));
+  USING (public.has_role('super_admin'::public.app_role, auth.uid()));
 
 CREATE POLICY "ERP admins read CRM tasks" ON public.crm_tasks FOR SELECT TO authenticated
-  USING (public.has_role(auth.uid(), 'admin'::public.app_role) OR public.has_role(auth.uid(), 'super_admin'::public.app_role));
+  USING (public.has_role('admin'::public.app_role, auth.uid()) OR public.has_role('super_admin'::public.app_role, auth.uid()));
 CREATE POLICY "ERP admins create CRM tasks" ON public.crm_tasks FOR INSERT TO authenticated
-  WITH CHECK (public.has_role(auth.uid(), 'admin'::public.app_role) OR public.has_role(auth.uid(), 'super_admin'::public.app_role));
+  WITH CHECK (public.has_role('admin'::public.app_role, auth.uid()) OR public.has_role('super_admin'::public.app_role, auth.uid()));
 CREATE POLICY "ERP admins update CRM tasks" ON public.crm_tasks FOR UPDATE TO authenticated
-  USING (public.has_role(auth.uid(), 'admin'::public.app_role) OR public.has_role(auth.uid(), 'super_admin'::public.app_role))
-  WITH CHECK (public.has_role(auth.uid(), 'admin'::public.app_role) OR public.has_role(auth.uid(), 'super_admin'::public.app_role));
+  USING (public.has_role('admin'::public.app_role, auth.uid()) OR public.has_role('super_admin'::public.app_role, auth.uid()))
+  WITH CHECK (public.has_role('admin'::public.app_role, auth.uid()) OR public.has_role('super_admin'::public.app_role, auth.uid()));
 CREATE POLICY "Super admins delete CRM tasks" ON public.crm_tasks FOR DELETE TO authenticated
-  USING (public.has_role(auth.uid(), 'super_admin'::public.app_role));
+  USING (public.has_role('super_admin'::public.app_role, auth.uid()));
 
 COMMENT ON TABLE public.leads IS 'CRM prospects managed before conversion into the existing clients master.';
 COMMENT ON TABLE public.crm_activities IS 'Contact and service interaction history for leads and existing clients.';
