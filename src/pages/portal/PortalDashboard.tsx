@@ -281,21 +281,21 @@ const PortalDashboard = () => {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="font-display text-lg font-semibold text-primary truncate">{b.service}</p>
-                  <p className="text-xs text-muted-foreground">#{b.booking_number}</p>
+                  <p className="font-display text-lg font-semibold text-primary truncate">{b.services?.name ?? "Cleaning service"}</p>
+                  <p className="text-xs text-muted-foreground">#{b.booking_code ?? b.id.slice(0, 8)}</p>
                 </div>
                 <StatusPill status={b.status} />
               </div>
               <div className="mt-3 grid grid-cols-2 gap-y-1.5 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" /> {b.date}</span>
-                {b.time && <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {b.time}</span>}
+                <span className="flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" /> {b.service_date}</span>
+                {b.service_time && <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {b.service_time}</span>}
                 {b.location && <span className="flex items-center gap-1.5 col-span-2 truncate"><MapPin className="w-3.5 h-3.5" /> {b.location}</span>}
                 <span className="flex items-center gap-1.5"><User className="w-3.5 h-3.5" /> Technician TBA</span>
               </div>
               <div className="mt-4 flex gap-2">
                 <Button size="sm" variant="outline" asChild className="flex-1"><Link to="/portal/bookings">View</Link></Button>
-                <Button size="sm" variant="outline" asChild className="flex-1"><a href={whatsappLink(`Hi, I'd like to reschedule booking ${b.booking_number}.`)} target="_blank" rel="noopener noreferrer">Reschedule</a></Button>
-                <Button size="sm" asChild className="flex-1"><Link to={`/booking?service=${encodeURIComponent(b.service)}`}>Book Again</Link></Button>
+                <Button size="sm" variant="outline" asChild className="flex-1"><a href={whatsappLink(`Hi, I'd like to reschedule booking ${b.booking_code ?? b.id.slice(0, 8)}.`)} target="_blank" rel="noopener noreferrer">Reschedule</a></Button>
+                <Button size="sm" asChild className="flex-1"><Link to={`/booking?service=${encodeURIComponent(b.services?.name ?? "")}`}>Book Again</Link></Button>
               </div>
             </motion.div>
           ))}
