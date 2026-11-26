@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Plus, Search, Users, UserCheck, Clock3, TrendingUp } from "lucide-react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -160,7 +161,7 @@ const AdminLeads = () => {
                 <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="px-3 py-3 font-medium">Lead</th><th className="px-3 py-3 font-medium">Contact</th><th className="px-3 py-3 font-medium">Service / Location</th><th className="px-3 py-3 font-medium">Value</th><th className="px-3 py-3 font-medium">Priority</th><th className="px-3 py-3 font-medium">Status</th></tr></thead>
                 <tbody className="divide-y">
                   {filteredLeads.map((lead) => <tr key={lead.id} className="align-top">
-                    <td className="px-3 py-3"><p className="font-medium">{lead.full_name}</p><p className="text-xs text-muted-foreground">{lead.lead_code} · {new Date(lead.created_at).toLocaleDateString()}</p></td>
+                    <td className="px-3 py-3"><Link className="font-medium text-primary hover:underline" to={`/admin/leads/${lead.id}`}>{lead.full_name}</Link><p className="text-xs text-muted-foreground">{lead.lead_code} · {new Date(lead.created_at).toLocaleDateString()}</p></td>
                     <td className="px-3 py-3"><p>{lead.phone || "—"}</p><p className="text-xs text-muted-foreground">{lead.email || lead.whatsapp_number || ""}</p></td>
                     <td className="px-3 py-3"><p>{lead.service_interest || "Not specified"}</p><p className="text-xs text-muted-foreground">{lead.location || "—"}</p></td>
                     <td className="px-3 py-3 tabular-nums">{Number(lead.estimated_value).toLocaleString("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 })}</td>
