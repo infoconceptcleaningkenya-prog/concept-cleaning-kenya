@@ -1,25 +1,53 @@
-import { useState } from "react";
+import { FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sparkles, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 
 const AdminLogin = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { refreshProfile } = useAuth();
 
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Placeholder — will be replaced with Lovable Cloud auth
-    if (email && password) {
-      localStorage.setItem("admin_logged_in", "true");
-      toast.success("Welcome back!");
-      navigate("/admin");
-    } else {
-      toast.error("Please enter credentials");
+  const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (loading) return;
+
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error) throw error;
+      if (!data.user) throw new Error("Authentication did not return a user.");
+
+      const { data: roles, error: roleError } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", data.user.id);
+
+      if (roleError) throw roleError;
+
+      if (!(roles ?? []).some((role) => role.role === "admin")) {
+        await supabase.auth.signOut();
+        throw new Error("This account does not have administrator access.");
+      }
+
+      await refreshProfile();
+      toast.success("Signed in successfully.");
+      navigate("/admin", { replace: true });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to sign in.";
+      toast.error(message);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -40,15 +68,32 @@ const AdminLogin = () => {
 
         <form onSubmit={handleLogin} className="bg-card rounded-2xl p-6 space-y-4">
           <div>
-            <label className="text-sm font-medium mb-1.5 block">Email</label>
-            <Input type="email" placeholder="admin@concept.co.ke" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <label htmlFor="admin-email" className="text-sm font-medium mb-1.5 block">Email</label>
+            <Input
+              id="admin-email"
+              type="email"
+              autoComplete="username"
+              placeholder="Admin email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+            />
           </div>
           <div>
-            <label className="text-sm font-medium mb-1.5 block">Password</label>
-            <Input type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <label htmlFor="admin-password" className="text-sm font-medium mb-1.5 block">Password</label>
+            <Input
+              id="admin-password"
+              type="password"
+              autoComplete="current-password"
+              placeholder="Password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+            />
           </div>
-          <Button type="submit" className="w-full" size="lg">
-            <Lock className="w-4 h-4 mr-2" /> Sign In
+          <Button type="submit" className="w-full" size="lg" disabled={loading}>
+            <Lock className="w-4 h-4 mr-2" />
+            {loading ? "Signing in…" : "Sign In"}
           </Button>
         </form>
       </motion.div>

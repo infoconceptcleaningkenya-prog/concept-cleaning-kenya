@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from "react";
 import { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -36,34 +36,73 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
+  const authRequest = useRef(0);
 
-  const loadExtras = async (uid: string) => {
-    const [{ data: p }, { data: r }] = await Promise.all([
-      supabase.from("profiles").select("*").eq("user_id", uid).maybeSingle(),
-      supabase.from("user_roles").select("role").eq("user_id", uid),
-    ]);
-    setProfile(p as any);
-    setIsAdmin((r ?? []).some((x: any) => x.role === "admin"));
+  const loadExtras = async (uid: string, requestId: number) => {
+    try {
+      const [{ data: p, error: profileError }, { data: roles, error: roleError }] = await Promise.all([
+        supabase.from("profiles").select("*").eq("user_id", uid).maybeSingle(),
+        supabase.from("user_roles").select("role").eq("user_id", uid),
+      ]);
+
+      if (profileError) throw profileError;
+      if (roleError) throw roleError;
+      if (requestId !== authRequest.current) return;
+
+      setProfile(p as Profile | null);
+      setIsAdmin((roles ?? []).some((role) => role.role === "admin"));
+    } catch {
+      if (requestId !== authRequest.current) return;
+      setProfile(null);
+      setIsAdmin(false);
+    } finally {
+      if (requestId === authRequest.current) setLoading(false);
+    }
   };
 
   useEffect(() => {
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
-      setSession(s);
-      setUser(s?.user ?? null);
-      if (s?.user) {
-        setTimeout(() => loadExtras(s.user.id), 0);
+    let mounted = true;
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!mounted) return;
+      const requestId = ++authRequest.current;
+      setSession(nextSession);
+      setUser(nextSession?.user ?? null);
+
+      if (nextSession?.user) {
+        setLoading(true);
+        window.setTimeout(() => {
+          if (mounted) void loadExtras(nextSession.user.id, requestId);
+        }, 0);
       } else {
         setProfile(null);
         setIsAdmin(false);
+        setLoading(false);
       }
     });
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setUser(data.session?.user ?? null);
-      if (data.session?.user) loadExtras(data.session.user.id);
-      setLoading(false);
+
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!mounted) return;
+      const requestId = ++authRequest.current;
+      const currentSession = error ? null : data.session;
+      setSession(currentSession);
+      setUser(currentSession?.user ?? null);
+
+      if (currentSession?.user) {
+        setLoading(true);
+        void loadExtras(currentSession.user.id, requestId);
+      } else {
+        setProfile(null);
+        setIsAdmin(false);
+        setLoading(false);
+      }
     });
-    return () => sub.subscription.unsubscribe();
+
+    return () => {
+      mounted = false;
+      authRequest.current += 1;
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   return (
@@ -74,8 +113,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         profile,
         isAdmin,
         loading,
-        signOut: async () => { await supabase.auth.signOut(); },
-        refreshProfile: async () => { if (user) await loadExtras(user.id); },
+        signOut: async () => {
+          const { error } = await supabase.auth.signOut();
+          if (error) throw error;
+        },
+        refreshProfile: async () => {
+          if (user) {
+            const requestId = ++authRequest.current;
+            setLoading(true);
+            await loadExtras(user.id, requestId);
+          }
+        },
       }}
     >
       {children}

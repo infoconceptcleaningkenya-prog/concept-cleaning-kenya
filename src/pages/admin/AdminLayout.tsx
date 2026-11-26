@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   CalendarDays,
@@ -19,6 +19,7 @@ import {
   Truck,
   Newspaper,
 } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 
 const sidebarLinks = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard },
@@ -41,11 +42,27 @@ const AdminLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const { user, isAdmin, loading, signOut } = useAuth();
 
-  const handleLogout = () => {
-    localStorage.removeItem("admin_logged_in");
-    navigate("/admin/login");
+  const handleLogout = async () => {
+    try {
+      await signOut();
+    } finally {
+      navigate("/admin/login", { replace: true });
+    }
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-muted-foreground">
+        Verifying administrator access…
+      </div>
+    );
+  }
+
+  if (!user || !isAdmin) {
+    return <Navigate to="/admin/login" replace state={{ from: location.pathname }} />;
+  }
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -102,7 +119,7 @@ const AdminLayout = () => {
             <Menu className="w-5 h-5" />
           </button>
           <h1 className="font-semibold text-sm">
-            {sidebarLinks.find((l) => l.to === location.pathname)?.label || "Admin"}
+            {sidebarLinks.find((link) => link.to === location.pathname)?.label || "Admin"}
           </h1>
         </header>
         <main className="flex-1 p-4 sm:p-6">
