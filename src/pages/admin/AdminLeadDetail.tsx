@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { ArrowLeft, CalendarClock, CheckCircle2, Clock3, MessageSquare, Phone, Plus, RefreshCw, UserRound } from "lucide-react";
+import { ArrowLeft, CalendarClock, CheckCircle2, Clock3, MessageSquare, Phone, Plus, RefreshCw, UserPlus, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ const LeadDetail = () => {
   const [loading, setLoading] = useState(true);
   const [activitySaving, setActivitySaving] = useState(false);
   const [taskSaving, setTaskSaving] = useState(false);
+  const [converting, setConverting] = useState(false);
   const [activityForm, setActivityForm] = useState({ activity_type: "call", subject: "", description: "", outcome: "" });
   const [taskForm, setTaskForm] = useState({ title: "", description: "", task_type: "follow_up", priority: "normal", due_at: "" });
 
@@ -63,6 +64,24 @@ const LeadDetail = () => {
     }
     setLead({ ...lead, status });
     toast.success("Lead status updated.");
+  };
+
+  const convertToClient = async () => {
+    if (!lead || lead.status === "converted") return;
+    if (!lead.phone?.trim() && !lead.whatsapp_number?.trim() && !lead.email?.trim()) {
+      toast.error("Add a phone number, WhatsApp number or email before converting this lead.");
+      return;
+    }
+    setConverting(true);
+    const { data, error } = await supabase.rpc("convert_lead_to_client", { p_lead_id: lead.id });
+    setConverting(false);
+    if (error) {
+      toast.error("Lead conversion failed", { description: error.message });
+      return;
+    }
+    const conversion = Array.isArray(data) ? data[0] : data;
+    toast.success(conversion?.client_created ? "New client created and linked." : "Existing client matched and linked.");
+    await load();
   };
 
   const addActivity = async (event: FormEvent<HTMLFormElement>) => {
@@ -135,7 +154,7 @@ const LeadDetail = () => {
           <Button asChild variant="ghost" size="sm"><Link to="/admin/leads"><ArrowLeft className="mr-2 h-4 w-4" />All leads</Link></Button>
           <div><p className="text-xs text-muted-foreground">{lead.lead_code}</p><h1 className="text-2xl font-bold">{lead.full_name}</h1><p className="text-sm text-muted-foreground">Created {new Date(lead.created_at).toLocaleString()}</p></div>
         </div>
-        <div className="flex items-center gap-2"><Badge variant="outline" className="capitalize">{lead.priority} priority</Badge><select aria-label="Lead status" className="h-10 rounded-md border border-input bg-background px-3 text-sm capitalize" value={lead.status} onChange={(event) => void updateStatus(event.target.value)}>{[...STATUSES, "converted"].map((status) => <option key={status} value={status}>{status}</option>)}</select></div>
+        <div className="flex flex-wrap items-center gap-2"><Badge variant="outline" className="capitalize">{lead.priority} priority</Badge>{lead.status === "converted" ? <Badge className="bg-green-100 text-green-700">Converted</Badge> : <><select aria-label="Lead status" className="h-10 rounded-md border border-input bg-background px-3 text-sm capitalize" value={lead.status} onChange={(event) => void updateStatus(event.target.value)}>{STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}</select><Button size="sm" onClick={() => void convertToClient()} disabled={converting}><UserPlus className="mr-2 h-4 w-4" />{converting ? "Converting…" : "Convert to client"}</Button></>}</div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.9fr)]">
@@ -150,6 +169,7 @@ const LeadDetail = () => {
             <div><p className="text-xs text-muted-foreground">Lead source</p><p className="font-medium capitalize">{lead.source.replaceAll("_", " ")}</p></div>
             <div><p className="text-xs text-muted-foreground">Estimated value</p><p className="font-semibold tabular-nums">{Number(lead.estimated_value).toLocaleString("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 })}</p></div>
             <div><p className="text-xs text-muted-foreground">Assigned to</p><p className="font-medium">{lead.assigned_to === user?.id ? "You" : lead.assigned_to || "Unassigned"}</p></div>
+            {lead.converted_client_id && <div className="sm:col-span-2"><p className="text-xs text-muted-foreground">Linked client record</p><p className="font-medium break-all">{lead.converted_client_id}</p></div>}
             {lead.notes && <div className="sm:col-span-2"><p className="text-xs text-muted-foreground">Initial notes</p><p className="whitespace-pre-wrap text-sm">{lead.notes}</p></div>}
           </CardContent>
         </Card>

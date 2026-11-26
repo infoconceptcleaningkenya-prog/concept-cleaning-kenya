@@ -1187,6 +1187,15 @@ export type Database = {
         }
         Returns: boolean
       }
+      convert_lead_to_client: {
+        Args: {
+          p_lead_id: string
+        }
+        Returns: {
+          client_created: boolean
+          client_id: string
+        }[]
+      }
     }
     Enums: {
       app_role: "admin" | "customer" | "agent" | "super_admin"
