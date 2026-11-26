@@ -1,0 +1,3 @@
+[submodule "erp-source"]
+	path = erp-source
+	url = https://github.com/josephkagenyo89-cmd/concept-cleaning-portal.git
