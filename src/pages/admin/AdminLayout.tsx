@@ -3,6 +3,7 @@ import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-d
 import {
   LayoutDashboard,
   CalendarDays,
+  Target,
   Images,
   FileText,
   Users,
@@ -28,6 +29,7 @@ const sidebarLinks = [
   { to: "/admin/portfolio", label: "Portfolio", icon: Images },
   { to: "/admin/invoices", label: "Invoices", icon: FileText },
   { to: "/admin/clients", label: "Clients", icon: Users },
+  { to: "/admin/leads", label: "Leads & CRM", icon: Target },
   { to: "/admin/procurement", label: "Procurement", icon: ShoppingCart },
   { to: "/admin/accounting", label: "Accounting", icon: Calculator },
   { to: "/admin/hr", label: "HR / Staff", icon: UserCog },

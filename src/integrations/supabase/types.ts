@@ -1078,6 +1078,103 @@ export type Database = {
         }
         Relationships: []
       }
+      leads: {
+        Row: {
+          assigned_to: string | null
+          booking_id: string | null
+          converted_at: string | null
+          converted_client_id: string | null
+          created_at: string
+          created_by: string | null
+          email: string | null
+          estimated_value: number
+          full_name: string
+          id: string
+          lead_code: string
+          location: string | null
+          lost_reason: string | null
+          notes: string | null
+          phone: string | null
+          priority: string
+          service_id: string | null
+          service_interest: string | null
+          source: string
+          status: string
+          updated_at: string
+          whatsapp_number: string | null
+        }
+        Insert: {
+          assigned_to?: string | null
+          booking_id?: string | null
+          converted_at?: string | null
+          converted_client_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          estimated_value?: number
+          full_name: string
+          id?: string
+          lead_code?: string
+          location?: string | null
+          lost_reason?: string | null
+          notes?: string | null
+          phone?: string | null
+          priority?: string
+          service_id?: string | null
+          service_interest?: string | null
+          source?: string
+          status?: string
+          updated_at?: string
+          whatsapp_number?: string | null
+        }
+        Update: {
+          assigned_to?: string | null
+          booking_id?: string | null
+          converted_at?: string | null
+          converted_client_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          estimated_value?: number
+          full_name?: string
+          id?: string
+          lead_code?: string
+          location?: string | null
+          lost_reason?: string | null
+          notes?: string | null
+          phone?: string | null
+          priority?: string
+          service_id?: string | null
+          service_interest?: string | null
+          source?: string
+          status?: string
+          updated_at?: string
+          whatsapp_number?: string | null
+        }
+        Relationships: [
+          { foreignKeyName: "leads_booking_id_fkey"; columns: ["booking_id"]; isOneToOne: false; referencedRelation: "bookings"; referencedColumns: ["id"] },
+          { foreignKeyName: "leads_converted_client_id_fkey"; columns: ["converted_client_id"]; isOneToOne: false; referencedRelation: "clients"; referencedColumns: ["id"] },
+          { foreignKeyName: "leads_service_id_fkey"; columns: ["service_id"]; isOneToOne: false; referencedRelation: "services"; referencedColumns: ["id"] }
+        ]
+      }
+      crm_activities: {
+        Row: { activity_date: string; activity_type: string; client_id: string | null; created_at: string; created_by: string | null; description: string | null; id: string; lead_id: string | null; outcome: string | null; subject: string }
+        Insert: { activity_date?: string; activity_type: string; client_id?: string | null; created_at?: string; created_by?: string | null; description?: string | null; id?: string; lead_id?: string | null; outcome?: string | null; subject: string }
+        Update: { activity_date?: string; activity_type?: string; client_id?: string | null; created_at?: string; created_by?: string | null; description?: string | null; id?: string; lead_id?: string | null; outcome?: string | null; subject?: string }
+        Relationships: [
+          { foreignKeyName: "crm_activities_client_id_fkey"; columns: ["client_id"]; isOneToOne: false; referencedRelation: "clients"; referencedColumns: ["id"] },
+          { foreignKeyName: "crm_activities_lead_id_fkey"; columns: ["lead_id"]; isOneToOne: false; referencedRelation: "leads"; referencedColumns: ["id"] }
+        ]
+      }
+      crm_tasks: {
+        Row: { assigned_to: string | null; client_id: string | null; completed_at: string | null; created_at: string; created_by: string | null; description: string | null; due_at: string | null; id: string; lead_id: string | null; priority: string; status: string; task_type: string; title: string; updated_at: string }
+        Insert: { assigned_to?: string | null; client_id?: string | null; completed_at?: string | null; created_at?: string; created_by?: string | null; description?: string | null; due_at?: string | null; id?: string; lead_id?: string | null; priority?: string; status?: string; task_type?: string; title: string; updated_at?: string }
+        Update: { assigned_to?: string | null; client_id?: string | null; completed_at?: string | null; created_at?: string; created_by?: string | null; description?: string | null; due_at?: string | null; id?: string; lead_id?: string | null; priority?: string; status?: string; task_type?: string; title?: string; updated_at?: string }
+        Relationships: [
+          { foreignKeyName: "crm_tasks_client_id_fkey"; columns: ["client_id"]; isOneToOne: false; referencedRelation: "clients"; referencedColumns: ["id"] },
+          { foreignKeyName: "crm_tasks_lead_id_fkey"; columns: ["lead_id"]; isOneToOne: false; referencedRelation: "leads"; referencedColumns: ["id"] }
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1092,7 +1189,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "customer"
+      app_role: "admin" | "customer" | "agent" | "super_admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1220,7 +1317,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "customer"],
+      app_role: ["admin", "customer", "agent", "super_admin"],
     },
   },
 } as const

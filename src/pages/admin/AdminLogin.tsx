@@ -6,14 +6,12 @@ import { Sparkles, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
 
 const AdminLogin = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const { refreshProfile } = useAuth();
 
   const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -35,12 +33,11 @@ const AdminLogin = () => {
 
       if (roleError) throw roleError;
 
-      if (!(roles ?? []).some((role) => role.role === "admin")) {
+      if (!(roles ?? []).some((role) => role.role === "admin" || role.role === "super_admin")) {
         await supabase.auth.signOut();
         throw new Error("This account does not have administrator access.");
       }
 
-      await refreshProfile();
       toast.success("Signed in successfully.");
       navigate("/admin", { replace: true });
     } catch (error) {
