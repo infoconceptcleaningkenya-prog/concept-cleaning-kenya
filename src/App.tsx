@@ -53,6 +53,7 @@ import AdminLeads from "./pages/admin/AdminLeads";
 import AdminLeadDetail from "./pages/admin/AdminLeadDetail";
 import AdminOperations from "./pages/admin/AdminOperations";
 import AdminCrmTasks from "./pages/admin/AdminCrmTasks";
+import AdminCommercial from "./pages/admin/AdminCommercial";
 
 const queryClient = new QueryClient();
 
@@ -109,6 +110,7 @@ const App = () => (
               <Route path="leads" element={<AdminLeads />} />
               <Route path="leads/:id" element={<AdminLeadDetail />} />
               <Route path="crm-tasks" element={<AdminCrmTasks />} />
+              <Route path="commercial" element={<AdminCommercial />} />
               <Route path="procurement" element={<AdminProcurement />} />
               <Route path="accounting" element={<AdminAccounting />} />
               <Route path="hr" element={<AdminHR />} />
