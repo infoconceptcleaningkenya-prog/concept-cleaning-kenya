@@ -120,10 +120,23 @@ const Booking = () => {
       setAssets(ast.data ?? []);
       setLoadingCatalog(false);
 
-      const preselect = searchParams.get("service");
-      if (preselect) {
-        const found = (svc.data ?? []).find((s: any) => s.name === preselect);
-        if (found) setSelectedServices([found.id]);
+      // Carry the service(s) the customer selected before entering the booking journey.
+      // Support stable service IDs as well as legacy service-name links.
+      const requestedIds = searchParams.getAll("serviceId");
+      const requestedNames = searchParams.getAll("service");
+      const catalog = svc.data ?? [];
+      const matchedIds = requestedIds.filter(id => catalog.some((s: any) => s.id === id));
+      const normalizedNames = requestedNames.map(name => name.trim().toLocaleLowerCase()).filter(Boolean);
+      const matchedNames = normalizedNames
+        .map(name => catalog.find((s: any) => String(s.name ?? "").trim().toLocaleLowerCase() === name)?.id)
+        .filter((id): id is string => Boolean(id));
+      const preselectedIds = [...new Set([...matchedIds, ...matchedNames])];
+      if (preselectedIds.length > 0) {
+        setSelectedServices(current => [...new Set([...current, ...preselectedIds])]);
+        setServiceQty(current => ({
+          ...current,
+          ...Object.fromEntries(preselectedIds.map(id => [id, current[id] ?? 1])),
+        }));
       }
     })();
   }, [user, searchParams]);
@@ -609,49 +622,72 @@ const Booking = () => {
                 {step === 2 && (
                   <div className="space-y-5">
                     <div>
-                      <h2 className="font-display text-2xl font-bold text-primary">What can we clean?</h2>
-                      <p className="text-sm text-muted-foreground">Select one or more premium services.</p>
+                      <h2 className="font-display text-2xl font-bold text-primary">Your cleaning service</h2>
+                      <p className="text-sm text-muted-foreground">
+                        {selectedServices.length > 0
+                          ? "Your requested service is already selected. You can add other services if needed."
+                          : "Choose the service you would like us to provide."}
+                      </p>
                     </div>
                     {loadingCatalog ? (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {[1,2,3,4].map(i => <div key={i} className="h-20 rounded-xl bg-muted animate-pulse" />)}
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {services.map(s => {
-                          const active = selectedServices.includes(s.id);
-                          return (
-                            <button key={s.id} onClick={() => toggleService(s.id)}
-                              className={cn(
-                                "text-left rounded-2xl border-2 p-4 transition",
-                                active ? "border-primary bg-primary/5 shadow-md" : "border-border hover:border-primary/40",
-                              )}>
-                              <div className="flex items-start justify-between gap-2">
-                                <div>
-                                  <p className="font-semibold text-sm">{s.name}</p>
-                                  <p className="text-xs text-muted-foreground">From {formatKES(Number(s.price_value))}</p>
-                                </div>
-                                <div className={cn("w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0",
-                                  active ? "bg-primary border-primary" : "border-border")}>
-                                  {active && <Check className="w-3.5 h-3.5 text-primary-foreground" />}
-                                </div>
-                              </div>
-                              {active && (
-                                <div className="mt-3 flex items-center gap-2" onClick={e => e.stopPropagation()}>
-                                  <span className="text-xs text-muted-foreground">Qty</span>
-                                  <div className="flex items-center gap-1.5 bg-background rounded-full border border-border">
-                                    <button className="w-6 h-6 rounded-full hover:bg-muted flex items-center justify-center text-sm"
-                                      onClick={() => setServiceQty(q => ({ ...q, [s.id]: Math.max(1, (q[s.id] ?? 1) - 1) }))}>−</button>
-                                    <span className="text-xs font-semibold w-4 text-center">{serviceQty[s.id] ?? 1}</span>
-                                    <button className="w-6 h-6 rounded-full hover:bg-muted flex items-center justify-center text-sm"
-                                      onClick={() => setServiceQty(q => ({ ...q, [s.id]: (q[s.id] ?? 1) + 1 }))}>+</button>
+                      <>
+                        {selectedServices.length > 0 && (
+                          <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4 space-y-3">
+                            <div>
+                              <p className="text-xs font-semibold uppercase tracking-wider text-primary">Already selected</p>
+                              <p className="text-xs text-muted-foreground mt-1">These services came from your previous selection.</p>
+                            </div>
+                            {selectedServices.map(id => {
+                              const selected = services.find(s => s.id === id);
+                              if (!selected) return null;
+                              return (
+                                <div key={id} className="flex items-center justify-between gap-3 rounded-xl bg-background border border-border p-3">
+                                  <div className="min-w-0">
+                                    <p className="font-semibold text-sm">{selected.name}</p>
+                                    <p className="text-xs text-muted-foreground">From {formatKES(Number(selected.price_value))}</p>
+                                  </div>
+                                  <div className="flex items-center gap-2 shrink-0">
+                                    <div className="flex items-center gap-1.5 rounded-full border border-border px-1.5 py-1">
+                                      <button type="button" aria-label={`Decrease quantity for ${selected.name}`} className="w-6 h-6 rounded-full hover:bg-muted" onClick={() => setServiceQty(q => ({ ...q, [id]: Math.max(1, (q[id] ?? 1) - 1) }))}>−</button>
+                                      <span className="text-xs font-semibold w-4 text-center">{serviceQty[id] ?? 1}</span>
+                                      <button type="button" aria-label={`Increase quantity for ${selected.name}`} className="w-6 h-6 rounded-full hover:bg-muted" onClick={() => setServiceQty(q => ({ ...q, [id]: (q[id] ?? 1) + 1 }))}>+</button>
+                                    </div>
+                                    <button type="button" aria-label={`Remove ${selected.name}`} className="text-xs text-muted-foreground hover:text-destructive underline" onClick={() => toggleService(id)}>Remove</button>
                                   </div>
                                 </div>
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                        <div className="space-y-3">
+                          <div>
+                            <p className="text-sm font-semibold">{selectedServices.length > 0 ? "Add another service (optional)" : "Choose a service"}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {selectedServices.length > 0
+                                ? "You do not need to select your original service again."
+                                : "Select the service you want us to provide."}
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {services.filter(s => !selectedServices.includes(s.id)).map(s => (
+                              <button key={s.id} type="button" onClick={() => toggleService(s.id)}
+                                className="text-left rounded-2xl border-2 border-border p-4 transition hover:border-primary/40 hover:bg-primary/5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <div>
+                                    <p className="font-semibold text-sm">{s.name}</p>
+                                    <p className="text-xs text-muted-foreground">From {formatKES(Number(s.price_value))}</p>
+                                  </div>
+                                  <span className="text-xs font-semibold text-primary inline-flex items-center gap-1"><Plus className="w-4 h-4" /> Add</span>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </>
                     )}
                   </div>
                 )}
