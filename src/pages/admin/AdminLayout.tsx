@@ -3,6 +3,7 @@ import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-d
 import {
   LayoutDashboard,
   CalendarDays,
+  ClipboardList,
   Target,
   Images,
   FileText,
@@ -25,6 +26,7 @@ import { useAuth } from "@/hooks/useAuth";
 const sidebarLinks = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { to: "/admin/bookings", label: "Bookings", icon: CalendarDays },
+  { to: "/admin/operations", label: "Job Operations", icon: ClipboardList },
   { to: "/admin/services", label: "Services & Pricing", icon: Wrench },
   { to: "/admin/portfolio", label: "Portfolio", icon: Images },
   { to: "/admin/invoices", label: "Invoices", icon: FileText },
