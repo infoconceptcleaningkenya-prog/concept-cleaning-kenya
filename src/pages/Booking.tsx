@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
@@ -82,6 +83,7 @@ const Booking = () => {
   const [newProperty, setNewProperty] = useState<any>({ name: "", type: "Home", county: "", estate: "", address: "" });
   const [selectedServices, setSelectedServices] = useState<string[]>([]);
   const [serviceQty, setServiceQty] = useState<Record<string, number>>({});
+  const [serviceDetails, setServiceDetails] = useState<any | null>(null);
   const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
   const [appliedRecs, setAppliedRecs] = useState<string[]>([]);
   const [date, setDate] = useState<Date>();
@@ -649,6 +651,7 @@ const Booking = () => {
                                   <div className="min-w-0">
                                     <p className="font-semibold text-sm">{selected.name}</p>
                                     <p className="text-xs text-muted-foreground">From {formatKES(Number(selected.price_value))}</p>
+                                    <button type="button" className="text-xs font-medium text-primary underline underline-offset-2 mt-1" onClick={() => setServiceDetails(selected)}>See details</button>
                                   </div>
                                   <div className="flex items-center gap-2 shrink-0">
                                     <div className="flex items-center gap-1.5 rounded-full border border-border px-1.5 py-1">
@@ -680,6 +683,7 @@ const Booking = () => {
                                   <div>
                                     <p className="font-semibold text-sm">{s.name}</p>
                                     <p className="text-xs text-muted-foreground">From {formatKES(Number(s.price_value))}</p>
+                                    <button type="button" className="text-xs font-medium text-primary underline underline-offset-2 mt-1" onClick={e => { e.stopPropagation(); setServiceDetails(s); }}>See details</button>
                                   </div>
                                   <span className="text-xs font-semibold text-primary inline-flex items-center gap-1"><Plus className="w-4 h-4" /> Add</span>
                                 </div>
@@ -691,6 +695,33 @@ const Booking = () => {
                     )}
                   </div>
                 )}
+
+                <Dialog open={!!serviceDetails} onOpenChange={open => { if (!open) setServiceDetails(null); }}>
+                  <DialogContent className="max-h-[85vh] overflow-y-auto">
+                    {serviceDetails && (
+                      <>
+                        <DialogHeader>
+                          <DialogTitle className="text-xl font-bold text-primary">{serviceDetails.name}</DialogTitle>
+                          <DialogDescription>
+                            {serviceDetails.description || "Contact our team for more information about this service."}
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-3">
+                          {serviceDetails.image_url && (
+                            <img src={serviceDetails.image_url} alt={serviceDetails.name} className="w-full max-h-56 object-cover rounded-xl" />
+                          )}
+                          <div className="rounded-xl bg-muted/50 p-3">
+                            <p className="text-xs text-muted-foreground">Indicative price</p>
+                            <p className="font-semibold text-primary">From {formatKES(Number(serviceDetails.price_value))}</p>
+                            {serviceDetails.price_type === "per_sqm" && <p className="text-xs text-muted-foreground mt-1">Charged per square metre.</p>}
+                            {serviceDetails.price_type === "range" && serviceDetails.price_max != null && <p className="text-xs text-muted-foreground mt-1">Price may vary depending on the scope of work.</p>}
+                            {serviceDetails.price_type === "custom" && <p className="text-xs text-muted-foreground mt-1">Final pricing is confirmed after assessing your requirements.</p>}
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </DialogContent>
+                </Dialog>
 
                 {/* STEP 3 - Assets */}
                 {step === 3 && (
