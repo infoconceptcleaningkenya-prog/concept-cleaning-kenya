@@ -1196,6 +1196,12 @@ export type Database = {
           client_id: string
         }[]
       }
+      submit_commercial_enquiry: {
+        Args: {
+          p_payload: Json
+        }
+        Returns: string
+      }
     }
     Enums: {
       app_role: "admin" | "customer" | "agent" | "super_admin"

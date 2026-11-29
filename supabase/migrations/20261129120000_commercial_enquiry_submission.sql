@@ -29,7 +29,7 @@ BEGIN
   END IF;
 
   v_engagement := p_payload->>'engagement_type';
-  IF v_engagement NOT IN ('one_time', 'recurring_contract', 'concierge_management') THEN
+  IF v_engagement IS NULL OR v_engagement NOT IN ('one_time', 'recurring_contract', 'concierge_management') THEN
     RAISE EXCEPTION 'Select a valid commercial engagement option.';
   END IF;
 
