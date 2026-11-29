@@ -56,7 +56,7 @@ const AdminLayout = () => {
     try {
       await signOut();
     } finally {
-      navigate("/admin/login", { replace: true });
+      navigate("/login", { replace: true });
     }
   };
 
@@ -69,7 +69,7 @@ const AdminLayout = () => {
   }
 
   if (!user || !isAdmin) {
-    return <Navigate to="/admin/login" replace state={{ from: location.pathname }} />;
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
 
   return (

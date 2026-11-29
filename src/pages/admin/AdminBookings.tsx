@@ -43,8 +43,13 @@ const AdminBookings = () => {
 
     // Auto-assign reward on completion
     if (status === "Completed" && booking) {
-      const { data: svc } = await supabase.from("services").select("price_value").eq("name", booking.service).single();
-      const amount = svc?.price_value ?? 0;
+      const storedTotal = Number(booking.total ?? 0);
+      const serviceLines = Array.isArray(booking.services) ? booking.services as Array<{ quantity?: number; unitPrice?: number }> : [];
+      const lineTotal = serviceLines.reduce((sum, line) => sum + Number(line.quantity ?? 1) * Number(line.unitPrice ?? 0), 0);
+      const { data: svc } = storedTotal > 0 || lineTotal > 0
+        ? { data: null }
+        : await supabase.from("services").select("price_value").eq("name", booking.service).maybeSingle();
+      const amount = storedTotal > 0 ? storedTotal : lineTotal > 0 ? lineTotal : Number(svc?.price_value ?? 0);
       const tier = getRewardTier(amount);
       if (tier) {
         const { data: existing } = await supabase.from("rewards").select("id").eq("booking_id", id).limit(1);
@@ -75,15 +80,47 @@ const AdminBookings = () => {
       toast.error("Only completed bookings can generate invoices");
       return;
     }
-    const { data: svc } = await supabase.from("services").select("price_value").eq("name", b.service).single();
-    const amount = svc?.price_value ?? 0;
+    const { data: existingInvoice, error: existingError } = await supabase
+      .from("invoices")
+      .select("id, invoice_number")
+      .eq("booking_id", b.id)
+      .maybeSingle();
+    if (existingError) {
+      toast.error("Unable to verify whether this booking already has an invoice", { description: existingError.message });
+      return;
+    }
+    if (existingInvoice) {
+      toast.error(`Invoice ${existingInvoice.invoice_number} already exists for this booking`);
+      return;
+    }
+
+    // New multi-service bookings store the authoritative total calculated by the booking journey.
+    // Older records fall back to their stored service lines, then to the legacy single-service price.
+    const storedTotal = Number(b.total ?? 0);
+    const serviceLines = Array.isArray(b.services) ? b.services as Array<{ name?: string; quantity?: number; unitPrice?: number }> : [];
+    const lineTotal = serviceLines.reduce((sum, line) => sum + Number(line.quantity ?? 1) * Number(line.unitPrice ?? 0), 0);
+    const { data: legacyService, error: legacyServiceError } = storedTotal > 0 || lineTotal > 0
+      ? { data: null, error: null }
+      : await supabase.from("services").select("price_value").eq("name", b.service).maybeSingle();
+    if (legacyServiceError) {
+      toast.error("Unable to load the legacy service price", { description: legacyServiceError.message });
+      return;
+    }
+    const amount = storedTotal > 0 ? storedTotal : lineTotal > 0 ? lineTotal : Number(legacyService?.price_value ?? 0);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      toast.error("This booking has no valid billable total. Review its service lines before invoicing.");
+      return;
+    }
+    const serviceLabel = serviceLines.length
+      ? serviceLines.map((line) => `${line.name ?? "Service"} × ${Number(line.quantity ?? 1)}`).join(", ")
+      : b.service;
     const invNum = await generateInvoiceNumber();
 
     const { error } = await supabase.from("invoices").insert({
       invoice_number: invNum,
       booking_id: b.id,
       client_id: b.client_id,
-      service: b.service,
+      service: serviceLabel,
       amount,
       status: "Pending",
       approval_status: "Pending",
