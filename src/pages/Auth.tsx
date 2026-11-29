@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { useAuth } from "@/hooks/useAuth";
 import PageHead from "@/components/PageHead";
 
@@ -67,10 +66,26 @@ const Auth = () => {
     setLoading(true);
     const returnPath = safeReturnPath(params.get("next")) ?? "/portal";
     sessionStorage.setItem(AUTH_RETURN_KEY, returnPath);
-    const res = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/auth` });
-    if (res.error) {
-      toast.error("Google sign-in failed");
+
+    try {
+      // Use the same Supabase project/client as email authentication and the
+      // customer profile/role triggers. The previous Lovable-hosted OAuth
+      // exchange could issue tokens for a different auth project.
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth`,
+          queryParams: { prompt: "select_account" },
+        },
+      });
+
+      if (error) throw error;
+      // Supabase redirects the browser to Google; loading remains active
+      // until the OAuth callback returns to this page.
+    } catch (err: unknown) {
       sessionStorage.removeItem(AUTH_RETURN_KEY);
+      const message = err instanceof Error ? err.message : "Google authentication failed";
+      toast.error(message);
       setLoading(false);
     }
   };
