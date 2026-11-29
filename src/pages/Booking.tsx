@@ -677,17 +677,20 @@ const Booking = () => {
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             {services.filter(s => !selectedServices.includes(s.id)).map(s => (
-                              <button key={s.id} type="button" onClick={() => toggleService(s.id)}
-                                className="text-left rounded-2xl border-2 border-border p-4 transition hover:border-primary/40 hover:bg-primary/5">
-                                <div className="flex items-center justify-between gap-2">
-                                  <div>
+                              <div key={s.id} className="rounded-2xl border-2 border-border p-4 transition hover:border-primary/40 hover:bg-primary/5">
+                                <div className="flex items-center justify-between gap-3">
+                                  <div className="min-w-0">
                                     <p className="font-semibold text-sm">{s.name}</p>
-                                    <p className="text-xs text-muted-foreground">From {formatKES(Number(s.price_value))}</p>
-                                    <button type="button" className="text-xs font-medium text-primary underline underline-offset-2 mt-1" onClick={e => { e.stopPropagation(); setServiceDetails(s); }}>See details</button>
+                                    <p className="text-xs text-muted-foreground">
+                                      {s.price_type === "custom" ? "Get a quote" : s.price_type === "per_sqm" ? `KES ${Number(s.price_value).toLocaleString()}/sqm` : `From ${formatKES(Number(s.price_value))}`}
+                                    </p>
+                                    <button type="button" className="text-xs font-medium text-primary underline underline-offset-2 mt-1" onClick={() => setServiceDetails(s)}>See details</button>
                                   </div>
-                                  <span className="text-xs font-semibold text-primary inline-flex items-center gap-1"><Plus className="w-4 h-4" /> Add</span>
+                                  <Button type="button" size="sm" onClick={() => toggleService(s.id)}>
+                                    <Plus className="w-4 h-4 mr-1" /> Add
+                                  </Button>
                                 </div>
-                              </button>
+                              </div>
                             ))}
                           </div>
                         </div>
@@ -712,7 +715,7 @@ const Booking = () => {
                           )}
                           <div className="rounded-xl bg-muted/50 p-3">
                             <p className="text-xs text-muted-foreground">Indicative price</p>
-                            <p className="font-semibold text-primary">From {formatKES(Number(serviceDetails.price_value))}</p>
+                            <p className="font-semibold text-primary">{serviceDetails.price_type === "custom" ? "Get a quote" : serviceDetails.price_type === "per_sqm" ? `KES ${Number(serviceDetails.price_value).toLocaleString()}/sqm` : `From ${formatKES(Number(serviceDetails.price_value))}`}</p>
                             {serviceDetails.price_type === "per_sqm" && <p className="text-xs text-muted-foreground mt-1">Charged per square metre.</p>}
                             {serviceDetails.price_type === "range" && serviceDetails.price_max != null && <p className="text-xs text-muted-foreground mt-1">Price may vary depending on the scope of work.</p>}
                             {serviceDetails.price_type === "custom" && <p className="text-xs text-muted-foreground mt-1">Final pricing is confirmed after assessing your requirements.</p>}
