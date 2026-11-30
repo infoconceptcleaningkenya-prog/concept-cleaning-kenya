@@ -63,17 +63,77 @@ const PortalDashboard = () => {
     if (!user) return;
     const load = async () => {
       setLoading(true);
-      const { data: clients } = await supabase.from("clients").select("id").eq("user_id", user.id);
-      const clientIds = (clients ?? []).map((c) => c.id);
-      if (clientIds.length === 0) {
-        setBookings([]); setInvoices([]); setLoading(false); return;
-      }
-      const [b, i] = await Promise.all([
-        supabase.from("bookings").select("*").in("client_id", clientIds).order("date", { ascending: false }).limit(10),
-        supabase.from("invoices").select("*").in("client_id", clientIds).order("created_at", { ascending: false }).limit(5),
+      const [clientsResult, requestsResult] = await Promise.all([
+        supabase.from("clients").select("id").eq("user_id", user.id),
+        (supabase as any)
+          .from("website_service_requests")
+          .select("id,request_reference,status,service_location,preferred_date,preferred_time,created_at,website_service_request_items(service_name,quantity)")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(10),
       ]);
-      setBookings(b.data ?? []);
-      setInvoices(i.data ?? []);
+      const clientIds = (clientsResult.data ?? []).map((client: any) => client.id);
+      const [bookingResult, invoiceResult] = await Promise.all([
+        clientIds.length
+          ? (supabase as any)
+              .from("bookings")
+              .select("id,booking_code,status,service_date,service_time,location,price,line_items,created_at,services(name)")
+              .in("client_id", clientIds)
+              .order("created_at", { ascending: false })
+              .limit(10)
+          : Promise.resolve({ data: [] as any[] }),
+        clientIds.length
+          ? supabase.from("invoices").select("*").in("client_id", clientIds).order("created_at", { ascending: false }).limit(5)
+          : Promise.resolve({ data: [] as any[] }),
+      ]);
+
+      const requests = (requestsResult.data ?? []).map((request: any) => ({
+        id: "request-" + request.id,
+        isRequest: true,
+        booking_number: request.request_reference,
+        service: (request.website_service_request_items ?? [])
+          .map((item: any) => item.service_name + (item.quantity > 1 ? " × " + item.quantity : ""))
+          .join(", ") || "Service request",
+        date: request.preferred_date || request.created_at?.slice(0, 10) || "To be arranged",
+        time: request.preferred_time,
+        location: request.service_location,
+        status: ({
+          received: "Request received",
+          under_review: "Under review",
+          quoted: "Quotation sent",
+          converted: "Converted to booking",
+          closed: "Closed",
+        } as Record<string, string>)[request.status] || "Request received",
+        created_at: request.created_at,
+      }));
+
+      const operationalBookings = (bookingResult.data ?? []).map((booking: any) => {
+        const lines = Array.isArray(booking.line_items) ? booking.line_items : [];
+        const names = lines.map((line: any) => line.name || line.service_name).filter(Boolean);
+        const rawStatus = String(booking.status || "").toLowerCase();
+        return {
+          id: "booking-" + booking.id,
+          isRequest: false,
+          booking_number: booking.booking_code,
+          service: names.join(", ") || booking.services?.name || "Cleaning service",
+          date: booking.service_date,
+          time: booking.service_time,
+          location: booking.location,
+          status: ({
+            pending: "Pending",
+            draft: "Draft",
+            confirmed: "Approved",
+            completed: "Completed",
+            cancelled: "Cancelled",
+          } as Record<string, string>)[rawStatus] || String(booking.status || "Pending"),
+          created_at: booking.created_at,
+        };
+      });
+
+      setBookings([...requests, ...operationalBookings].sort((a, b) =>
+        new Date(b.created_at || b.date || 0).getTime() - new Date(a.created_at || a.date || 0).getTime()
+      ));
+      setInvoices(invoiceResult.data ?? []);
       setLoading(false);
     };
     load();
@@ -87,7 +147,7 @@ const PortalDashboard = () => {
   const remaining = tierInfo.next ? Math.max(0, tierInfo.threshold - spend) : 0;
   const pct = tierInfo.next ? Math.min(100, (spend / tierInfo.threshold) * 100) : 100;
 
-  const upcoming = bookings.filter((b) => b.status !== "Completed" && b.status !== "Cancelled");
+  const upcoming = bookings.filter((b) => !["Completed", "Cancelled", "Closed"].includes(b.status));
   const lastBooking = bookings[0];
   const lastInvoice = invoices[0];
 
@@ -103,7 +163,7 @@ const PortalDashboard = () => {
   const timeline = useMemo(() => {
     const items: { label: string; date?: string; icon: any; done: boolean }[] = [
       { label: "Account created", date: user?.created_at?.slice(0, 10), icon: Sparkles, done: true },
-      { label: "First booking placed", date: bookings.at(-1)?.date, icon: Calendar, done: bookings.length > 0 },
+      { label: "First service request placed", date: bookings.at(-1)?.date, icon: Calendar, done: bookings.length > 0 },
       { label: "Last cleaning completed", date: bookings.find((b) => b.status === "Completed")?.date, icon: Check, done: bookings.some((b) => b.status === "Completed") },
       { label: "Last invoice issued", date: lastInvoice?.created_at?.slice(0, 10), icon: FileText, done: !!lastInvoice },
       { label: "Reward earned", date: (profile?.loyalty_points ?? 0) > 0 ? "In wallet" : undefined, icon: Gift, done: (profile?.loyalty_points ?? 0) > 0 },
@@ -249,7 +309,7 @@ const PortalDashboard = () => {
       <section>
         <SectionHeading title="Your Concept Summary" subtitle="A snapshot of your journey with us" />
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          <StatTile label="Total Bookings" value={profile?.total_bookings ?? bookings.length} icon={Calendar} />
+          <StatTile label="Total Bookings" value={Math.max(Number(profile?.total_bookings ?? 0), bookings.filter((b) => !b.isRequest).length)} icon={Calendar} />
           <StatTile label="Lifetime Spend" value={spend} icon={TrendingUp} prefix="KES " />
           <StatTile label="Loyalty Points" value={profile?.loyalty_points ?? 0} icon={Gift} accent />
           <StatTile label="Referrals" value={0} icon={Users} />
@@ -261,7 +321,7 @@ const PortalDashboard = () => {
       {/* ================= Upcoming Bookings ================= */}
       <section>
         <div className="flex items-center justify-between mb-3">
-          <SectionHeading title="Upcoming Bookings" subtitle="Your next visits from our concierge team" inline />
+          <SectionHeading title="Requests & Upcoming Bookings" subtitle="Your service requests and scheduled visits" inline />
           <Link to="/portal/bookings" className="text-xs text-muted-foreground hover:text-primary">View all →</Link>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -291,11 +351,11 @@ const PortalDashboard = () => {
                 <span className="flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" /> {b.date}</span>
                 {b.time && <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> {b.time}</span>}
                 {b.location && <span className="flex items-center gap-1.5 col-span-2 truncate"><MapPin className="w-3.5 h-3.5" /> {b.location}</span>}
-                <span className="flex items-center gap-1.5"><User className="w-3.5 h-3.5" /> Technician TBA</span>
+                <span className="flex items-center gap-1.5"><User className="w-3.5 h-3.5" /> {b.isRequest ? "Awaiting quotation" : "Technician TBA"}</span>
               </div>
               <div className="mt-4 flex gap-2">
                 <Button size="sm" variant="outline" asChild className="flex-1"><Link to="/portal/bookings">View</Link></Button>
-                <Button size="sm" variant="outline" asChild className="flex-1"><a href={whatsappLink(`Hi, I'd like to reschedule booking ${b.booking_number}.`)} target="_blank" rel="noopener noreferrer">Reschedule</a></Button>
+                <Button size="sm" variant="outline" asChild className="flex-1"><a href={whatsappLink(b.isRequest ? ("Hi, I'd like an update on service request " + b.booking_number + ".") : ("Hi, I'd like to reschedule booking " + b.booking_number + "."))} target="_blank" rel="noopener noreferrer">Reschedule</a></Button>
                 <Button size="sm" asChild className="flex-1"><Link to={`/booking?service=${encodeURIComponent(b.service)}`}>Book Again</Link></Button>
               </div>
             </motion.div>
@@ -408,11 +468,11 @@ const StatTile = ({ label, value, icon: Icon, prefix, accent }: { label: string;
 
 const StatusPill = ({ status }: { status: string }) => {
   const cls =
-    status === "Approved" ? "bg-emerald/10 text-emerald border-emerald/20" :
-    status === "Completed" ? "bg-primary/5 text-primary border-primary/10" :
-    status === "Cancelled" ? "bg-muted text-muted-foreground border-border" :
+    ["Approved", "Converted to booking"].includes(status) ? "bg-emerald/10 text-emerald border-emerald/20" :
+    status === "Completed" || status === "Quotation sent" ? "bg-primary/5 text-primary border-primary/10" :
+    ["Cancelled", "Closed"].includes(status) ? "bg-muted text-muted-foreground border-border" :
     "bg-gold/15 text-gold-foreground border-gold/30";
-  return <span className={`text-[10px] uppercase tracking-widest font-semibold px-2.5 py-1 rounded-full border ${cls}`}>{status}</span>;
+  return <span className={"text-[10px] uppercase tracking-widest font-semibold px-2.5 py-1 rounded-full border " + cls}>{status}</span>;
 };
 
 const ProgressRing = ({ pct }: { pct: number }) => {

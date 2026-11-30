@@ -28,7 +28,7 @@ export const downloadBookingQuotationPdf = (quotation: BookingQuotationData) => 
     doc.setTextColor(...GOLD);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(12);
-    doc.text("BOOKING QUOTATION", pageWidth - margin, 16, { align: "right" });
+    doc.text("PRELIMINARY ESTIMATE", pageWidth - margin, 16, { align: "right" });
     doc.setTextColor(255, 255, 255);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
@@ -62,21 +62,21 @@ export const downloadBookingQuotationPdf = (quotation: BookingQuotationData) => 
   doc.setTextColor(...INK);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
-  doc.text(`Booking reference: ${quotation.bookingNumber}`, margin, y);
+  doc.text(`Request reference: ${quotation.bookingNumber}`, margin, y);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
   doc.setTextColor(...MUTED);
   doc.text(`Prepared ${new Date().toLocaleDateString("en-KE")}`, pageWidth - margin, y, { align: "right" });
   y += 9;
 
-  addSectionTitle("Client & appointment");
+  addSectionTitle("Request details");
   const leftX = margin;
   const rightX = pageWidth / 2 + 4;
   const detailPairs = [
     ["Client", quotation.clientName, leftX],
     ["Phone", quotation.phone, rightX],
     ["Location", quotation.location, leftX],
-    ["Appointment", `${quotation.date} · ${quotation.timeSlot}`, rightX],
+    ["Preferred date/time", `${quotation.date} · ${quotation.timeSlot}`, rightX],
     ["Payment preference", quotation.paymentMethod, leftX],
   ] as const;
   for (const [label, value, x] of detailPairs) {
@@ -187,7 +187,7 @@ export const downloadBookingQuotationPdf = (quotation: BookingQuotationData) => 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8);
   doc.setTextColor(255, 255, 255);
-  doc.text("TOTAL TO PAY", pageWidth - 88, y + 5);
+  doc.text("ESTIMATED TOTAL", pageWidth - 88, y + 5);
   doc.setFontSize(11);
   doc.text(formatKES(quotation.pricing.total), pageWidth - margin - 2, y + 10, { align: "right" });
   y += 22;

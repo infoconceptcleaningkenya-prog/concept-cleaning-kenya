@@ -19,11 +19,10 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { whatsappLink } from "@/lib/whatsapp";
-import { generateBookingNumber } from "@/lib/numbering";
 import { calculatePricing, tierDiscountPct, formatKES, type ServiceLine } from "@/lib/pricing";
-import { buildBookingWhatsAppMessage, type BookingQuotationData } from "@/lib/booking-quotation";
+import { type BookingQuotationData } from "@/lib/booking-quotation";
 import { downloadBookingQuotationPdf } from "@/lib/booking-quotation-pdf";
-import { lovable } from "@/integrations/lovable/index";
+import { fetchWebsiteServices, submitWebsiteServiceRequest } from "@/lib/website-service-intake";
 
 const PENDING_QUOTATION_KEY = "concept-pending-booking-quotation";
 const AUTH_RETURN_KEY = "concept-auth-return-to";
@@ -108,52 +107,62 @@ const Booking = () => {
     }
   }, [downloadQuotationRequested]);
 
-  // Load catalog & user data
+  // Load the service catalogue from ERP and customer-owned property details.
   useEffect(() => {
     (async () => {
       setLoadingCatalog(true);
-      const [svc, prop, ast] = await Promise.all([
-        supabase.from("services").select("*").eq("is_active", true).order("sort_order"),
-        user ? supabase.from("properties").select("*").order("created_at", { ascending: false }) : Promise.resolve({ data: [] as any[] }),
-        user ? supabase.from("assets").select("*, properties(name)").order("created_at", { ascending: false }) : Promise.resolve({ data: [] as any[] }),
-      ]);
-      setServices(svc.data ?? []);
-      setProperties(prop.data ?? []);
-      setAssets(ast.data ?? []);
-      setLoadingCatalog(false);
+      try {
+        const [catalog, prop, ast] = await Promise.all([
+          fetchWebsiteServices(),
+          user
+            ? (supabase as any).from("customer_properties").select("*").order("created_at", { ascending: false })
+            : Promise.resolve({ data: [] as any[] }),
+          user
+            ? (supabase as any).from("customer_property_assets").select("*").order("created_at", { ascending: false })
+            : Promise.resolve({ data: [] as any[] }),
+        ]);
+        setServices(catalog);
+        setProperties(prop.data ?? []);
+        setAssets(ast.data ?? []);
 
-      // Carry the service(s) the customer selected before entering the booking journey.
-      // Support stable service IDs as well as legacy service-name links.
-      const requestedIds = searchParams.getAll("serviceId");
-      const requestedNames = searchParams.getAll("service");
-      const catalog = svc.data ?? [];
-      const matchedIds = requestedIds.filter(id => catalog.some((s: any) => s.id === id));
-      const normalizedNames = requestedNames.map(name => name.trim().toLocaleLowerCase()).filter(Boolean);
-      const matchedNames = normalizedNames
-        .map(name => catalog.find((s: any) => String(s.name ?? "").trim().toLocaleLowerCase() === name)?.id)
-        .filter((id): id is string => Boolean(id));
-      const preselectedIds = [...new Set([...matchedIds, ...matchedNames])];
-      if (preselectedIds.length > 0) {
-        setSelectedServices(current => [...new Set([...current, ...preselectedIds])]);
-        setServiceQty(current => ({
-          ...current,
-          ...Object.fromEntries(preselectedIds.map(id => [id, current[id] ?? 1])),
-        }));
+        const requestedIds = searchParams.getAll("serviceId");
+        const requestedNames = searchParams.getAll("service");
+        const matchedIds = requestedIds.filter(id => catalog.some((s: any) => s.id === id));
+        const normalizedNames = requestedNames.map(name => name.trim().toLocaleLowerCase()).filter(Boolean);
+        const matchedNames = normalizedNames
+          .map(name => catalog.find((s: any) => String(s.name ?? "").trim().toLocaleLowerCase() === name)?.id)
+          .filter((id): id is string => Boolean(id));
+        const preselectedIds = [...new Set([...matchedIds, ...matchedNames])];
+        if (preselectedIds.length > 0) {
+          setSelectedServices(current => [...new Set([...current, ...preselectedIds])]);
+          setServiceQty(current => ({
+            ...current,
+            ...Object.fromEntries(preselectedIds.map(id => [id, current[id] ?? 1])),
+          }));
+        }
+      } catch (error: any) {
+        console.error("Booking catalogue load failed:", error);
+        setServices([]);
+        setProperties([]);
+        setAssets([]);
+        toast.error(error?.message || "Unable to load the booking services. Please try again.");
+      } finally {
+        setLoadingCatalog(false);
       }
     })();
   }, [user, searchParams]);
 
-  // Preload from profile for guest fields
+  // Preload customer details from the shared ERP profile and auth metadata.
   useEffect(() => {
-    if (profile) {
+    if (profile || user) {
       setGuestInfo(g => ({
         ...g,
-        name: g.name || profile.full_name || "",
-        phone: g.phone || profile.phone || "",
-        address: g.address || profile.address || "",
+        name: g.name || profile?.full_name || user?.user_metadata?.full_name || user?.user_metadata?.name || "",
+        phone: g.phone || profile?.phone || user?.user_metadata?.phone || "",
+        address: g.address || profile?.address || profile?.town_estate || "",
       }));
     }
-  }, [profile]);
+  }, [profile, user]);
 
   // Auto-select first property if only one
   useEffect(() => {
@@ -171,7 +180,7 @@ const Booking = () => {
         name: s?.name ?? "",
         description: s?.description ?? "",
         quantity: serviceQty[id] ?? 1,
-        unitPrice: Number(s?.price_value ?? 0),
+        unitPrice: Number(s?.price_value ?? s?.base_price ?? 0),
       };
     }).filter(l => l.name);
   }, [selectedServices, serviceQty, services]);
@@ -187,8 +196,8 @@ const Booking = () => {
 
   const makeQuotationData = (bookingNumber: string): BookingQuotationData => ({
     bookingNumber,
-    clientName: user ? (profile?.full_name ?? "") : guestInfo.name,
-    phone: user ? (profile?.phone ?? guestInfo.phone) : guestInfo.phone,
+    clientName: user ? (profile?.full_name ?? user.user_metadata?.full_name ?? user.user_metadata?.name ?? guestInfo.name) : guestInfo.name,
+    phone: user ? (profile?.phone ?? user.user_metadata?.phone ?? guestInfo.phone) : guestInfo.phone,
     location: currentProperty?.address ?? guestInfo.address,
     date: date ? format(date, "PPP") : "",
     timeSlot,
@@ -202,13 +211,16 @@ const Booking = () => {
   const startGoogleQuotationSignup = async (quotation: BookingQuotationData) => {
     sessionStorage.setItem(PENDING_QUOTATION_KEY, JSON.stringify(quotation));
     sessionStorage.setItem(AUTH_RETURN_KEY, "/booking?downloadQuotation=1");
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: `${window.location.origin}/auth`,
-      extraParams: { prompt: "select_account" },
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: window.location.origin + "/auth",
+        queryParams: { prompt: "select_account" },
+      },
     });
-    if (result.error) {
+    if (error) {
       sessionStorage.removeItem(AUTH_RETURN_KEY);
-      toast.error("Google sign-up did not complete. Please try again.");
+      toast.error(error.message || "Google sign-up did not complete. Please try again.");
     }
   };
 
@@ -281,7 +293,7 @@ const Booking = () => {
     if (!canProceed()) { toast.error("Please complete this step"); return; }
     // If adding a new property inline, save it now
     if (step === 1 && user && addingProperty && newProperty.name) {
-      const { data, error } = await supabase.from("properties")
+      const { data, error } = await (supabase as any).from("customer_properties")
         .insert({ ...newProperty, user_id: user.id }).select("*").single();
       if (error) { toast.error("Failed to save property"); return; }
       setProperties(p => [data, ...p]);
@@ -296,61 +308,65 @@ const Booking = () => {
   const submit = async () => {
     setSubmitting(true);
     try {
-      // Ensure client record
-      const clientPhone = user ? (profile?.phone ?? guestInfo.phone) : guestInfo.phone;
-      const clientName = user ? (profile?.full_name ?? guestInfo.name) : guestInfo.name;
-      const clientAddr = currentProperty?.address ?? guestInfo.address;
+      const clientPhone = user
+        ? (profile?.phone || user.user_metadata?.phone || guestInfo.phone)
+        : guestInfo.phone;
+      const clientName = user
+        ? (profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || guestInfo.name)
+        : guestInfo.name;
+      const clientAddr = currentProperty?.address || guestInfo.address;
 
-      let clientId: string;
-      const { data: existing } = await supabase.from("clients").select("id, user_id").eq("phone", clientPhone).limit(1);
-      if (existing && existing.length > 0) {
-        clientId = existing[0].id;
-        if (user && !existing[0].user_id) {
-          await supabase.from("clients").update({ user_id: user.id, email: user.email }).eq("id", clientId);
-        }
-      } else {
-        const { data: newClient, error } = await supabase.from("clients")
-          .insert({ name: clientName, phone: clientPhone, location: clientAddr, user_id: user?.id ?? null, email: user?.email ?? null })
-          .select("id").single();
-        if (error) throw error;
-        clientId = newClient.id;
+      if (!clientName?.trim() || !clientPhone?.trim() || !clientAddr?.trim()) {
+        throw new Error("Please provide your name, phone number and service location.");
+      }
+      if (!serviceLines.length) {
+        throw new Error("Please select at least one service.");
       }
 
-      const bookingNumber = await generateBookingNumber();
-      const primaryService = serviceLines[0]?.name ?? "Booking";
+      const selectedAssets = propertyAssets
+        .filter((asset) => selectedAssetIds.includes(asset.id))
+        .map((asset) => ({
+          asset_id: asset.id,
+          name: asset.name,
+          category: asset.category,
+          room: asset.room,
+          material: asset.material,
+          size: asset.size,
+        }));
 
-      const { error: bkError } = await supabase.from("bookings").insert({
-        booking_number: bookingNumber,
-        client_id: clientId,
-        property_id: propertyId,
-        asset_ids: selectedAssetIds,
-        service: primaryService,
-        services: serviceLines as any,
-        date: format(date!, "yyyy-MM-dd"),
-        time: timeSlot,
-        location: clientAddr,
-        notes,
-        status: "Pending",
-        subtotal: pricing.subtotal,
-        discount: pricing.membershipDiscount + pricing.bundleDiscount + pricing.promoDiscount,
-        transport: pricing.transport,
-        total: pricing.total,
-        payment_method: paymentMethod,
-        estimated_duration_minutes: pricing.estimatedDurationMinutes,
-        tracker_stage: "Received",
-        tracker_events: [{ stage: "Received", at: new Date().toISOString() }] as any,
+      const result = await submitWebsiteServiceRequest({
+        customer_type: user ? "registered" : "guest",
+        name: clientName.trim(),
+        phone: clientPhone.trim(),
+        email: user?.email ?? null,
+        location: clientAddr.trim(),
+        property_type: currentProperty?.type ?? "Home",
+        property_name: currentProperty?.name ?? null,
+        preferred_date: date ? format(date, "yyyy-MM-dd") : null,
+        preferred_time: timeSlot || null,
+        payment_preference: paymentMethod,
+        instructions: notes || null,
+        selected_assets: selectedAssets,
+        items: selectedServices.map((serviceId) => ({
+          service_id: serviceId,
+          quantity: Math.max(1, Math.min(100, Number(serviceQty[serviceId] ?? 1))),
+        })),
       });
-      if (bkError) throw bkError;
 
-      // Clear draft
-      if (user) await supabase.from("booking_drafts").delete().eq("user_id", user.id);
+      if (!result.request_reference) {
+        throw new Error("The request was submitted but no reference was returned. Please contact support before retrying.");
+      }
 
-      setConfirmed({ number: bookingNumber });
+      if (user) {
+        await (supabase as any).from("customer_booking_drafts").delete().eq("user_id", user.id);
+      }
+
+      setConfirmed({ number: result.request_reference });
       setStep(7);
-      toast.success("Booking confirmed!");
+      toast.success("Service request received. Our team will prepare your quotation.");
     } catch (err: any) {
-      console.error(err);
-      toast.error(err.message ?? "Failed to submit booking");
+      console.error("Website booking submission failed:", err);
+      toast.error(err.message ?? "Failed to submit your service request");
     } finally {
       setSubmitting(false);
     }
@@ -363,8 +379,8 @@ const Booking = () => {
       propertyId, selectedServices, serviceQty, selectedAssetIds, appliedRecs,
       date: date ? format(date, "yyyy-MM-dd") : null, timeSlot, paymentMethod, notes,
     };
-    await supabase.from("booking_drafts").upsert(
-      { user_id: user.id, step, payload: payload as any },
+    await (supabase as any).from("customer_booking_drafts").upsert(
+      { user_id: user.id, draft_payload: { step, payload } },
       { onConflict: "user_id" },
     );
   }, [user, propertyId, selectedServices, serviceQty, selectedAssetIds, appliedRecs, date, timeSlot, paymentMethod, notes, step]);
@@ -375,13 +391,15 @@ const Booking = () => {
     return () => clearTimeout(t);
   }, [saveDraft, user, confirmed]);
 
-  // Resume draft on load
+  // Resume a saved draft from the shared customer portal table.
   useEffect(() => {
     if (!user) return;
     (async () => {
-      const { data } = await supabase.from("booking_drafts").select("*").eq("user_id", user.id).maybeSingle();
-      if (data?.payload) {
-        const p: any = data.payload;
+      const { data } = await (supabase as any).from("customer_booking_drafts").select("draft_payload").eq("user_id", user.id).maybeSingle();
+      const draft = data?.draft_payload;
+      if (draft?.payload) {
+        const p: any = draft.payload;
+        if (draft.step) setStep(draft.step);
         if (p.propertyId) setPropertyId(p.propertyId);
         if (p.selectedServices) setSelectedServices(p.selectedServices);
         if (p.serviceQty) setServiceQty(p.serviceQty);
@@ -402,15 +420,15 @@ const Booking = () => {
           <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-5">
             <Download className="w-6 h-6 text-primary" />
           </div>
-          <h1 className="font-display text-2xl font-bold text-primary mb-2">Your booking quotation is ready</h1>
-          <p className="text-muted-foreground mb-2">Booking {pendingQuotation.bookingNumber} · {formatKES(pendingQuotation.pricing.total)}</p>
+          <h1 className="font-display text-2xl font-bold text-primary mb-2">Your preliminary estimate is ready</h1>
+          <p className="text-muted-foreground mb-2">Request {pendingQuotation.bookingNumber} · {formatKES(pendingQuotation.pricing.total)}</p>
           <p className="text-sm text-muted-foreground mb-6">You’re signed in with Google. Download your preliminary quotation below.</p>
           <Button className="w-full" onClick={() => {
             downloadBookingQuotationPdf(pendingQuotation);
             sessionStorage.removeItem(PENDING_QUOTATION_KEY);
             navigate("/portal/bookings", { replace: true });
           }}>
-            <Download className="w-4 h-4 mr-2" /> Download quotation PDF
+            <Download className="w-4 h-4 mr-2" /> Download estimate PDF
           </Button>
           <Button variant="ghost" className="w-full mt-2" onClick={() => navigate("/portal/bookings")}>View my bookings</Button>
         </motion.div>
@@ -421,7 +439,16 @@ const Booking = () => {
   // Confirmation screen
   if (confirmed) {
     const quotationData = makeQuotationData(confirmed.number);
-    const summaryText = buildBookingWhatsAppMessage(quotationData);
+    const summaryText = [
+      "Hello Concept Cleaning Services, I have submitted a service request.",
+      "Request reference: " + confirmed.number,
+      "Name: " + quotationData.clientName,
+      "Phone: " + quotationData.phone,
+      "Location: " + quotationData.location,
+      "Services: " + serviceLines.map((line) => line.name + (line.quantity > 1 ? " x " + line.quantity : "")).join(", "),
+      "Preferred date/time: " + (quotationData.date || "Flexible") + " · " + (quotationData.timeSlot || "Flexible"),
+      "Please review my request and send me the official quotation. My preferred date and time are not confirmed yet.",
+    ].join("\n");
 
     return (
       <div className="min-h-[80vh] bg-cream py-16 px-4">
@@ -431,11 +458,11 @@ const Booking = () => {
               className="w-20 h-20 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-6">
               <CheckCircle className="w-10 h-10 text-emerald-600" />
             </motion.div>
-            <h1 className="font-display text-3xl font-bold text-primary mb-2">Booking Confirmed</h1>
-            <p className="text-muted-foreground mb-6">Your premium concierge team is on it.</p>
+            <h1 className="font-display text-3xl font-bold text-primary mb-2">Request Received</h1>
+            <p className="text-muted-foreground mb-6">Your request has been received. Our team will review it and send your official quotation.</p>
 
             <div className="bg-primary text-primary-foreground rounded-2xl p-6 mb-6">
-              <p className="text-xs uppercase tracking-widest text-gold/80 mb-1">Booking Number</p>
+              <p className="text-xs uppercase tracking-widest text-gold/80 mb-1">Request Reference</p>
               <p className="font-display text-3xl font-bold">{confirmed.number}</p>
             </div>
 
@@ -456,8 +483,8 @@ const Booking = () => {
             <div className="bg-muted/50 rounded-xl p-4 mb-6 flex items-start gap-3 text-left">
               <Clock className="w-5 h-5 text-primary shrink-0 mt-0.5" />
               <div className="text-sm">
-                <p className="font-medium">Technician being assigned</p>
-                <p className="text-muted-foreground text-xs">You'll receive an SMS with their photo & ETA within 1 hour.</p>
+                <p className="font-medium">Request under review</p>
+                <p className="text-muted-foreground text-xs">Your preferred date and time are not confirmed until our team approves the quotation.</p>
               </div>
             </div>
 
@@ -473,7 +500,7 @@ const Booking = () => {
                 </Button>
               ) : (
                 <Button className="flex-1" onClick={() => void startGoogleQuotationSignup(quotationData)}>
-                  <GoogleMark /> <span className="ml-2">Sign up with Google for PDF</span>
+                  <GoogleMark /> <span className="ml-2">Sign up with Google for estimate PDF</span>
                 </Button>
               )}
               {user ? (

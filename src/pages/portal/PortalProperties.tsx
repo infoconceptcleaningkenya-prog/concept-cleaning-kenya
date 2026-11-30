@@ -37,7 +37,7 @@ const PortalProperties = () => {
   const load = async () => {
     if (!user) return;
     setLoading(true);
-    const { data } = await supabase.from("properties").select("*").order("created_at", { ascending: false });
+    const { data } = await (supabase as any).from("customer_properties").select("*").order("created_at", { ascending: false });
     setItems(data ?? []);
     setLoading(false);
   };
@@ -62,8 +62,8 @@ const PortalProperties = () => {
       parking_notes: form.parking_notes || null, gate_notes: form.gate_notes || null, notes: form.notes || null,
     };
     const q = editing
-      ? supabase.from("properties").update(payload).eq("id", editing.id)
-      : supabase.from("properties").insert(payload);
+      ? (supabase as any).from("customer_properties").update(payload).eq("id", editing.id)
+      : (supabase as any).from("customer_properties").insert(payload);
     const { error } = await q;
     if (error) { toast.error("Failed to save"); return; }
     toast.success(editing ? "Property updated" : "Property added");
@@ -73,7 +73,7 @@ const PortalProperties = () => {
 
   const remove = async (id: string) => {
     if (!confirm("Delete this property?")) return;
-    await supabase.from("properties").delete().eq("id", id);
+    await (supabase as any).from("customer_properties").delete().eq("id", id);
     toast.success("Deleted");
     load();
   };

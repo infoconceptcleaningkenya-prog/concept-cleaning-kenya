@@ -31,8 +31,8 @@ const PortalAssets = () => {
     if (!user) return;
     setLoading(true);
     const [a, p] = await Promise.all([
-      supabase.from("assets").select("*, properties(name)").order("created_at", { ascending: false }),
-      supabase.from("properties").select("id, name").order("name"),
+      (supabase as any).from("customer_property_assets").select("*, properties:customer_properties(name)").order("created_at", { ascending: false }),
+      (supabase as any).from("customer_properties").select("id, name").order("name"),
     ]);
     setAssets(a.data ?? []);
     setProperties(p.data ?? []);
@@ -62,8 +62,8 @@ const PortalAssets = () => {
       last_cleaned_at: form.last_cleaned_at || null, notes: form.notes || null,
     };
     const q = editing
-      ? supabase.from("assets").update(payload).eq("id", editing.id)
-      : supabase.from("assets").insert(payload);
+      ? (supabase as any).from("customer_property_assets").update(payload).eq("id", editing.id)
+      : (supabase as any).from("customer_property_assets").insert(payload);
     const { error } = await q;
     if (error) { toast.error("Failed to save"); return; }
     toast.success(editing ? "Asset updated" : "Asset added");
@@ -73,7 +73,7 @@ const PortalAssets = () => {
 
   const remove = async (id: string) => {
     if (!confirm("Delete this asset?")) return;
-    await supabase.from("assets").delete().eq("id", id);
+    await (supabase as any).from("customer_property_assets").delete().eq("id", id);
     toast.success("Deleted");
     load();
   };
