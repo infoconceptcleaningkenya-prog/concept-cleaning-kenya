@@ -22,7 +22,7 @@ import { whatsappLink } from "@/lib/whatsapp";
 import { calculatePricing, tierDiscountPct, formatKES, type ServiceLine } from "@/lib/pricing";
 import { type BookingQuotationData } from "@/lib/booking-quotation";
 import { downloadBookingQuotationPdf } from "@/lib/booking-quotation-pdf";
-import { fetchWebsiteServices, submitWebsiteServiceRequest } from "@/lib/website-service-intake";
+import { fetchWebsiteBundles, fetchWebsiteServices, submitWebsiteServiceRequest, type WebsiteBundle } from "@/lib/website-service-intake";
 
 const PENDING_QUOTATION_KEY = "concept-pending-booking-quotation";
 const AUTH_RETURN_KEY = "concept-auth-return-to";
@@ -71,6 +71,8 @@ const Booking = () => {
 
   const [step, setStep] = useState(1);
   const [services, setServices] = useState<any[]>([]);
+  const [bundles, setBundles] = useState<WebsiteBundle[]>([]);
+  const [selectedBundle, setSelectedBundle] = useState<WebsiteBundle | null>(null);
   const [properties, setProperties] = useState<any[]>([]);
   const [assets, setAssets] = useState<any[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
@@ -112,8 +114,12 @@ const Booking = () => {
     (async () => {
       setLoadingCatalog(true);
       try {
-        const [catalog, prop, ast] = await Promise.all([
+        const [catalog, bundleCatalog, prop, ast] = await Promise.all([
           fetchWebsiteServices(),
+          fetchWebsiteBundles().catch((error) => {
+            console.error("Bundle catalogue load failed:", error);
+            return [] as WebsiteBundle[];
+          }),
           user
             ? (supabase as any).from("customer_properties").select("*").order("created_at", { ascending: false })
             : Promise.resolve({ data: [] as any[] }),
@@ -122,6 +128,7 @@ const Booking = () => {
             : Promise.resolve({ data: [] as any[] }),
         ]);
         setServices(catalog);
+        setBundles(bundleCatalog);
         setProperties(prop.data ?? []);
         setAssets(ast.data ?? []);
 
@@ -132,12 +139,24 @@ const Booking = () => {
         const matchedNames = normalizedNames
           .map(name => catalog.find((s: any) => String(s.name ?? "").trim().toLocaleLowerCase() === name)?.id)
           .filter((id): id is string => Boolean(id));
-        const preselectedIds = [...new Set([...matchedIds, ...matchedNames])];
+        const requestedBundleId = searchParams.get("bundle");
+        const requestedBundle = bundleCatalog.find((bundle) => bundle.id === requestedBundleId) ?? null;
+        if (requestedBundleId && !requestedBundle) {
+          toast.error("That bundle is no longer available. Please choose another service.");
+        }
+        setSelectedBundle(requestedBundle);
+        const bundleQuantities = new Map<string, number>();
+        requestedBundle?.items.forEach((item) => {
+          bundleQuantities.set(item.service_id, (bundleQuantities.get(item.service_id) ?? 0) + Math.max(1, Number(item.quantity) || 1));
+        });
+        const bundleServiceIds = [...bundleQuantities.keys()];
+        const preselectedIds = [...new Set([...matchedIds, ...matchedNames, ...bundleServiceIds])];
         if (preselectedIds.length > 0) {
           setSelectedServices(current => [...new Set([...current, ...preselectedIds])]);
           setServiceQty(current => ({
             ...current,
             ...Object.fromEntries(preselectedIds.map(id => [id, current[id] ?? 1])),
+            ...Object.fromEntries(bundleQuantities.entries()),
           }));
         }
       } catch (error: any) {
@@ -184,6 +203,12 @@ const Booking = () => {
       };
     }).filter(l => l.name);
   }, [selectedServices, serviceQty, services]);
+
+  const additionalServiceLines = useMemo(() => {
+    if (!selectedBundle) return serviceLines;
+    const includedNames = new Set(selectedBundle.items.map((item) => item.service_name));
+    return serviceLines.filter((line) => !includedNames.has(line.name));
+  }, [selectedBundle, serviceLines]);
 
   const membershipPct = tierDiscountPct(profile?.membership_tier as string);
   const bundlePct = appliedRecs.includes("bundle-10") ? 10 : 0;
@@ -265,6 +290,11 @@ const Booking = () => {
   }, [propertyAssets, selectedServices, services, currentProperty]);
 
   const toggleService = (id: string) => {
+    const isBundleItem = selectedBundle?.items.some((item) => item.service_id === id) ?? false;
+    if (isBundleItem && selectedServices.includes(id)) {
+      toast.info("This service is included in your selected bundle and will remain on the request.");
+      return;
+    }
     setSelectedServices(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id]);
     setServiceQty(q => ({ ...q, [id]: q[id] ?? 1 }));
   };
@@ -336,6 +366,7 @@ const Booking = () => {
 
       const result = await submitWebsiteServiceRequest({
         customer_type: user ? "registered" : "guest",
+        bundle_offer_id: selectedBundle?.id ?? null,
         name: clientName.trim(),
         phone: clientPhone.trim(),
         email: user?.email ?? null,
@@ -377,13 +408,14 @@ const Booking = () => {
     if (!user) return;
     const payload = {
       propertyId, selectedServices, serviceQty, selectedAssetIds, appliedRecs,
+      bundleOfferId: selectedBundle?.id ?? null,
       date: date ? format(date, "yyyy-MM-dd") : null, timeSlot, paymentMethod, notes,
     };
     await (supabase as any).from("customer_booking_drafts").upsert(
       { user_id: user.id, draft_payload: { step, payload } },
       { onConflict: "user_id" },
     );
-  }, [user, propertyId, selectedServices, serviceQty, selectedAssetIds, appliedRecs, date, timeSlot, paymentMethod, notes, step]);
+  }, [user, propertyId, selectedServices, serviceQty, selectedAssetIds, appliedRecs, selectedBundle, date, timeSlot, paymentMethod, notes, step]);
 
   useEffect(() => {
     if (!user || confirmed) return;
@@ -405,13 +437,17 @@ const Booking = () => {
         if (p.serviceQty) setServiceQty(p.serviceQty);
         if (p.selectedAssetIds) setSelectedAssetIds(p.selectedAssetIds);
         if (p.appliedRecs) setAppliedRecs(p.appliedRecs);
+        if (p.bundleOfferId) {
+          const draftBundle = bundles.find((bundle) => bundle.id === p.bundleOfferId);
+          if (draftBundle) setSelectedBundle(draftBundle);
+        }
         if (p.date) setDate(new Date(p.date));
         if (p.timeSlot) setTimeSlot(p.timeSlot);
         if (p.paymentMethod) setPaymentMethod(p.paymentMethod);
         if (p.notes) setNotes(p.notes);
       }
     })();
-  }, [user]);
+  }, [user, bundles]);
 
   if (downloadQuotationRequested && user && pendingQuotation) {
     return (
@@ -445,7 +481,10 @@ const Booking = () => {
       "Name: " + quotationData.clientName,
       "Phone: " + quotationData.phone,
       "Location: " + quotationData.location,
-      "Services: " + serviceLines.map((line) => line.name + (line.quantity > 1 ? " x " + line.quantity : "")).join(", "),
+      ...(selectedBundle ? ["Bundle: " + selectedBundle.title + " (from " + formatKES(selectedBundle.price_value) + ")"] : []),
+      "Services: " + (selectedBundle
+        ? selectedBundle.items.map((item) => item.item_label || item.service_name).join(", ") + (additionalServiceLines.length ? "; extras: " + additionalServiceLines.map((line) => line.name).join(", ") : "")
+        : serviceLines.map((line) => line.name + (line.quantity > 1 ? " x " + line.quantity : "")).join(", ")),
       "Preferred date/time: " + (quotationData.date || "Flexible") + " · " + (quotationData.timeSlot || "Flexible"),
       "Please review my request and send me the official quotation. My preferred date and time are not confirmed yet.",
     ].join("\n");
@@ -467,17 +506,41 @@ const Booking = () => {
             </div>
 
             <div className="text-left space-y-2 mb-6 text-sm">
-              <div className="flex justify-between"><span className="text-muted-foreground">Services</span><span className="font-medium">{serviceLines.map(s => s.name).join(", ")}</span></div>
-              {serviceLines.map((line) => line.description ? (
-                <p key={line.name} className="text-xs text-muted-foreground">{line.description}</p>
-              ) : null)}
+              {selectedBundle ? (
+                <>
+                  <div className="flex justify-between gap-3"><span className="text-muted-foreground">Bundle</span><span className="font-medium text-right">{selectedBundle.title}</span></div>
+                  <p className="text-sm font-semibold text-primary">Starting from {formatKES(selectedBundle.price_value)}</p>
+                  <p className="text-xs text-muted-foreground">The final price will be confirmed after our team reviews the property size and exact scope.</p>
+                  <div className="rounded-xl bg-muted/40 p-3 space-y-1.5">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Package inclusions</p>
+                    {selectedBundle.items.map((item) => (
+                      <div key={item.id} className="flex justify-between gap-3 text-xs">
+                        <span>{item.item_label || item.service_name}</span>
+                        <span className={item.complimentary ? "text-emerald-700 font-semibold" : "text-muted-foreground"}>
+                          {item.complimentary ? "Complimentary" : "× " + item.quantity}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  {additionalServiceLines.length > 0 && (
+                    <div><p className="text-xs font-semibold">Additional services</p>{additionalServiceLines.map((line) => <p key={line.name} className="text-xs text-muted-foreground">{line.name} × {line.quantity}</p>)}</div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Services</span><span className="font-medium">{serviceLines.map(s => s.name).join(", ")}</span></div>
+                  {serviceLines.map((line) => line.description ? (
+                    <p key={line.name} className="text-xs text-muted-foreground">{line.description}</p>
+                  ) : null)}
+                </>
+              )}
               <div className="flex justify-between"><span className="text-muted-foreground">Date</span><span className="font-medium">{date && format(date, "PPP")} · {timeSlot}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Estimated duration</span><span className="font-medium">{Math.round(pricing.estimatedDurationMinutes / 60 * 10) / 10} hrs</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Payment</span><span className="font-medium">{PAYMENT_METHODS.find(m => m.id === paymentMethod)?.label}</span></div>
-              {pricing.membershipDiscount + pricing.bundleDiscount + pricing.promoDiscount > 0 && (
+              {!selectedBundle && pricing.membershipDiscount + pricing.bundleDiscount + pricing.promoDiscount > 0 && (
                 <div className="flex justify-between text-emerald-700"><span>You save</span><span className="font-semibold">{formatKES(pricing.membershipDiscount + pricing.bundleDiscount + pricing.promoDiscount)}</span></div>
               )}
-              <div className="flex justify-between border-t border-border pt-2 mt-2 text-base"><span className="font-semibold">Total</span><span className="font-bold text-primary">{formatKES(pricing.total)}</span></div>
+              {!selectedBundle && <div className="flex justify-between border-t border-border pt-2 mt-2 text-base"><span className="font-semibold">Total</span><span className="font-bold text-primary">{formatKES(pricing.total)}</span></div>}
             </div>
 
             <div className="bg-muted/50 rounded-xl p-4 mb-6 flex items-start gap-3 text-left">
@@ -494,7 +557,7 @@ const Booking = () => {
                   <MessageCircle className="w-4 h-4 mr-2" /> Share on WhatsApp
                 </a>
               </Button>
-              {user ? (
+              {!selectedBundle && (user ? (
                 <Button variant="outline" className="flex-1" onClick={() => downloadBookingQuotationPdf(quotationData)}>
                   <Download className="w-4 h-4 mr-2" /> Download quotation PDF
                 </Button>
@@ -502,7 +565,7 @@ const Booking = () => {
                 <Button className="flex-1" onClick={() => void startGoogleQuotationSignup(quotationData)}>
                   <GoogleMark /> <span className="ml-2">Sign up with Google for estimate PDF</span>
                 </Button>
-              )}
+              ))}
               {user ? (
                 <Button variant="outline" className="flex-1" onClick={() => navigate("/portal/bookings")}>
                   View in Portal
@@ -658,6 +721,29 @@ const Booking = () => {
                           : "Choose the service you would like us to provide."}
                       </p>
                     </div>
+                    {selectedBundle && (
+                      <div className="rounded-2xl border border-gold/40 bg-gold/5 p-4 space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                          <div>
+                            <p className="text-[10px] font-semibold uppercase tracking-widest text-gold-dark">Selected bundle</p>
+                            <p className="font-display font-semibold text-primary">{selectedBundle.title}</p>
+                            <p className="text-xs text-muted-foreground">Starting from {formatKES(selectedBundle.price_value)} · final price confirmed after scope review.</p>
+                          </div>
+                          <span className="text-[10px] uppercase tracking-wider font-semibold text-primary bg-primary/10 rounded-full px-3 py-1 w-fit">Package inclusions preselected</span>
+                        </div>
+                        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {selectedBundle.items.map((item) => (
+                            <li key={item.id} className="text-xs flex items-start justify-between gap-2 rounded-lg bg-background/80 px-3 py-2">
+                              <span>{item.item_label || item.service_name}</span>
+                              <span className={item.complimentary ? "text-emerald-700 font-semibold whitespace-nowrap" : "text-muted-foreground whitespace-nowrap"}>
+                                {item.complimentary ? "Complimentary" : "× " + item.quantity}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="text-[11px] text-muted-foreground">Included services stay selected. You can still add extra services to this request.</p>
+                      </div>
+                    )}
                     {loadingCatalog ? (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {[1,2,3,4].map(i => <div key={i} className="h-20 rounded-xl bg-muted animate-pulse" />)}
@@ -673,6 +759,10 @@ const Booking = () => {
                             {selectedServices.map(id => {
                               const selected = services.find(s => s.id === id);
                               if (!selected) return null;
+                              const minimumQuantity = selectedBundle?.items
+                                .filter((item) => item.service_id === id)
+                                .reduce((total, item) => total + Number(item.quantity || 1), 0) || 1;
+                              const isIncludedInBundle = Boolean(selectedBundle?.items.some((item) => item.service_id === id));
                               return (
                                 <div key={id} className="flex items-center justify-between gap-3 rounded-xl bg-background border border-border p-3">
                                   <div className="min-w-0">
@@ -682,11 +772,15 @@ const Booking = () => {
                                   </div>
                                   <div className="flex items-center gap-2 shrink-0">
                                     <div className="flex items-center gap-1.5 rounded-full border border-border px-1.5 py-1">
-                                      <button type="button" aria-label={`Decrease quantity for ${selected.name}`} className="w-6 h-6 rounded-full hover:bg-muted" onClick={() => setServiceQty(q => ({ ...q, [id]: Math.max(1, (q[id] ?? 1) - 1) }))}>−</button>
+                                      <button type="button" aria-label={`Decrease quantity for ${selected.name}`} className="w-6 h-6 rounded-full hover:bg-muted" onClick={() => setServiceQty(q => ({ ...q, [id]: Math.max(minimumQuantity, (q[id] ?? 1) - 1) }))}>−</button>
                                       <span className="text-xs font-semibold w-4 text-center">{serviceQty[id] ?? 1}</span>
                                       <button type="button" aria-label={`Increase quantity for ${selected.name}`} className="w-6 h-6 rounded-full hover:bg-muted" onClick={() => setServiceQty(q => ({ ...q, [id]: (q[id] ?? 1) + 1 }))}>+</button>
                                     </div>
-                                    <button type="button" aria-label={`Remove ${selected.name}`} className="text-xs text-muted-foreground hover:text-destructive underline" onClick={() => toggleService(id)}>Remove</button>
+                                    {isIncludedInBundle ? (
+                                      <span className="text-[10px] text-emerald-700 font-semibold whitespace-nowrap">In bundle</span>
+                                    ) : (
+                                      <button type="button" aria-label={`Remove ${selected.name}`} className="text-xs text-muted-foreground hover:text-destructive underline" onClick={() => toggleService(id)}>Remove</button>
+                                    )}
                                   </div>
                                 </div>
                               );
@@ -950,12 +1044,32 @@ const Booking = () => {
                         <p className="font-medium">{currentProperty?.name ?? guestInfo.name}</p>
                         <p className="text-xs text-muted-foreground">{currentProperty?.address ?? guestInfo.address}</p>
                       </div>
-                      <div className="rounded-xl border border-border p-4">
-                        <p className="text-xs uppercase text-muted-foreground mb-1">Services</p>
-                        {serviceLines.map(s => (
-                          <div key={s.name} className="flex justify-between"><span>{s.name} × {s.quantity}</span><span>{formatKES(s.unitPrice * s.quantity)}</span></div>
-                        ))}
-                      </div>
+                      {selectedBundle && (
+                        <div className="rounded-xl border border-gold/40 bg-gold/5 p-4">
+                          <p className="text-xs uppercase text-muted-foreground mb-1">Selected bundle</p>
+                          <p className="font-semibold text-primary">{selectedBundle.title}</p>
+                          <p className="text-sm font-semibold text-gold-dark mt-1">From {formatKES(selectedBundle.price_value)}</p>
+                          <p className="text-xs text-muted-foreground mt-1">Final quotation is confirmed after property size and service scope review.</p>
+                          <div className="mt-3 space-y-1.5">
+                            {selectedBundle.items.map((item) => (
+                              <div key={item.id} className="flex justify-between gap-3 text-xs">
+                                <span>{item.item_label || item.service_name}</span>
+                                <span className={item.complimentary ? "text-emerald-700 font-semibold" : "text-muted-foreground"}>
+                                  {item.complimentary ? "Complimentary" : "× " + item.quantity}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {(selectedBundle ? additionalServiceLines : serviceLines).length > 0 && (
+                        <div className="rounded-xl border border-border p-4">
+                          <p className="text-xs uppercase text-muted-foreground mb-1">{selectedBundle ? "Additional services" : "Services"}</p>
+                          {(selectedBundle ? additionalServiceLines : serviceLines).map(s => (
+                            <div key={s.name} className="flex justify-between"><span>{s.name} × {s.quantity}</span><span>{formatKES(s.unitPrice * s.quantity)}</span></div>
+                          ))}
+                        </div>
+                      )}
                       {selectedAssetIds.length > 0 && (
                         <div className="rounded-xl border border-border p-4">
                           <p className="text-xs uppercase text-muted-foreground mb-1">Items ({selectedAssetIds.length})</p>
@@ -1007,7 +1121,25 @@ const Booking = () => {
                 </div>
               </div>
 
-              {serviceLines.length === 0 ? (
+              {selectedBundle ? (
+                <div className="py-3">
+                  <p className="text-[10px] uppercase tracking-widest text-gold/80">Bundle starting price</p>
+                  <p className="font-display text-3xl font-bold text-gold mt-1">{formatKES(selectedBundle.price_value)}</p>
+                  <p className="text-xs text-primary-foreground/70 mt-2">The final quotation will be confirmed after we review property size and the exact service scope.</p>
+                  {additionalServiceLines.length > 0 && (
+                    <div className="border-t border-white/10 mt-4 pt-3">
+                      <p className="text-xs font-semibold text-gold/80 mb-2">Additional services requested</p>
+                      {additionalServiceLines.map((line) => (
+                        <div key={line.name} className="flex justify-between gap-2 text-xs mb-1">
+                          <span className="text-primary-foreground/80">{line.name} × {line.quantity}</span>
+                          <span>{formatKES(line.unitPrice * line.quantity)}</span>
+                        </div>
+                      ))}
+                      <p className="text-[10px] text-primary-foreground/60 mt-2">Additional services will be included in your official quotation.</p>
+                    </div>
+                  )}
+                </div>
+              ) : serviceLines.length === 0 ? (
                 <div className="py-8 text-center text-primary-foreground/60 text-sm">Select services to see pricing.</div>
               ) : (
                 <>

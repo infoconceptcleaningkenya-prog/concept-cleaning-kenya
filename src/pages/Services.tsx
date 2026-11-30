@@ -7,6 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import PageHead from "@/components/PageHead";
 import PackageCard from "@/components/PackageCard";
 import { useDiscount } from "@/hooks/useDiscount";
+import ValueBundleCard from "@/components/ValueBundleCard";
+import { fetchWebsiteBundles, type WebsiteBundle } from "@/lib/website-service-intake";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -22,6 +24,7 @@ const formatPrice = (s: any) => {
 
 const Services = () => {
   const [services, setServices] = useState<any[]>([]);
+  const [bundles, setBundles] = useState<WebsiteBundle[]>([]);
   const [loading, setLoading] = useState(true);
   const { discount, applyDiscount } = useDiscount();
 
@@ -30,6 +33,7 @@ const Services = () => {
       setServices(data ?? []);
       setLoading(false);
     });
+    fetchWebsiteBundles().then(setBundles).catch((error) => console.error("Bundle catalogue load failed:", error));
   }, []);
 
   const packages = services.filter((s) => s.category === "Package");
@@ -52,6 +56,28 @@ const Services = () => {
           </motion.div>
         </div>
       </section>
+
+      {bundles.length > 0 && (
+        <section className="section-padding bg-surface">
+          <div className="max-w-7xl mx-auto space-y-12">
+            {[
+              { title: "Premium Home Bundles", description: "Elevated combinations for executive homes, larger residences and luxury properties.", items: bundles.filter((bundle) => bundle.offer_key.startsWith("premium_")) },
+              { title: "Essential Home Bundles", description: "Practical combinations for apartments, family homes and everyday cleaning needs.", items: bundles.filter((bundle) => bundle.offer_key.startsWith("essential_")) },
+            ].map((group) => group.items.length > 0 && (
+              <div key={group.title}>
+                <div className="max-w-2xl mb-7">
+                  <p className="text-gold text-xs font-semibold tracking-[0.2em] uppercase mb-3">Curated Bundles</p>
+                  <h2 className="text-2xl sm:text-3xl font-bold mb-2">{group.title}</h2>
+                  <p className="text-muted-foreground">{group.description}</p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {group.items.map((bundle) => <ValueBundleCard key={bundle.id} bundle={bundle} />)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Packages Section */}
       {packages.length > 0 && (

@@ -1,7 +1,35 @@
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
 
+export type WebsiteBundleItem = {
+  id: string;
+  service_id: string;
+  item_label: string | null;
+  size_label: string | null;
+  quantity: number;
+  individual_price: number | null;
+  complimentary: boolean;
+  display_order: number;
+  service_name: string;
+  service_description?: string;
+};
+
+export type WebsiteBundle = {
+  id: string;
+  offer_key: string;
+  title: string;
+  description: string;
+  terms?: string;
+  price_mode: "starting_from";
+  price_value: number;
+  currency: string;
+  featured: boolean;
+  display_order: number;
+  items: WebsiteBundleItem[];
+};
+
 export type WebsiteServiceRequestPayload = {
   customer_type: "guest" | "registered";
+  bundle_offer_id?: string | null;
   name: string;
   phone: string;
   email?: string | null;
@@ -71,6 +99,21 @@ export async function fetchWebsiteServices(): Promise<any[]> {
     throw new Error("The service catalogue returned an invalid response.");
   }
   return result.services;
+}
+
+export async function fetchWebsiteBundles(): Promise<WebsiteBundle[]> {
+  const response = await fetch(ENDPOINT, {
+    method: "GET",
+    headers: { apikey: SUPABASE_PUBLISHABLE_KEY },
+  });
+  const result = await readJson(response);
+  if (!response.ok) {
+    throw new Error(result.error || "We could not load the bundle catalogue. Please try again.");
+  }
+  if (!Array.isArray((result as any).bundles)) {
+    throw new Error("The bundle catalogue returned an invalid response.");
+  }
+  return (result as any).bundles as WebsiteBundle[];
 }
 
 export async function submitWebsiteServiceRequest(payload: WebsiteServiceRequestPayload) {
