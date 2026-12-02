@@ -76,9 +76,9 @@ const PackageDetail = () => {
     if (serviceIds.length === 0) {
       [...new Set(included.map((item: any) => item.label).filter(Boolean))].forEach((name) => params.append("service", name));
     }
-    params.set("package", bundle.id);
+    params.set("package", bundle?.id ?? id);
     return `/booking?${params.toString()}`;
-  }, [included, bundle]);
+  }, [included, bundle, id]);
 
   useEffect(() => {
     if (user && searchParams.get("quote") === "1" && !loading && bundle) {
