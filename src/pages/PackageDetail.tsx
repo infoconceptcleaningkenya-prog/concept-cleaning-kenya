@@ -80,19 +80,14 @@ const PackageDetail = () => {
     return `/booking?${params.toString()}`;
   }, [included, bundle, id]);
 
-  useEffect(() => {
-    if (user && searchParams.get("quote") === "1" && !loading && bundle) {
-      navigate(bookingPath, { replace: true });
-    }
-  }, [user, searchParams, loading, bundle, bookingPath, navigate]);
+  const quotationPath = bookingPath + (bookingPath.includes("?") ? "&" : "?") + "intent=quotation";
 
   const generateQuotation = () => {
     if (user) {
-      navigate(bookingPath);
+      navigate(quotationPath);
       return;
     }
-    const returnPath = `/packages/${encodeURIComponent(packageSlug(bundle))}?quote=1`;
-    navigate(`/auth?next=${encodeURIComponent(returnPath)}`);
+    navigate(`/auth?next=${encodeURIComponent(quotationPath)}`);
   };
 
   const reward = bundle ? getRewardTier(Number(bundle.price_value ?? 0)) : null;
