@@ -38,8 +38,12 @@ const Packages = () => {
             includedItems.length ? `Includes: ${includedItems.join(", ")}` : "",
           ].filter(Boolean).join("\n");
 
+          const packageSlug = String(bundle.offer_key ?? bundle.title).trim().toLowerCase()
+            .replace(/_/g, "-").replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+
           return {
-            id: bundle.id,
+            id: packageSlug,
+            offerId: bundle.id,
             name: bundle.title,
             description,
             price_value: Number(bundle.price_value ?? 0),
