@@ -45,7 +45,7 @@ const Services = () => {
         title="Professional Cleaning Services in Nairobi, Kiambu, Kajiado & Machakos"
         description="Browse our full range of professional cleaning services including sofa cleaning, carpet cleaning, deep cleaning, fumigation, car detailing and combo packages."
         keywords="cleaning services Nairobi, sofa cleaning, carpet cleaning, deep cleaning, fumigation, car detailing, cleaning packages"
-        canonical="https://concept-cleaning-kenya.lovable.app/services"
+        canonical="https://www.conceptcleaningservices.co.ke/services"
       />
 
       <section className="section-padding bg-foreground text-background pt-24 sm:pt-32">
