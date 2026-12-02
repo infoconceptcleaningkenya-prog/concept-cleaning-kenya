@@ -68,6 +68,7 @@ const Booking = () => {
   const navigate = useNavigate();
   const { user, profile } = useAuth();
   const downloadQuotationRequested = searchParams.get("downloadQuotation") === "1";
+  const quotationMode = searchParams.get("intent") === "quotation";
 
   const [step, setStep] = useState(1);
   const [services, setServices] = useState<any[]>([]);
@@ -482,7 +483,7 @@ const Booking = () => {
               className="w-20 h-20 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-6">
               <CheckCircle className="w-10 h-10 text-emerald-600" />
             </motion.div>
-            <h1 className="font-display text-3xl font-bold text-primary mb-2">Request Received</h1>
+            <h1 className="font-display text-3xl font-bold text-primary mb-2">{quotationMode ? "Quotation Request Received" : "Request Received"}</h1>
             <p className="text-muted-foreground mb-6">Your request has been received. Our team will review it and send your official quotation.</p>
 
             <div className="bg-primary text-primary-foreground rounded-2xl p-6 mb-6">
@@ -548,11 +549,11 @@ const Booking = () => {
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         {/* Header */}
         <div className="mb-8">
-          <p className="text-xs uppercase tracking-[0.24em] text-gold mb-2">Premium Concierge Booking</p>
+          <p className="text-xs uppercase tracking-[0.24em] text-gold mb-2">{quotationMode ? "Quotation Request" : "Premium Concierge Booking"}</p>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-primary">
-            {user ? `Welcome back, ${(profile?.full_name ?? "").split(" ")[0] || "Member"}` : "Book Your Service"}
+            {user ? `Welcome back, ${(profile?.full_name ?? "").split(" ")[0] || "Member"}` : quotationMode ? "Request a Quotation" : "Book Your Service"}
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">Complete in under a minute. We remember everything for next time.</p>
+          <p className="text-muted-foreground text-sm mt-1">{quotationMode ? "Share your service requirements and our team will review them before issuing an official quotation. No booking is confirmed here." : "Complete in under a minute. We remember everything for next time."}</p>
         </div>
 
         {/* Progress */}
@@ -1012,7 +1013,7 @@ const Booking = () => {
                 </Button>
               ) : (
                 <Button onClick={submit} disabled={submitting} className="min-w-[180px] bg-gold text-primary hover:bg-gold/90">
-                  {submitting ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Confirming…</> : <>Confirm Booking <Check className="w-4 h-4 ml-2" /></>}
+                  {submitting ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Confirming…</> : <>{quotationMode ? "Submit Quotation Request" : "Confirm Booking"} <Check className="w-4 h-4 ml-2" /></>}
                 </Button>
               )}
             </div>
