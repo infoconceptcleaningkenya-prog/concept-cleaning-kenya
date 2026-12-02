@@ -21,7 +21,9 @@ const fadeUp = {
 
 const formatPrice = (s: any) => {
   if (s.price_type === "custom") return "Get Quote";
-  const price = Number(s.base_price ?? s.price_value ?? 0);\n  if (s.pricing_model === "per_unit" || s.pricing_model === "per_sqm") return `KES ${price.toLocaleString()} / ${s.pricing_unit || (s.pricing_model === "per_sqm" ? "sqm" : "unit")}`;\n  return `From KES ${price.toLocaleString()}`;
+  const price = Number(s.base_price ?? s.price_value ?? 0);
+  if (s.pricing_model === "per_unit" || s.pricing_model === "per_sqm") return `KES ${price.toLocaleString()} / ${s.pricing_unit || (s.pricing_model === "per_sqm" ? "sqm" : "unit")}`;
+  return `From KES ${price.toLocaleString()}`;
 };
 
 const trustBadges = [
