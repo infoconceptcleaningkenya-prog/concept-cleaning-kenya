@@ -21,7 +21,7 @@ const fadeUp = {
 
 const formatPrice = (s: any) => {
   if (s.price_type === "custom") return "Get Quote";
-  return `From KES ${Number(s.price_value).toLocaleString()}`;
+  const price = Number(s.base_price ?? s.price_value ?? 0);\n  if (s.pricing_model === "per_unit" || s.pricing_model === "per_sqm") return `KES ${price.toLocaleString()} / ${s.pricing_unit || (s.pricing_model === "per_sqm" ? "sqm" : "unit")}`;\n  return `From KES ${price.toLocaleString()}`;
 };
 
 const trustBadges = [
@@ -83,8 +83,8 @@ const Index = () => {
   useEffect(() => {
     Promise.all([
       supabase.from("portfolio_posts").select("*").order("created_at", { ascending: false }).limit(6),
-      supabase.from("services").select("*").eq("is_active", true).order("sort_order").limit(6),
-      supabase.from("blog_posts").select("*").eq("is_published", true).order("publish_date", { ascending: false }).limit(3),
+      supabase.from("services").select("*").eq("is_active", true).order("created_at", { ascending: false }).limit(6),
+      supabase.from("blog_posts").select("*").eq("is_published", true).order("published_at", { ascending: false }).limit(3),
     ]).then(([work, svc, blog]) => {
       setRecentWork(work.data ?? []);
       setServices(svc.data ?? []);
