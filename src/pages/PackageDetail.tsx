@@ -107,43 +107,43 @@ const PackageDetail = () => {
         <div className="max-w-7xl mx-auto">
           <Link to="/packages" className="inline-flex items-center gap-2 text-sm text-background/70 hover:text-background mb-6"><ArrowLeft className="w-4 h-4" /> All packages</Link>
           <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} className="max-w-3xl">
-            <p className="text-primary text-sm font-semibold uppercase tracking-widest mb-3">Concept Signature Package</p>
-            <h1 className="text-4xl sm:text-5xl font-extrabold mb-4">{bundle.title}</h1>
-            <p className="text-background/70 text-lg leading-relaxed">{bundle.description || "A curated combination of professional cleaning services."}</p>
+            <p className="text-gold-light text-sm sm:text-base font-bold uppercase tracking-[0.18em] mb-4">Concept Signature Package</p>
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold leading-tight text-white mb-5">{bundle.title}</h1>
+            <p className="max-w-2xl text-white/90 text-lg sm:text-xl leading-8">{bundle.description || "A curated combination of professional cleaning services."}</p>
           </motion.div>
         </div>
       </section>
-      <section className="section-padding">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-8 items-start">
-          <div className="space-y-6">
-            <div><h2 className="text-2xl font-bold mb-2">Services included in this package</h2><p className="text-muted-foreground">Review every service included before requesting your quotation or booking.</p></div>
+      <section className="px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-8 lg:gap-10 items-start">
+          <div className="space-y-7">
+            <div className="mb-2"><h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-3">Services included in this package</h2><p className="text-base sm:text-lg text-slate-700 leading-7">Review each service, its quantity and details before requesting your quotation or booking.</p></div>
             {included.length === 0 ? (
-              <div className="rounded-2xl border border-border bg-card p-6 text-muted-foreground">The package contents are being updated. Contact our team and we will confirm the inclusions with you.</div>
+              <div className="rounded-2xl border border-border bg-white p-6 sm:p-7 text-slate-700 text-base leading-7 shadow-sm">The package contents are being updated. Contact our team and we will confirm the inclusions with you.</div>
             ) : (
               <div className="space-y-3">
                 {included.map((item: any) => (
-                  <div key={item.key} className="rounded-2xl border border-border bg-card p-5 flex gap-4">
-                    {item.image ? <img src={item.image} alt={item.label} className="w-20 h-20 rounded-xl object-cover shrink-0" /> : <div className="w-20 h-20 rounded-xl bg-muted flex items-center justify-center shrink-0"><CheckCircle2 className="w-7 h-7 text-primary" /></div>}
+                  <div key={item.key} className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 flex flex-col sm:flex-row gap-4 sm:gap-5 shadow-sm">
+                    {item.image ? <img src={item.image} alt={item.label} className="w-full h-44 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0" /> : <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-slate-100 flex items-center justify-center shrink-0"><CheckCircle2 className="w-7 h-7 text-primary" /></div>}
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2 mb-1"><h3 className="font-semibold">{item.label}</h3>{item.quantity > 1 && <span className="text-xs rounded-full bg-primary/10 text-primary px-2 py-1">Qty {item.quantity}</span>}{item.size && <span className="text-xs rounded-full bg-muted px-2 py-1">{item.size}</span>}</div>
-                      {item.category && <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">{item.category}</p>}
-                      {item.description && <p className="text-sm text-muted-foreground leading-relaxed">{item.description}</p>}
+                      <div className="flex flex-wrap items-center gap-2 mb-1"><h3 className="text-lg sm:text-xl font-bold leading-snug text-slate-900">{item.label}</h3>{item.quantity > 1 && <span className="text-xs rounded-full bg-primary/10 text-primary px-2 py-1">Qty {item.quantity}</span>}{item.size && <span className="text-xs rounded-full bg-muted px-2 py-1">{item.size}</span>}</div>
+                      {item.category && <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600 mb-2">{item.category}</p>}
+                      {item.description && <p className="text-base text-slate-700 leading-7">{item.description}</p>}
                     </div>
                   </div>
                 ))}
               </div>
             )}
-            {reward && <div className="rounded-2xl border border-gold/40 bg-cream p-5"><h3 className="font-semibold flex items-center gap-2 mb-3"><Gift className="w-5 h-5 text-primary" /> Complimentary rewards</h3><ul className="space-y-2">{reward.items.map((item: string) => <li key={item} className="flex items-center gap-2 text-sm"><CheckCircle2 className="w-4 h-4 text-primary" />{item}</li>)}</ul></div>}
-            {bundle.terms && <div className="rounded-2xl bg-muted/40 p-5"><h3 className="font-semibold mb-2">Package terms</h3><p className="text-sm text-muted-foreground whitespace-pre-line">{bundle.terms}</p></div>}
+            {reward && <div className="rounded-2xl border border-gold/40 bg-amber-50 p-5 sm:p-6"><h3 className="text-lg font-bold text-slate-900 flex items-center gap-2 mb-4"><Gift className="w-5 h-5 text-primary" /> Complimentary rewards</h3><ul className="space-y-2">{reward.items.map((item: string) => <li key={item} className="flex items-start gap-3 text-base text-slate-800 leading-7"><CheckCircle2 className="w-4 h-4 text-primary" />{item}</li>)}</ul></div>}
+            {bundle.terms && <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6"><h3 className="text-lg font-bold text-slate-900 mb-3">Package terms</h3><p className="text-base text-slate-700 leading-7 whitespace-pre-line">{bundle.terms}</p></div>}
           </div>
-          <aside className="lg:sticky lg:top-28 rounded-3xl bg-primary text-primary-foreground p-6 shadow-xl">
-            <p className="text-xs uppercase tracking-widest text-gold/80 mb-2">{priceLabel}</p>
-            <p className="font-display text-3xl font-bold text-gold mb-5">KES {money(bundle.price_value)}</p>
-            <p className="text-sm text-primary-foreground/75 mb-6">Request a formal quotation from our team or proceed directly to booking. We will review the service details before confirming your final quotation.</p>
+          <aside className="lg:sticky lg:top-28 rounded-3xl bg-primary text-white p-6 sm:p-7 shadow-xl">
+            <p className="text-sm font-bold uppercase tracking-widest text-amber-200 mb-3">{priceLabel}</p>
+            <p className="font-display text-3xl sm:text-4xl font-bold text-amber-200 mb-5">KES {money(bundle.price_value)}</p>
+            <p className="text-base text-white/90 leading-7 mb-7">Request a formal quotation from our team or proceed directly to booking. We will review the service details before confirming your final quotation.</p>
             <Button className="w-full bg-gold text-primary hover:bg-gold/90 mb-3" onClick={generateQuotation}><FileText className="w-4 h-4 mr-2" /> Request Official Quotation</Button>
             <Button asChild variant="outline" className="w-full border-white/40 text-primary-foreground hover:bg-white/10 mb-3"><Link to={bookingPath}>Book This Package <ArrowRight className="w-4 h-4 ml-2" /></Link></Button>
             <Button asChild variant="ghost" className="w-full text-primary-foreground hover:bg-white/10"><a href={whatsappLink(waMessage)} target="_blank" rel="noopener noreferrer"><MessageCircle className="w-4 h-4 mr-2" /> Ask us on WhatsApp</a></Button>
-            {!user && <p className="text-xs text-primary-foreground/60 mt-4 text-center">Sign in or create an account to prepare your quotation. You will return to this package automatically.</p>}
+            {!user && <p className="text-sm text-white/85 leading-6 mt-5 text-center">Sign in or create an account to prepare your quotation. You will return to this package automatically.</p>}
           </aside>
         </div>
       </section>
