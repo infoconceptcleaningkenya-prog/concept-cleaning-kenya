@@ -12,6 +12,7 @@ import PortalLayout from "@/components/PortalLayout";
 import Index from "./pages/Index";
 import About from "./pages/About";
 import Services from "./pages/Services";
+import Packages from "./pages/Packages";
 import ServiceDetail from "./pages/ServiceDetail";
 import Pricing from "./pages/Pricing";
 import Portfolio from "./pages/Portfolio";
@@ -66,6 +67,7 @@ const App = () => (
               <Route path="/" element={<Index />} />
               <Route path="/about" element={<About />} />
               <Route path="/services" element={<Services />} />
+              <Route path="/packages" element={<Packages />} />
               <Route path="/services/:slug" element={<ServiceDetail />} />
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/portfolio" element={<Portfolio />} />
