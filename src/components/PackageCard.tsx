@@ -20,12 +20,13 @@ const parseIncludedServices = (desc: string): string[] => {
 
 const PackageCard = ({ service, discount = 0, applyDiscount }: PackageCardProps) => {
   const [expanded, setExpanded] = useState(false);
-  const price = Number(service.price_value);
+  const price = Number(service.price_value ?? 0);
+  const pricePrefix = service.price_mode === "starting_from" ? "From " : "";
   const discountedPrice = applyDiscount ? applyDiscount(price) : price;
   const reward = getRewardTier(price);
   const included = parseIncludedServices(service.description || "");
 
-  const waMessage = `Hello Concept Cleaning Services,\n\nI would like to book the following package:\n\nPackage: ${service.name}\n\nServices Included:\n${included.map((s) => `- ${s}`).join("\n")}\n\nTotal Price: KES ${discountedPrice.toLocaleString()}\n\n${reward ? `Free Rewards:\n${reward.items.map((i) => `- ${i}`).join("\n")}\n\n` : ""}Please confirm availability.`;
+  const waMessage = `Hello Concept Cleaning Services,\n\nI would like to book the following package:\n\nPackage: ${service.name}\n\nServices Included:\n${included.map((s) => `- ${s}`).join("\n")}\n\n${pricePrefix}Price: KES ${discountedPrice.toLocaleString()}\n\n${reward ? `Free Rewards:\n${reward.items.map((i) => `- ${i}`).join("\n")}\n\n` : ""}Please confirm availability.`;
 
   return (
     <motion.div
@@ -49,7 +50,7 @@ const PackageCard = ({ service, discount = 0, applyDiscount }: PackageCardProps)
         {discount > 0 && (
           <span className="text-sm text-muted-foreground line-through mr-2">KES {price.toLocaleString()}</span>
         )}
-        <span className="text-xl font-bold text-terracotta-dark">KES {discountedPrice.toLocaleString()}</span>
+        <span className="text-xl font-bold text-terracotta-dark">{pricePrefix}KES {discountedPrice.toLocaleString()}</span>
       </div>
 
 
