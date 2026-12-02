@@ -121,9 +121,12 @@ const PackageDetail = () => {
               <div className="rounded-2xl border border-border bg-white p-6 sm:p-7 text-slate-700 text-base leading-7 shadow-sm">The package contents are being updated. Contact our team and we will confirm the inclusions with you.</div>
             ) : (
               <div className="space-y-3">
-                {included.map((item: any) => (
+                {included.map((item: any, index: number) => (
                   <div key={item.key} className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 flex flex-col sm:flex-row gap-4 sm:gap-5 shadow-sm">
-                    {item.image ? <img src={item.image} alt={item.label} className="w-full h-44 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0" /> : <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-slate-100 flex items-center justify-center shrink-0"><CheckCircle2 className="w-7 h-7 text-primary" /></div>}
+                    <div className="flex items-center gap-3 sm:items-start">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">{index + 1}</span>
+                      {item.image ? <img src={item.image} alt={item.label} className="w-full h-44 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0" /> : <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-slate-100 flex items-center justify-center shrink-0"><CheckCircle2 className="w-7 h-7 text-primary" /></div>}
+                    </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2 mb-1"><h3 className="text-lg sm:text-xl font-bold leading-snug text-slate-900">{item.label}</h3>{item.quantity > 1 && <span className="text-xs rounded-full bg-primary/10 text-primary px-2 py-1">Qty {item.quantity}</span>}{item.size && <span className="text-xs rounded-full bg-muted px-2 py-1">{item.size}</span>}</div>
                       {item.category && <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600 mb-2">{item.category}</p>}
@@ -133,8 +136,8 @@ const PackageDetail = () => {
                 ))}
               </div>
             )}
-            {reward && <div className="rounded-2xl border border-gold/40 bg-amber-50 p-5 sm:p-6"><h3 className="text-lg font-bold text-slate-900 flex items-center gap-2 mb-4"><Gift className="w-5 h-5 text-primary" /> Complimentary rewards</h3><ul className="space-y-2">{reward.items.map((item: string) => <li key={item} className="flex items-start gap-3 text-base text-slate-800 leading-7"><CheckCircle2 className="w-4 h-4 text-primary" />{item}</li>)}</ul></div>}
             {bundle.terms && <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6"><h3 className="text-lg font-bold text-slate-900 mb-3">Package terms</h3><p className="text-base text-slate-700 leading-7 whitespace-pre-line">{bundle.terms}</p></div>}
+            {reward && <div className="rounded-2xl border-2 border-red-200 bg-red-50 p-5 sm:p-6"><h3 className="text-lg sm:text-xl font-extrabold uppercase tracking-wide text-red-700 flex items-center gap-2 mb-4"><Gift className="w-5 h-5 text-red-700" /> Free complimentary rewards</h3><ul className="space-y-2">{reward.items.map((item: string) => <li key={item} className="flex items-start gap-3 text-base font-semibold text-red-700 leading-7"><CheckCircle2 className="w-5 h-5 shrink-0 text-red-600 mt-1" />{item}</li>)}</ul></div>}
           </div>
           <aside className="lg:sticky lg:top-28 rounded-3xl bg-primary text-white p-6 sm:p-7 shadow-xl">
             <p className="text-sm font-bold uppercase tracking-widest text-amber-200 mb-3">{priceLabel}</p>
