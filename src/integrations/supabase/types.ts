@@ -1057,6 +1057,48 @@ export type Database = {
         }
         Relationships: []
       }
+      website_customer_profiles: {
+        Row: {
+          address: string | null
+          avatar_url: string | null
+          county: string | null
+          created_at: string
+          email: string | null
+          full_name: string | null
+          notes: string | null
+          phone: string | null
+          updated_at: string
+          user_id: string
+          whatsapp_number: string | null
+        }
+        Insert: {
+          address?: string | null
+          avatar_url?: string | null
+          county?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string
+          user_id: string
+          whatsapp_number?: string | null
+        }
+        Update: {
+          address?: string | null
+          avatar_url?: string | null
+          county?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          notes?: string | null
+          phone?: string | null
+          updated_at?: string
+          user_id?: string
+          whatsapp_number?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
