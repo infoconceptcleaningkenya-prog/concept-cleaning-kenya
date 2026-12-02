@@ -10,6 +10,8 @@ import { getRewardTier } from "@/lib/rewards";
 import { whatsappLink } from "@/lib/whatsapp";
 
 const money = (value: unknown) => Number(value ?? 0).toLocaleString("en-KE");
+const packageSlug = (bundle: any) => String(bundle.offer_key ?? bundle.title).trim().toLowerCase()
+  .replace(/_/g, "-").replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
 
 const PackageDetail = () => {
   const { id = "" } = useParams();
@@ -26,8 +28,9 @@ const PackageDetail = () => {
     fetchWebsiteCatalogue()
       .then(({ bundles, services: catalogueServices }) => {
         if (!active) return;
-        const selected = bundles.find((item: any) => String(item.id) === id);
+        const selected = bundles.find((item: any) => packageSlug(item) === id || String(item.id) === id);
         setBundle(selected ?? null);
+        if (selected && packageSlug(selected) !== id) navigate(`/packages/${packageSlug(selected)}`, { replace: true });
         setServices(catalogueServices ?? []);
         if (!selected) setError("This package could not be found. Please return to the packages page.");
       })
@@ -73,9 +76,9 @@ const PackageDetail = () => {
     if (serviceIds.length === 0) {
       [...new Set(included.map((item: any) => item.label).filter(Boolean))].forEach((name) => params.append("service", name));
     }
-    params.set("package", id);
+    params.set("package", bundle.id);
     return `/booking?${params.toString()}`;
-  }, [included, id]);
+  }, [included, bundle]);
 
   useEffect(() => {
     if (user && searchParams.get("quote") === "1" && !loading && bundle) {
@@ -88,7 +91,7 @@ const PackageDetail = () => {
       navigate(bookingPath);
       return;
     }
-    const returnPath = `/packages/${encodeURIComponent(id)}?quote=1`;
+    const returnPath = `/packages/${encodeURIComponent(packageSlug(bundle))}?quote=1`;
     navigate(`/auth?next=${encodeURIComponent(returnPath)}`);
   };
 
@@ -103,7 +106,7 @@ const PackageDetail = () => {
 
   return (
     <div>
-      <PageHead title={`${bundle.title} | Concept Cleaning Packages`} description={bundle.description || `Explore services included in the ${bundle.title} package from Concept Cleaning Services.`} canonical={`https://www.conceptcleaningservices.co.ke/packages/${id}`} />
+      <PageHead title={`${bundle.title} | Concept Cleaning Packages`} description={bundle.description || `Explore services included in the ${bundle.title} package from Concept Cleaning Services.`} canonical={`https://www.conceptcleaningservices.co.ke/packages/${packageSlug(bundle)}`} />
       <section className="section-padding bg-foreground text-background pt-24 sm:pt-32">
         <div className="max-w-7xl mx-auto">
           <Link to="/packages" className="inline-flex items-center gap-2 text-sm text-background/70 hover:text-background mb-6"><ArrowLeft className="w-4 h-4" /> All packages</Link>
