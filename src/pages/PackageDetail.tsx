@@ -64,7 +64,11 @@ const PackageDetail = () => {
   const bookingPath = useMemo(() => {
     const params = new URLSearchParams();
     const serviceIds = [...new Set(included.map((item: any) => item.serviceId).filter(Boolean).map(String))];
-    serviceIds.forEach((serviceId) => params.append("serviceId", serviceId));
+    serviceIds.forEach((serviceId) => {
+      params.append("serviceId", serviceId);
+      const includedService = included.find((item: any) => String(item.serviceId) === serviceId);
+      if (includedService) params.append("serviceQty", `${serviceId}:${includedService.quantity}`);
+    });
     if (serviceIds.length === 0) {
       [...new Set(included.map((item: any) => item.label).filter(Boolean))].forEach((name) => params.append("service", name));
     }
@@ -135,8 +139,8 @@ const PackageDetail = () => {
           <aside className="lg:sticky lg:top-28 rounded-3xl bg-primary text-primary-foreground p-6 shadow-xl">
             <p className="text-xs uppercase tracking-widest text-gold/80 mb-2">{priceLabel}</p>
             <p className="font-display text-3xl font-bold text-gold mb-5">KES {money(bundle.price_value)}</p>
-            <p className="text-sm text-primary-foreground/75 mb-6">Choose how you would like to proceed with this package.</p>
-            <Button className="w-full bg-gold text-primary hover:bg-gold/90 mb-3" onClick={generateQuotation}><FileText className="w-4 h-4 mr-2" /> Generate Official Quotation</Button>
+            <p className="text-sm text-primary-foreground/75 mb-6">Request a formal quotation from our team or proceed directly to booking. We will review the service details before confirming your final quotation.</p>
+            <Button className="w-full bg-gold text-primary hover:bg-gold/90 mb-3" onClick={generateQuotation}><FileText className="w-4 h-4 mr-2" /> Request Official Quotation</Button>
             <Button asChild variant="outline" className="w-full border-white/40 text-primary-foreground hover:bg-white/10 mb-3"><Link to={bookingPath}>Book This Package <ArrowRight className="w-4 h-4 ml-2" /></Link></Button>
             <Button asChild variant="ghost" className="w-full text-primary-foreground hover:bg-white/10"><a href={whatsappLink(waMessage)} target="_blank" rel="noopener noreferrer"><MessageCircle className="w-4 h-4 mr-2" /> Ask us on WhatsApp</a></Button>
             {!user && <p className="text-xs text-primary-foreground/60 mt-4 text-center">Sign in or create an account to prepare your quotation. You will return to this package automatically.</p>}

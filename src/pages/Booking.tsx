@@ -127,6 +127,12 @@ const Booking = () => {
 
         const requestedIds = searchParams.getAll("serviceId");
         const requestedNames = searchParams.getAll("service");
+        const requestedQuantities = new Map(
+          searchParams.getAll("serviceQty").map((entry) => {
+            const separator = entry.lastIndexOf(":");
+            return [entry.slice(0, separator), Math.max(1, Number(entry.slice(separator + 1)) || 1)] as const;
+          }).filter(([id]) => Boolean(id)),
+        );
         const matchedIds = requestedIds.filter(id => catalog.some((s: any) => s.id === id));
         const normalizedNames = requestedNames.map(name => name.trim().toLocaleLowerCase()).filter(Boolean);
         const matchedNames = normalizedNames
@@ -137,7 +143,7 @@ const Booking = () => {
           setSelectedServices(current => [...new Set([...current, ...preselectedIds])]);
           setServiceQty(current => ({
             ...current,
-            ...Object.fromEntries(preselectedIds.map(id => [id, current[id] ?? 1])),
+            ...Object.fromEntries(preselectedIds.map(id => [id, requestedQuantities.get(id) ?? current[id] ?? 1])),
           }));
         }
       } catch (error: any) {

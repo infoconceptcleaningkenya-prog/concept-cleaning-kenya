@@ -11,18 +11,11 @@ interface PackageCardProps {
   applyDiscount?: (v: number) => number;
 }
 
-const parseIncludedServices = (desc: string): string[] => {
-  const match = desc.match(/Includes?:\\s*(.*)/i);
-  if (!match) return [];
-  return match[1].split(/[,;•|]/).map((s) => s.trim()).filter(Boolean);
-};
-
 const PackageCard = ({ service, discount = 0, applyDiscount }: PackageCardProps) => {
   const price = Number(service.price_value ?? 0);
   const pricePrefix = service.price_mode === "starting_from" ? "From " : "";
   const discountedPrice = applyDiscount ? applyDiscount(price) : price;
   const reward = getRewardTier(price);
-  const included = parseIncludedServices(service.description || "");
   const waMessage = `Hello Concept Cleaning Services, I am interested in the ${service.name} package. Please assist me with availability and a quotation.`;
 
   return (
