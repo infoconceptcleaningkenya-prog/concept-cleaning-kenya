@@ -35,12 +35,14 @@ const Auth = () => {
     e.preventDefault();
     setLoading(true);
     try {
+      const returnPath = safeReturnPath(params.get("next")) ?? "/portal";
+      sessionStorage.setItem(AUTH_RETURN_KEY, returnPath);
       if (mode === "signup") {
         const { error } = await supabase.auth.signUp({
           email: form.email,
           password: form.password,
           options: {
-            emailRedirectTo: `${window.location.origin}/portal`,
+            emailRedirectTo: `${window.location.origin}/auth?next=${encodeURIComponent(returnPath)}`,
             data: { full_name: form.full_name, phone: form.phone },
           },
         });
@@ -54,7 +56,7 @@ const Auth = () => {
         if (error) throw error;
         toast.success("Welcome back");
       }
-      navigate("/portal", { replace: true });
+      // The auth-state effect returns the customer to the requested page after a session is established.
     } catch (err: any) {
       toast.error(err.message ?? "Authentication failed");
     } finally {

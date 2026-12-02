@@ -14,6 +14,7 @@ import About from "./pages/About";
 import Services from "./pages/Services";
 import ServiceDetail from "./pages/ServiceDetail";
 import Packages from "./pages/Packages";
+import PackageDetail from "./pages/PackageDetail";
 import Portfolio from "./pages/Portfolio";
 import Booking from "./pages/Booking";
 import Contact from "./pages/Contact";
@@ -74,6 +75,7 @@ const App = () => (
               <Route path="/services" element={<Services />} />
               <Route path="/services/:slug" element={<ServiceDetail />} />
               <Route path="/packages" element={<Packages />} />
+              <Route path="/packages/:id" element={<PackageDetail />} />
               <Route path="/pricing" element={<Navigate to="/packages" replace />} />
               <Route path="/portfolio" element={<Portfolio />} />
               <Route path="/booking" element={<Booking />} />
