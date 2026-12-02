@@ -364,7 +364,12 @@ const Booking = () => {
         preferred_date: date ? format(date, "yyyy-MM-dd") : null,
         preferred_time: timeSlot || null,
         payment_preference: paymentMethod,
-        instructions: notes || null,
+        instructions: [
+          selectedPackage
+            ? "Selected package: " + selectedPackage.title + " (ID: " + selectedPackage.id + "); package price: " + formatKES(Number(selectedPackage.price_value ?? 0))
+            : null,
+          notes || null,
+        ].filter(Boolean).join("\n") || null,
         selected_assets: selectedAssets,
         items: selectedServices.map((serviceId) => ({
           service_id: serviceId,
