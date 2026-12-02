@@ -5,7 +5,6 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import PageHead from "@/components/PageHead";
 import { supabase } from "@/integrations/supabase/client";
-import { whatsappLink } from "@/lib/whatsapp";
 
 type Offer = {
   id: string;
@@ -51,19 +50,21 @@ const Packages = () => {
       setLoading(true);
       setError("");
       try {
-        const now = new Date().toISOString();
         const { data: offerRows, error: offerError } = await supabase
           .from("booking_engine_value_offers")
           .select("id,title,description,terms,price_value,currency,price_mode,featured,display_order,starts_at,ends_at")
           .eq("offer_type", "package")
           .eq("active", true)
-          .or(`starts_at.is.null,starts_at.lte.${now}`)
-          .or(`ends_at.is.null,ends_at.gt.${now}`)
           .order("display_order", { ascending: true })
           .order("title", { ascending: true });
         if (offerError) throw offerError;
 
-        const activeOffers = (offerRows ?? []) as Offer[];
+        const now = Date.now();
+        const activeOffers = ((offerRows ?? []) as Offer[]).filter((offer) => {
+          const startsAt = offer.starts_at ? new Date(offer.starts_at).getTime() : null;
+          const endsAt = offer.ends_at ? new Date(offer.ends_at).getTime() : null;
+          return (startsAt === null || startsAt <= now) && (endsAt === null || endsAt > now);
+        });
         const offerIds = activeOffers.map((offer) => offer.id);
         let itemRows: PackageItem[] = [];
         let serviceRows: Service[] = [];
