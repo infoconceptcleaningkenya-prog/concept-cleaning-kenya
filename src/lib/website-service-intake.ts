@@ -58,7 +58,7 @@ const clearSubmissionId = () => {
   try { sessionStorage.removeItem(SUBMISSION_KEY); } catch { /* storage may be unavailable */ }
 };
 
-export async function fetchWebsiteServices(): Promise<any[]> {
+export async function fetchWebsiteCatalogue(): Promise<{ services: any[]; bundles: any[] }> {
   const response = await fetch(ENDPOINT, {
     method: "GET",
     headers: { apikey: SUPABASE_PUBLISHABLE_KEY },
@@ -67,10 +67,15 @@ export async function fetchWebsiteServices(): Promise<any[]> {
   if (!response.ok) {
     throw new Error(result.error || "We could not load the service catalogue. Please try again.");
   }
-  if (!Array.isArray(result.services)) {
+  if (!Array.isArray(result.services) || (result.bundles != null && !Array.isArray(result.bundles))) {
     throw new Error("The service catalogue returned an invalid response.");
   }
-  return result.services;
+  return { services: result.services, bundles: result.bundles ?? [] };
+}
+
+export async function fetchWebsiteServices(): Promise<any[]> {
+  const catalogue = await fetchWebsiteCatalogue();
+  return catalogue.services;
 }
 
 export async function submitWebsiteServiceRequest(payload: WebsiteServiceRequestPayload) {

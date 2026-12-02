@@ -3,10 +3,10 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
-import { supabase } from "@/integrations/supabase/client";
 import PageHead from "@/components/PageHead";
 import PackageCard from "@/components/PackageCard";
 import { useDiscount } from "@/hooks/useDiscount";
+import { fetchWebsiteCatalogue } from "@/lib/website-service-intake";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -15,25 +15,35 @@ const fadeUp = {
 
 const formatPrice = (s: any) => {
   if (s.price_type === "custom") return "Get a Quote";
-  if (s.price_type === "per_sqm") return `KES ${Number(s.price_value).toLocaleString()}/sqm`;
-  if (s.price_type === "range") return `From KES ${Number(s.price_value).toLocaleString()}`;
-  return `From KES ${Number(s.price_value).toLocaleString()}`;
+  const price = Number(s.price_value ?? 0);
+  if (s.price_type === "per_unit") return `KES ${price.toLocaleString()} / ${s.pricing_unit || "unit"}`;
+  if (s.price_type === "variation") return `From KES ${price.toLocaleString()}`;
+  return `KES ${price.toLocaleString()}`;
 };
 
 const Services = () => {
   const [services, setServices] = useState<any[]>([]);
+  const [packages, setPackages] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const { discount, applyDiscount } = useDiscount();
 
   useEffect(() => {
-    supabase.from("services").select("*").eq("is_active", true).order("sort_order").then(({ data }) => {
-      setServices(data ?? []);
-      setLoading(false);
-    });
+    fetchWebsiteCatalogue().then(({ services: rows, bundles }) => {
+      setServices(rows);
+      setPackages(bundles.map((bundle: any) => ({
+        id: bundle.id,
+        name: bundle.title,
+        description: bundle.description + (bundle.items?.length ? "\\nIncludes: " + bundle.items.map((item: any) => item.item_label || item.service_name).join(", ") : ""),
+        price_value: bundle.price_value,
+      })));
+    }).catch((error) => {
+      console.error("Could not load the website catalogue:", error);
+      setServices([]);
+      setPackages([]);
+    }).finally(() => setLoading(false));
   }, []);
 
-  const packages = services.filter((s) => s.category === "Package");
-  const individual = services.filter((s) => s.category !== "Package");
+  const individual = services;
 
   return (
     <div>
@@ -75,6 +85,7 @@ const Services = () => {
         <div className="max-w-7xl mx-auto">
           <h2 className="text-2xl font-bold mb-6">Individual Services</h2>
           {loading && <p className="text-center text-muted-foreground">Loading...</p>}
+          {!loading && individual.length === 0 && <p className="text-center text-muted-foreground py-8">Our service catalogue is being refreshed. Please contact us on WhatsApp for assistance.</p>}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {individual.map((service, i) => (
               <motion.div key={service.id} custom={i} initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}
@@ -88,7 +99,7 @@ const Services = () => {
                   <span className="text-sm font-semibold text-primary">{formatPrice(service)}</span>
                   <div className="flex gap-2">
                     <Button asChild size="sm" variant="outline">
-                      <Link to={`/services/${service.slug}`}>Details</Link>
+                      <Link to={`/services/${service.slug || service.id}`}>Details</Link>
                     </Button>
                     <Button asChild size="sm">
                       <Link to={`/booking?service=${encodeURIComponent(service.name)}`}>Book</Link>

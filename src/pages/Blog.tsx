@@ -16,7 +16,7 @@ const Blog = () => {
       .from("blog_posts")
       .select("*")
       .eq("is_published", true)
-      .order("publish_date", { ascending: false })
+      .order("published_at", { ascending: false })
       .then(({ data }) => {
         setPosts(data ?? []);
         setLoading(false);
