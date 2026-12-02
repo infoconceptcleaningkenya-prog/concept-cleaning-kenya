@@ -57,6 +57,7 @@ const PackageDetail = () => {
         category: match?.category || item.category || "",
         image: match?.image_url || null,
         serviceId: match?.id ?? serviceId,
+        complimentary: Boolean(item.is_complimentary ?? item.complimentary ?? item.is_free ?? item.free) || /\b(complimentary|free)\b/i.test(String(label)),
       };
     });
   }, [bundle, services]);
@@ -122,13 +123,13 @@ const PackageDetail = () => {
             ) : (
               <div className="space-y-3">
                 {included.map((item: any, index: number) => (
-                  <div key={item.key} className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 flex flex-col sm:flex-row gap-4 sm:gap-5 shadow-sm">
+                  <div key={item.key} className={`rounded-2xl border p-5 sm:p-6 flex flex-col sm:flex-row gap-4 sm:gap-5 shadow-sm ${item.complimentary ? "border-red-300 bg-red-50" : "border-slate-200 bg-white"}`}>
                     <div className="flex items-center gap-3 sm:items-start">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">{index + 1}</span>
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white ${item.complimentary ? "bg-red-600" : "bg-primary"}`}>{index + 1}</span>
                       {item.image ? <img src={item.image} alt={item.label} className="w-full h-44 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0" /> : <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-slate-100 flex items-center justify-center shrink-0"><CheckCircle2 className="w-7 h-7 text-primary" /></div>}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2 mb-1"><h3 className="text-lg sm:text-xl font-bold leading-snug text-slate-900">{item.label}</h3>{item.quantity > 1 && <span className="text-xs rounded-full bg-primary/10 text-primary px-2 py-1">Qty {item.quantity}</span>}{item.size && <span className="text-xs rounded-full bg-muted px-2 py-1">{item.size}</span>}</div>
+                      <div className="flex flex-wrap items-center gap-2 mb-1"><h3 className={`text-lg sm:text-xl font-bold leading-snug ${item.complimentary ? "text-red-700" : "text-slate-900"}`}>{item.label}</h3>{item.complimentary && <span className="text-xs rounded-full bg-red-600 text-white font-bold px-2.5 py-1 uppercase tracking-wide">Complimentary</span>}{item.quantity > 1 && <span className="text-xs rounded-full bg-primary/10 text-primary px-2 py-1">Qty {item.quantity}</span>}{item.size && <span className="text-xs rounded-full bg-muted px-2 py-1">{item.size}</span>}</div>
                       {item.category && <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600 mb-2">{item.category}</p>}
                       {item.description && <p className="text-base text-slate-700 leading-7">{item.description}</p>}
                     </div>
