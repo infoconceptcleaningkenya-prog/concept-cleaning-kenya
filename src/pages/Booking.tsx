@@ -22,7 +22,7 @@ import { whatsappLink } from "@/lib/whatsapp";
 import { calculatePricing, tierDiscountPct, formatKES, type ServiceLine } from "@/lib/pricing";
 import { type BookingQuotationData } from "@/lib/booking-quotation";
 import { downloadBookingQuotationPdf } from "@/lib/booking-quotation-pdf";
-import { fetchWebsiteServices, submitWebsiteServiceRequest } from "@/lib/website-service-intake";
+import { fetchWebsiteCatalogue, submitWebsiteServiceRequest } from "@/lib/website-service-intake";
 
 const PENDING_QUOTATION_KEY = "concept-pending-booking-quotation";
 const AUTH_RETURN_KEY = "concept-auth-return-to";
@@ -71,6 +71,7 @@ const Booking = () => {
 
   const [step, setStep] = useState(1);
   const [services, setServices] = useState<any[]>([]);
+  const [selectedPackage, setSelectedPackage] = useState<any | null>(null);
   const [properties, setProperties] = useState<any[]>([]);
   const [assets, setAssets] = useState<any[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
@@ -112,8 +113,8 @@ const Booking = () => {
     (async () => {
       setLoadingCatalog(true);
       try {
-        const [catalog, prop, ast] = await Promise.all([
-          fetchWebsiteServices(),
+        const [catalogue, prop, ast] = await Promise.all([
+          fetchWebsiteCatalogue(),
           user
             ? (supabase as any).from("customer_properties").select("*").order("created_at", { ascending: false })
             : Promise.resolve({ data: [] as any[] }),
@@ -121,7 +122,10 @@ const Booking = () => {
             ? (supabase as any).from("customer_property_assets").select("*").order("created_at", { ascending: false })
             : Promise.resolve({ data: [] as any[] }),
         ]);
+        const catalog = catalogue.services ?? [];
+        const requestedPackageId = searchParams.get("package");
         setServices(catalog);
+        setSelectedPackage(catalogue.bundles?.find((bundle: any) => String(bundle.id) === requestedPackageId) ?? null);
         setProperties(prop.data ?? []);
         setAssets(ast.data ?? []);
 
@@ -194,11 +198,13 @@ const Booking = () => {
   const membershipPct = tierDiscountPct(profile?.membership_tier as string);
   const bundlePct = appliedRecs.includes("bundle-10") ? 10 : 0;
   const pricing = useMemo(() => calculatePricing({
-    services: serviceLines,
+    services: selectedPackage
+      ? [{ name: selectedPackage.title, quantity: 1, unitPrice: Number(selectedPackage.price_value ?? 0) }]
+      : serviceLines,
     transport: 500,
     membershipDiscountPct: membershipPct,
-    bundleDiscountPct: bundlePct,
-  }), [serviceLines, membershipPct, bundlePct]);
+    bundleDiscountPct: selectedPackage ? 0 : bundlePct,
+  }), [serviceLines, membershipPct, bundlePct, selectedPackage]);
 
   const makeQuotationData = (bookingNumber: string): BookingQuotationData => ({
     bookingNumber,
@@ -209,7 +215,14 @@ const Booking = () => {
     timeSlot,
     paymentMethod: PAYMENT_METHODS.find(method => method.id === paymentMethod)?.label ?? paymentMethod,
     notes,
-    serviceLines,
+    serviceLines: selectedPackage
+      ? [{
+          name: selectedPackage.title,
+          description: "Package inclusions: " + serviceLines.map((line) => line.name + (line.quantity > 1 ? " × " + line.quantity : "")).join(", "),
+          quantity: 1,
+          unitPrice: Number(selectedPackage.price_value ?? 0),
+        }]
+      : serviceLines,
     freeAddons: [],
     pricing,
   });
@@ -1018,7 +1031,15 @@ const Booking = () => {
               ) : (
                 <>
                   <div className="space-y-2 mb-4">
-                    {serviceLines.map(l => (
+                    {selectedPackage ? (
+                      <div className="text-sm">
+                        <div className="flex justify-between gap-3">
+                          <span className="text-primary-foreground/80">{selectedPackage.title}</span>
+                          <span>{formatKES(Number(selectedPackage.price_value ?? 0))}</span>
+                        </div>
+                        <p className="text-[11px] text-primary-foreground/60 mt-2">Includes {serviceLines.map((line) => line.name).join(", ")}</p>
+                      </div>
+                    ) : serviceLines.map(l => (
                       <div key={l.name} className="flex justify-between text-sm">
                         <span className="text-primary-foreground/80">{l.name} × {l.quantity}</span>
                         <span>{formatKES(l.unitPrice * l.quantity)}</span>
