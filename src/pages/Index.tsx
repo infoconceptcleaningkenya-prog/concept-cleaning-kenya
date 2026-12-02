@@ -10,6 +10,8 @@ import RewardsSection from "@/components/RewardsSection";
 import AreasWeServe from "@/components/AreasWeServe";
 import PageHead from "@/components/PageHead";
 import BlogCard from "@/components/BlogCard";
+import PackageCard from "@/components/PackageCard";
+import { fetchWebsiteCatalogue } from "@/lib/website-service-intake";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 32 },
@@ -81,6 +83,7 @@ const Index = () => {
   const [recentWork, setRecentWork] = useState<any[]>([]);
   const [services, setServices] = useState<any[]>([]);
   const [latestPosts, setLatestPosts] = useState<any[]>([]);
+  const [featuredPackages, setFeaturedPackages] = useState<any[]>([]);
 
   useEffect(() => {
     Promise.all([
@@ -92,6 +95,32 @@ const Index = () => {
       setServices(svc.data ?? []);
       setLatestPosts(blog.data ?? []);
     });
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetchWebsiteCatalogue()
+      .then(({ bundles }) => {
+        if (!active) return;
+        const featured = bundles.filter((bundle: any) => bundle.featured === true).slice(0, 6).map((bundle: any) => {
+          const includedItems = (bundle.items ?? []).map((item: any) => {
+            const label = item.item_label || item.service_name || "Service";
+            const size = item.size_label ? " (" + item.size_label + ")" : "";
+            const quantity = Number(item.quantity ?? 1);
+            return (quantity > 1 ? quantity + " × " : "") + label + size;
+          });
+          return {
+            id: bundle.id,
+            name: bundle.title,
+            price_value: Number(bundle.price_value ?? 0),
+            price_mode: bundle.price_mode,
+            description: [bundle.description, bundle.terms ? "Terms: " + bundle.terms : "", includedItems.length ? "Includes: " + includedItems.join(", ") : ""].filter(Boolean).join("\n"),
+          };
+        });
+        setFeaturedPackages(featured);
+      })
+      .catch((error) => console.error("Could not load featured packages:", error));
+    return () => { active = false; };
   }, []);
 
   return (
@@ -173,6 +202,38 @@ const Index = () => {
         </div>
 
         <div className="absolute bottom-0 left-0 right-0 gold-divider" />
+      </section>
+
+      {/* FEATURED PACKAGES */}
+      <section className="section-padding bg-background">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
+            <div className="max-w-2xl">
+              <p className="text-gold text-xs font-semibold tracking-[0.24em] uppercase mb-4">Curated for Your Space</p>
+              <h2 className="font-display text-4xl sm:text-5xl font-bold text-foreground mb-4">Our signature cleaning packages.</h2>
+              <p className="text-muted-foreground text-lg">Thoughtfully combined services, added value and complimentary extras — with a package for every kind of home.</p>
+            </div>
+            <Link to="/packages" className="inline-flex items-center gap-2 text-primary font-medium text-sm hover:text-gold transition-colors">
+              Explore all packages <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+          {featuredPackages.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {featuredPackages.map((pkg) => (
+                <PackageCard key={pkg.id} service={pkg} />
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-border/60 bg-card p-8 text-center text-muted-foreground">
+              Explore our complete range of tailored cleaning packages.
+              <div className="mt-4">
+                <Button asChild variant="outline">
+                  <Link to="/packages">View Packages <ArrowRight className="w-4 h-4" /></Link>
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
       </section>
 
       {/* SERVICES */}
