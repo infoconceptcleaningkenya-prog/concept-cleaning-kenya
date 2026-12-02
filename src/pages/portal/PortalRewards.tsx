@@ -63,13 +63,14 @@ const PortalRewards = () => {
     : 100;
   const remaining = nextTier ? Math.max(0, nextTier.threshold - spend) : 0;
 
-  const activityLabel = (type: string) => ({
+  const activityLabels: Record<string, string> = {
     service_earned: "Service payment points",
     referral_referrer: "Referral reward",
     referral_referred: "Welcome referral points",
     adjustment: "Points adjustment",
     redemption: "Reward redemption",
-  }[type] ?? "Loyalty activity");
+  };
+  const activityLabel = (type: string) => activityLabels[type] ?? "Loyalty activity";
 
   return (
     <div className="space-y-6">
