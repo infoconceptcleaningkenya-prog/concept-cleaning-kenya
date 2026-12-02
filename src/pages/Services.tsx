@@ -13,27 +13,59 @@ const fadeUp = {
   visible: (i: number) => ({ opacity: 1, y: 0, transition: { delay: i * 0.08, duration: 0.4 } }),
 };
 
-const formatPrice = (s: any) => {
-  if (s.price_type === "custom") return "Get a Quote";
-  if (s.price_type === "per_sqm") return `KES ${Number(s.price_value).toLocaleString()}/sqm`;
-  if (s.price_type === "range") return `From KES ${Number(s.price_value).toLocaleString()}`;
-  return `From KES ${Number(s.price_value).toLocaleString()}`;
+const formatPrice = (service: any) => {
+  const value = Number(service.price_value ?? 0);
+  if (service.price_type === "custom" || service.price_type === "quote") return "Get a Quote";
+  if (service.price_type === "per_sqm" || service.price_type === "per_unit") return `KES ${value.toLocaleString()}/${service.pricing_unit || "unit"}`;
+  return value > 0 ? `From KES ${value.toLocaleString()}` : "Get a Quote";
 };
 
 const Services = () => {
   const [services, setServices] = useState<any[]>([]);
+  const [packages, setPackages] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const { discount, applyDiscount } = useDiscount();
 
   useEffect(() => {
-    supabase.from("services").select("*").eq("is_active", true).order("sort_order").then(({ data }) => {
-      setServices(data ?? []);
+    let cancelled = false;
+    const load = async () => {
+      setLoading(true);
+      setLoadError("");
+      const [serviceResult, packageResult] = await Promise.all([
+        supabase.from("services")
+          .select("id,name,description,category,slug,image_url,price_value:base_price,price_type:pricing_model,pricing_unit")
+          .eq("is_active", true)
+          .order("name"),
+        supabase.from("booking_engine_value_offers")
+          .select("id,title,description,price_mode,price_value,currency,display_order,starts_at,ends_at,booking_engine_package_items(item_label,size_label,quantity,complimentary,display_order)")
+          .eq("offer_type", "package")
+          .eq("active", true)
+          .order("display_order"),
+      ]);
+      if (cancelled) return;
+      if (serviceResult.error) {
+        console.error("Services catalogue load failed:", serviceResult.error);
+        setLoadError("We couldn't load services right now. Please try again shortly.");
+      } else {
+        setServices(serviceResult.data ?? []);
+      }
+      if (packageResult.error) {
+        console.error("Packages catalogue load failed:", packageResult.error);
+      } else {
+        const now = Date.now();
+        setPackages((packageResult.data ?? []).filter((offer: any) =>
+          (!offer.starts_at || new Date(offer.starts_at).getTime() <= now) &&
+          (!offer.ends_at || new Date(offer.ends_at).getTime() > now)
+        ));
+      }
       setLoading(false);
-    });
+    };
+    load();
+    return () => { cancelled = true; };
   }, []);
 
-  const packages = services.filter((s) => s.category === "Package");
-  const individual = services.filter((s) => s.category !== "Package");
+  const individual = services;
 
   return (
     <div>
@@ -43,7 +75,6 @@ const Services = () => {
         keywords="cleaning services Nairobi, sofa cleaning, carpet cleaning, deep cleaning, fumigation, car detailing, cleaning packages"
         canonical="https://concept-cleaning-kenya.lovable.app/services"
       />
-
       <section className="section-padding bg-foreground text-background pt-24 sm:pt-32">
         <div className="max-w-7xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl">
@@ -52,47 +83,44 @@ const Services = () => {
           </motion.div>
         </div>
       </section>
-
-      {/* Packages Section */}
       {packages.length > 0 && (
         <section className="section-padding bg-accent/30">
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-8">
-              <h2 className="text-2xl sm:text-3xl font-bold mb-2">🔥 Combo Packages</h2>
-              <p className="text-muted-foreground">Save more with packages + FREE cleaning products</p>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-2">Combo Packages</h2>
+              <p className="text-muted-foreground">Thoughtfully combined services for a complete home refresh</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-6">
               {packages.map((pkg) => (
-                <PackageCard key={pkg.id} service={pkg} discount={discount} applyDiscount={applyDiscount} />
+                <PackageCard key={pkg.id} service={{
+                  id: pkg.id, name: pkg.title, description: pkg.description,
+                  price_value: pkg.price_value, price_type: pkg.price_mode,
+                  includedServices: (pkg.booking_engine_package_items ?? []).sort((a: any, b: any) => a.display_order - b.display_order)
+                }} discount={discount} applyDiscount={applyDiscount} />
               ))}
             </div>
           </div>
         </section>
       )}
-
-      {/* Individual Services */}
       <section className="section-padding">
         <div className="max-w-7xl mx-auto">
           <h2 className="text-2xl font-bold mb-6">Individual Services</h2>
-          {loading && <p className="text-center text-muted-foreground">Loading...</p>}
+          {loading && <p className="text-center text-muted-foreground">Loading services...</p>}
+          {loadError && <p role="alert" className="text-center text-destructive">{loadError}</p>}
+          {!loading && !loadError && individual.length === 0 && <p className="text-center text-muted-foreground">No services are available at the moment.</p>}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {individual.map((service, i) => (
               <motion.div key={service.id} custom={i} initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}
                 className="p-6 rounded-2xl bg-card border border-border hover:shadow-lg transition-shadow flex flex-col">
-                <div className="w-12 h-12 rounded-xl bg-accent flex items-center justify-center mb-4">
-                  <Sparkles className="w-6 h-6 text-accent-foreground" />
-                </div>
+                <div className="w-12 h-12 rounded-xl bg-accent flex items-center justify-center mb-4"><Sparkles className="w-6 h-6 text-accent-foreground" /></div>
+                <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">{service.category}</p>
                 <h3 className="font-bold text-lg mb-2">{service.name}</h3>
                 <p className="text-muted-foreground text-sm mb-4 flex-1 line-clamp-3">{service.description}</p>
                 <div className="flex items-center justify-between mt-auto">
                   <span className="text-sm font-semibold text-primary">{formatPrice(service)}</span>
                   <div className="flex gap-2">
-                    <Button asChild size="sm" variant="outline">
-                      <Link to={`/services/${service.slug}`}>Details</Link>
-                    </Button>
-                    <Button asChild size="sm">
-                      <Link to={`/booking?service=${encodeURIComponent(service.name)}`}>Book</Link>
-                    </Button>
+                    <Button asChild size="sm" variant="outline"><Link to={`/services/${service.slug}`}>Details</Link></Button>
+                    <Button asChild size="sm"><Link to={`/booking?service=${encodeURIComponent(service.name)}`}>Book</Link></Button>
                   </div>
                 </div>
               </motion.div>
