@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import PageHead from "@/components/PageHead";
 
 const AUTH_RETURN_KEY = "concept-auth-return-to";
+const AUTH_REFERRAL_KEY = "concept-pending-referral-code";
 
 const safeReturnPath = (path: string | null) =>
   path?.startsWith("/") && !path.startsWith("//") ? path : null;
@@ -22,17 +23,49 @@ const Auth = () => {
 
   useEffect(() => {
     if (!user) return;
-    const returnPath = safeReturnPath(sessionStorage.getItem(AUTH_RETURN_KEY))
-      ?? safeReturnPath(params.get("next"))
-      ?? "/portal";
-    sessionStorage.removeItem(AUTH_RETURN_KEY);
-    navigate(returnPath, { replace: true });
+    let cancelled = false;
+
+    const finishSignIn = async () => {
+      const referralCode = sessionStorage.getItem(AUTH_REFERRAL_KEY);
+      if (referralCode) {
+        const { data, error } = await supabase.rpc("register_customer_referral", {
+          p_referral_code: referralCode,
+        });
+        if (cancelled) return;
+        if (error) {
+          toast.error("Your account is ready, but we couldn't register the referral. Please contact support.");
+        } else if (data === true) {
+          toast.success("Referral linked successfully. Your points will be added after the first qualifying service is completed and paid.");
+        }
+        sessionStorage.removeItem(AUTH_REFERRAL_KEY);
+      }
+
+      if (cancelled) return;
+      const returnPath = safeReturnPath(sessionStorage.getItem(AUTH_RETURN_KEY))
+        ?? safeReturnPath(params.get("next"))
+        ?? "/portal";
+      sessionStorage.removeItem(AUTH_RETURN_KEY);
+      navigate(returnPath, { replace: true });
+    };
+
+    void finishSignIn();
+    return () => {
+      cancelled = true;
+    };
   }, [user, navigate, params]);
 
   const google = async () => {
     setLoading(true);
     const returnPath = safeReturnPath(params.get("next")) ?? "/portal";
     sessionStorage.setItem(AUTH_RETURN_KEY, returnPath);
+
+    const referralCode = mode === "signup" ? params.get("ref")?.trim() : null;
+    if (referralCode) {
+      sessionStorage.setItem(AUTH_REFERRAL_KEY, referralCode);
+    } else {
+      sessionStorage.removeItem(AUTH_REFERRAL_KEY);
+    }
+
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: window.location.origin + "/auth" },
@@ -40,6 +73,7 @@ const Auth = () => {
     if (error) {
       toast.error(error.message || "Google sign-in failed");
       sessionStorage.removeItem(AUTH_RETURN_KEY);
+      sessionStorage.removeItem(AUTH_REFERRAL_KEY);
       setLoading(false);
     }
   };
