@@ -47,7 +47,17 @@ const PortalProfile = () => {
       // The database trigger synchronizes the changed details to the matching
       // CRM client, and creates the CRM link when a Google customer adds a phone.
       await refreshProfile();
-      toast.success("Profile updated");
+      const { data: crmClient, error: crmError } = await supabase
+        .from("clients")
+        .select("id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (crmError || !crmClient) {
+        toast.warning("Profile saved. Your customer record could not be linked yet; please contact our team if this continues.");
+      } else {
+        toast.success("Profile updated");
+      }
     } catch (err: any) {
       toast.error(err?.message ?? "Unable to update your profile");
     } finally {
