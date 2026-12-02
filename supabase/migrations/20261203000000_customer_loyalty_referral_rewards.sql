@@ -219,3 +219,21 @@ drop trigger if exists trg_loyalty_after_booking_completion on public.bookings;
 create trigger trg_loyalty_after_booking_completion
 after insert or update of status on public.bookings
 for each row execute function public.trg_process_loyalty_after_booking_completion();
+
+ 
+-- Customer-facing read access is limited to each customer's own activity.
+alter table public.customer_referrals enable row level security;
+
+drop policy if exists "Customers can view referrals they made" on public.customer_referrals;
+create policy "Customers can view referrals they made"
+on public.customer_referrals
+for select
+to authenticated
+using (auth.uid() = referrer_user_id);
+
+drop policy if exists "Customers can view their own loyalty activity" on public.customer_loyalty_transactions;
+create policy "Customers can view their own loyalty activity"
+on public.customer_loyalty_transactions
+for select
+to authenticated
+using (auth.uid() = user_id);
