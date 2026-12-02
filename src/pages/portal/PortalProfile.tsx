@@ -31,21 +31,24 @@ const PortalProfile = () => {
 
     setSaving(true);
     try {
+      // Upsert is required for first-time Google OAuth customers, who may not
+      // have a website profile row until they complete these account details.
       const { error } = await supabase
         .from("website_customer_profiles")
-        .update({
+        .upsert({
+          user_id: user.id,
+          email: user.email ?? null,
           full_name: form.full_name.trim(),
           phone: form.phone.trim(),
           address: form.address.trim() || null,
           county: form.county.trim() || null,
           notes: form.notes.trim() || null,
           updated_at: new Date().toISOString(),
-        })
-        .eq("user_id", user.id);
+        }, { onConflict: "user_id" });
       if (error) throw error;
 
-      // The database trigger synchronizes the changed details to the matching
-      // CRM client, and creates the CRM link when a Google customer adds a phone.
+      // The database insert/update trigger synchronizes these details to CRM
+      // and creates the CRM link when a Google customer adds a phone.
       await refreshProfile();
       const { data: crmClient, error: crmError } = await supabase
         .from("clients")
