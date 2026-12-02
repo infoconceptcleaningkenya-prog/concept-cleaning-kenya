@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
@@ -15,14 +15,20 @@ const formatPrice = (s: any) => {
 };
 
 const ServiceDetail = () => {
-  const { slug } = useParams();
+  const { slug = "" } = useParams();
+  const navigate = useNavigate();
   const [service, setService] = useState<any | null>(null);
   const [relatedWork, setRelatedWork] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const load = async () => {
-      const { data } = await supabase.from("services").select("*").eq("slug", slug).single();
+      let { data } = await supabase.from("services").select("*").eq("slug", slug).maybeSingle();
+      if (!data && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(slug)) {
+        const legacy = await supabase.from("services").select("*").eq("id", slug).maybeSingle();
+        data = legacy.data;
+        if (data?.slug) navigate(`/services/${data.slug}`, { replace: true });
+      }
       setService(data);
       if (data) {
         const { data: work } = await supabase
@@ -67,7 +73,7 @@ const ServiceDetail = () => {
         {service.keywords && <meta name="keywords" content={service.keywords} />}
         <meta property="og:title" content={service.meta_title || service.name} />
         <meta property="og:description" content={service.meta_description || service.description} />
-        <link rel="canonical" href={`https://concept-cleaning-kenya.lovable.app/services/${service.slug}`} />
+        <link rel="canonical" href={`https://www.conceptcleaningservices.co.ke/services/${service.slug}`} />
         <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       </Helmet>
 
