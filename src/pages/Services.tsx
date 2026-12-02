@@ -4,8 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 import PageHead from "@/components/PageHead";
-import PackageCard from "@/components/PackageCard";
-import { useDiscount } from "@/hooks/useDiscount";
 import { fetchWebsiteCatalogue } from "@/lib/website-service-intake";
 
 const fadeUp = {
@@ -13,34 +11,30 @@ const fadeUp = {
   visible: (i: number) => ({ opacity: 1, y: 0, transition: { delay: i * 0.08, duration: 0.4 } }),
 };
 
-const formatPrice = (s: any) => {
-  if (s.price_type === "custom") return "Get a Quote";
-  const price = Number(s.price_value ?? 0);
-  if (s.price_type === "per_unit" || s.price_type === "per_sqm") return `KES ${price.toLocaleString()} / ${s.pricing_unit || (s.price_type === "per_sqm" ? "sqm" : "unit")}`;
-  if (s.price_type === "variation" || s.price_type === "range") return `From KES ${price.toLocaleString()}`;
+const formatPrice = (service: any) => {
+  const model = service.pricing_model ?? service.price_type;
+  const rawPrice = service.base_price ?? service.price_value;
+  if (model === "custom" || rawPrice == null || Number(rawPrice) <= 0) return "Request a Quote";
+  const price = Number(rawPrice);
+  if (model === "per_unit" || model === "per_sqm") {
+    return `KES ${price.toLocaleString()} / ${service.pricing_unit || (model === "per_sqm" ? "sqm" : "unit")}`;
+  }
+  if (model === "variation" || model === "range") return `From KES ${price.toLocaleString()}`;
   return `KES ${price.toLocaleString()}`;
 };
 
 const Services = () => {
   const [services, setServices] = useState<any[]>([]);
-  const [packages, setPackages] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const { discount, applyDiscount } = useDiscount();
 
   useEffect(() => {
-    fetchWebsiteCatalogue().then(({ services: rows, bundles }) => {
-      setServices(rows);
-      setPackages(bundles.map((bundle: any) => ({
-        id: bundle.id,
-        name: bundle.title,
-        description: bundle.description + (bundle.items?.length ? "\\nIncludes: " + bundle.items.map((item: any) => item.item_label || item.service_name).join(", ") : ""),
-        price_value: bundle.price_value,
-      })));
-    }).catch((error) => {
-      console.error("Could not load the website catalogue:", error);
-      setServices([]);
-      setPackages([]);
-    }).finally(() => setLoading(false));
+    fetchWebsiteCatalogue()
+      .then(({ services: rows }) => setServices(rows))
+      .catch((error) => {
+        console.error("Could not load the website services:", error);
+        setServices([]);
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   const individual = services;
@@ -62,23 +56,6 @@ const Services = () => {
           </motion.div>
         </div>
       </section>
-
-      {/* Packages Section */}
-      {packages.length > 0 && (
-        <section className="section-padding bg-accent/30">
-          <div className="max-w-7xl mx-auto">
-            <div className="text-center mb-8">
-              <h2 className="text-2xl sm:text-3xl font-bold mb-2">🔥 Combo Packages</h2>
-              <p className="text-muted-foreground">Save more with packages + FREE cleaning products</p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-6">
-              {packages.map((pkg) => (
-                <PackageCard key={pkg.id} service={pkg} discount={discount} applyDiscount={applyDiscount} />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* Individual Services */}
       <section className="section-padding">
