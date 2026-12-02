@@ -10,6 +10,7 @@ const navLinks = [
   { to: "/services", label: "Services" },
   { to: "/commercial", label: "Commercial" },
   { to: "/packages", label: "Packages" },
+  { to: "/shop", label: "Shop" },
   { to: "/about", label: "About" },
   { to: "/portfolio", label: "Gallery" },
   { to: "/blog", label: "Blog" },
@@ -49,7 +50,7 @@ const Navbar = () => {
             </div>
           </Link>
 
-          <div className="hidden lg:flex items-center gap-1">
+          <div className="hidden xl:flex items-center gap-1">
             {navLinks.map((link) => (
               <Link
                 key={link.to}
@@ -68,7 +69,7 @@ const Navbar = () => {
             ))}
           </div>
 
-          <div className="hidden lg:flex items-center gap-2">
+          <div className="hidden xl:flex items-center gap-2">
             {user ? (
               <Button asChild variant="outline" size="default" className="rounded-full">
                 <Link to="/portal"><User className="w-4 h-4 mr-1.5" /> My Portal</Link>
@@ -86,7 +87,7 @@ const Navbar = () => {
 
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className="lg:hidden p-2 rounded-full hover:bg-muted text-primary"
+            className="xl:hidden p-2 rounded-full hover:bg-muted text-primary"
             aria-label="Toggle menu"
           >
             {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -95,7 +96,7 @@ const Navbar = () => {
       </div>
 
       {isOpen && (
-        <div className="lg:hidden glass border-t border-border/50">
+        <div className="xl:hidden glass border-t border-border/50">
           <div className="px-4 py-4 space-y-1">
             {navLinks.map((link) => (
               <Link

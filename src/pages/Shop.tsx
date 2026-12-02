@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ShoppingCart, Plus, Minus, Package } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useCart } from "@/contexts/CartContext";
 import { motion } from "framer-motion";
 import PageHead from "@/components/PageHead";
@@ -89,6 +90,19 @@ const Shop = () => {
             {[1, 2, 3].map((i) => (
               <Card key={i} className="animate-pulse h-72" />
             ))}
+          </div>
+        ) : products.length === 0 ? (
+          <div className="mx-auto max-w-2xl py-16 text-center">
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
+              <Package className="h-8 w-8 text-muted-foreground" />
+            </div>
+            <h2 className="text-xl font-semibold text-foreground">No products available right now</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Check back soon or contact our team for product enquiries.
+            </p>
+            <Button asChild variant="outline" className="mt-5">
+              <Link to="/contact">Contact our team</Link>
+            </Button>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

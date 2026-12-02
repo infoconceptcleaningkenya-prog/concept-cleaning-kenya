@@ -24,7 +24,7 @@ const OrderConfirmation = ({ order, onClose }: { order: OrderData; onClose: () =
     .join("\n")}\n\nProduct Total: KES ${order.productTotal.toLocaleString()}\nDelivery Fee: KES ${order.deliveryFee.toLocaleString()}\nTotal Amount: KES ${order.grandTotal.toLocaleString()}\n\nDelivery Location: ${order.location}\n\nMy Details:\nName: ${order.customerName}\nPhone: ${order.customerPhone}\n\nPlease confirm my order.`;
 
   return (
-    <div className="fixed inset-0 z-50 bg-foreground/50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[60] bg-foreground/50 flex items-center justify-center p-4">
       <Card className="w-full max-w-md max-h-[90vh] overflow-y-auto">
         <CardHeader className="text-center pb-3">
           <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-2" />

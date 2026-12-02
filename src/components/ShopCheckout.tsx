@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MessageCircle, X, Minus, Plus, Truck } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useCart } from "@/contexts/CartContext";
 import { supabase } from "@/integrations/supabase/client";
 import { getDeliveryFee, getFreeDeliveryRemaining, generateOrderNumber, FREE_DELIVERY_THRESHOLD_VALUE, type DeliveryZone } from "@/lib/delivery";
@@ -63,7 +64,7 @@ const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-foreground/50 flex items-end sm:items-center justify-center p-4">
+    <div className="fixed inset-0 z-[60] bg-foreground/50 flex items-end sm:items-center justify-center p-4">
       <Card className="w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-lg">🛒 Your Cart</CardTitle>
@@ -73,7 +74,12 @@ const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
         </CardHeader>
         <CardContent className="space-y-4">
           {items.length === 0 ? (
-            <p className="text-muted-foreground text-center py-4">Your cart is empty</p>
+            <div className="flex flex-col items-center gap-4 py-4 text-center">
+              <p className="text-muted-foreground">Your cart is empty</p>
+              <Button variant="outline" asChild>
+                <Link to="/shop" onClick={onClose}>Browse the Shop</Link>
+              </Button>
+            </div>
           ) : (
             <>
               <div className="space-y-3">
