@@ -17,19 +17,42 @@ const PortalProfile = () => {
       phone: profile.phone ?? "",
       address: profile.address ?? "",
       county: profile.county ?? "",
-      notes: (profile as any).notes ?? "",
+      notes: profile.notes ?? "",
     });
   }, [profile]);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+    if (!form.phone.trim()) {
+      toast.error("Please add a phone number so we can link your account to our customer records.");
+      return;
+    }
+
     setSaving(true);
-    const { error } = await supabase.from("profiles").update(form).eq("user_id", user.id);
-    setSaving(false);
-    if (error) { toast.error(error.message); return; }
-    await refreshProfile();
-    toast.success("Profile updated");
+    try {
+      const { error } = await supabase
+        .from("website_customer_profiles")
+        .update({
+          full_name: form.full_name.trim(),
+          phone: form.phone.trim(),
+          address: form.address.trim() || null,
+          county: form.county.trim() || null,
+          notes: form.notes.trim() || null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("user_id", user.id);
+      if (error) throw error;
+
+      // The database trigger synchronizes the changed details to the matching
+      // CRM client, and creates the CRM link when a Google customer adds a phone.
+      await refreshProfile();
+      toast.success("Profile updated");
+    } catch (err: any) {
+      toast.error(err?.message ?? "Unable to update your profile");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -47,7 +70,7 @@ const PortalProfile = () => {
           </div>
           <div>
             <label className="text-xs uppercase tracking-widest text-muted-foreground">Phone</label>
-            <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="mt-1" />
+            <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="mt-1" required />
           </div>
         </div>
         <div>
