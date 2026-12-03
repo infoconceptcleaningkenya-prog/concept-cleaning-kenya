@@ -96,7 +96,7 @@ export function AnalyticsConsentBanner() {
           <p className="text-sm font-semibold text-slate-900">Your privacy matters</p>
           <p className="mt-1 text-xs leading-5 text-slate-600">
             Allow optional, privacy-conscious analytics to help us understand which pages are useful.
-            We do not collect IP addresses or personal details through analytics.
+            If you are signed in, page views may be linked to your customer account. We do not store IP addresses or payment details through analytics.
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
