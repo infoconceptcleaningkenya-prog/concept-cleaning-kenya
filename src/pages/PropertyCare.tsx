@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowRight, Building2, CalendarCheck, CheckCircle2, ChevronDown,
   ClipboardCheck, FileText, Home, KeyRound, MessageCircle, ShieldCheck,
-  Sparkles, Trees, Wrench, Camera, BedDouble, Brush, ClipboardList
+  Sparkles, Wrench, Camera, ClipboardList
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -212,7 +212,7 @@ const PropertyCare = () => {
                                 <p className="text-xs font-semibold uppercase tracking-wider text-gold-dark">Ideal for</p>
                                 <p className="mt-2 text-sm leading-relaxed text-foreground/80">{category.ideal}</p>
                               </div>
-                              {category.note && <p className="mt-4 rounded-xl bg-muted p-3 text-xs leading-relaxed text-muted-foreground">{category.note}</p>}
+                              {"note" in category && category.note && <p className="mt-4 rounded-xl bg-muted p-3 text-xs leading-relaxed text-muted-foreground">{category.note}</p>}
                               <Button asChild variant="gold" className="mt-6 w-full"><a href="#property-quote" onClick={() => setForm((current) => ({ ...current, category: category.title }))}>Request a quotation <ArrowRight className="ml-2 h-4 w-4" /></a></Button>
                             </aside>
                           </div>
