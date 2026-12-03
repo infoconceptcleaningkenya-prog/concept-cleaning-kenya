@@ -70,6 +70,7 @@ export function WebsiteAnalytics() {
 }
 
 export function AnalyticsConsentBanner() {
+  const location = useLocation();
   const [choice, setChoice] = useState<"pending" | "accepted" | "rejected">("pending");
 
   useEffect(() => {
@@ -82,7 +83,7 @@ export function AnalyticsConsentBanner() {
     setChoice(value);
   };
 
-  if (choice !== "pending") return null;
+  if (choice !== "pending" || location.pathname.startsWith("/admin") || location.pathname.startsWith("/portal") || location.pathname === "/auth") return null;
 
   return (
     <aside
