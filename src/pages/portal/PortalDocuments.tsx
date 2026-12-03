@@ -4,12 +4,106 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { CheckCircle2, Download, FileText, XCircle } from "lucide-react";
+import jsPDF from "jspdf";
 
 const formatMoney = (value: unknown) =>
   `KES ${Number(value || 0).toLocaleString("en-KE", { maximumFractionDigits: 0 })}`;
 
 const formatDate = (value?: string | null) =>
   value ? new Date(value).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" }) : "";
+
+const downloadQuotationPdf = (quote: any) => {
+  const pdf = new jsPDF({ unit: "mm", format: "a4" });
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const margin = 18;
+  const right = pageWidth - margin;
+  const total = Number(quote.price || 0);
+  const items = Array.isArray(quote.line_items) && quote.line_items.length
+    ? quote.line_items
+    : [{ name: quote.service_name || "Cleaning service", quantity: 1, unitPrice: total, total }];
+
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(18);
+  pdf.setTextColor(20, 34, 52);
+  pdf.text("CONCEPT CLEANING SERVICES", margin, 20);
+  pdf.setFontSize(10);
+  pdf.setFont("helvetica", "normal");
+  pdf.setTextColor(95, 105, 115);
+  pdf.text("OFFICIAL QUOTATION", margin, 27);
+  pdf.setDrawColor(215, 220, 225);
+  pdf.line(margin, 32, right, 32);
+
+  pdf.setFontSize(10);
+  pdf.setTextColor(45, 52, 60);
+  pdf.text(`Quotation: ${quote.quotation_number || "—"}`, margin, 42);
+  pdf.text(`Issued: ${formatDate(quote.created_at) || "—"}`, right, 42, { align: "right" });
+  pdf.text(`Client: ${quote.client_name || "Valued client"}`, margin, 50);
+  pdf.text(`Phone: ${quote.client_phone || "—"}`, right, 50, { align: "right" });
+  pdf.text(`Service: ${quote.service_name || "Cleaning service"}`, margin, 58);
+  if (quote.service_date) pdf.text(`Preferred service date: ${formatDate(quote.service_date)}`, margin, 66);
+
+  let y = quote.service_date ? 80 : 72;
+  pdf.setFillColor(244, 246, 248);
+  pdf.rect(margin, y - 5, right - margin, 9, "F");
+  pdf.setFont("helvetica", "bold");
+  pdf.setTextColor(55, 65, 75);
+  pdf.text("Description", margin + 2, y + 1);
+  pdf.text("Qty", right - 48, y + 1, { align: "right" });
+  pdf.text("Amount (KES)", right - 2, y + 1, { align: "right" });
+  y += 11;
+
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(9);
+  items.forEach((item: any) => {
+    const quantity = Number(item.quantity) || 1;
+    const unitPrice = Number(item.unitPrice ?? item.unit_price ?? item.price ?? 0);
+    const lineTotal = Number(item.total ?? unitPrice * quantity);
+    const lines = pdf.splitTextToSize(String(item.name || item.service_name || "Service"), right - margin - 72);
+    const rowHeight = Math.max(7, lines.length * 4.5);
+    if (y + rowHeight > 250) {
+      pdf.addPage();
+      y = 22;
+    }
+    pdf.setTextColor(45, 52, 60);
+    pdf.text(lines, margin + 2, y);
+    pdf.text(String(quantity), right - 48, y, { align: "right" });
+    pdf.text(lineTotal.toLocaleString("en-KE", { maximumFractionDigits: 0 }), right - 2, y, { align: "right" });
+    y += rowHeight;
+    pdf.setDrawColor(232, 235, 238);
+    pdf.line(margin, y - 2, right, y - 2);
+  });
+
+  y += 5;
+  if (quote.subtotal != null) {
+    pdf.setFontSize(9);
+    pdf.text("Subtotal", right - 58, y, { align: "right" });
+    pdf.text(Number(quote.subtotal).toLocaleString("en-KE", { maximumFractionDigits: 0 }), right - 2, y, { align: "right" });
+    y += 6;
+  }
+  const discount = Number(quote.discount_amount || 0);
+  if (discount > 0) {
+    pdf.text("Discount", right - 58, y, { align: "right" });
+    pdf.text(`-${discount.toLocaleString("en-KE", { maximumFractionDigits: 0 })}`, right - 2, y, { align: "right" });
+    y += 6;
+  }
+  pdf.setFont("helvetica", "bold");
+  pdf.setFontSize(12);
+  pdf.setTextColor(20, 34, 52);
+  pdf.text("TOTAL", right - 58, y + 2, { align: "right" });
+  pdf.text(total.toLocaleString("en-KE", { maximumFractionDigits: 0 }), right - 2, y + 2, { align: "right" });
+
+  y += 17;
+  pdf.setFont("helvetica", "normal");
+  pdf.setFontSize(8);
+  pdf.setTextColor(100, 108, 116);
+  const note = "The preferred service date is subject to confirmation. Our team will confirm availability after reviewing your response.";
+  pdf.text(pdf.splitTextToSize(note, right - margin), margin, y);
+  pdf.text("www.conceptcleaningservices.co.ke", margin, 282);
+  pdf.text("Thank you for choosing Concept Cleaning Services.", right, 282, { align: "right" });
+
+  const safeNumber = String(quote.quotation_number || "quotation").replace(/[^a-z0-9-_]/gi, "-");
+  pdf.save(`${safeNumber}.pdf`);
+};
 
 const responseStatusStyle: Record<string, string> = {
   draft: "bg-muted text-muted-foreground",
@@ -172,8 +266,8 @@ const PortalDocuments = () => {
                   )}
 
                   <div>
-                    <Button variant="ghost" size="sm" onClick={() => window.print()}>
-                      <Download className="h-4 w-4 mr-1.5" />Print / Save PDF
+                    <Button variant="ghost" size="sm" onClick={() => downloadQuotationPdf(quote)}>
+                      <Download className="h-4 w-4 mr-1.5" />Download PDF
                     </Button>
                   </div>
                 </article>
