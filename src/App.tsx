@@ -20,6 +20,7 @@ import Portfolio from "./pages/Portfolio";
 import Booking from "./pages/Booking";
 import Contact from "./pages/Contact";
 import Commercial from "./pages/Commercial";
+import PropertyCare from "./pages/PropertyCare";
 import Shop from "./pages/Shop";
 import Blog from "./pages/Blog";
 import BlogPost from "./pages/BlogPost";
@@ -84,6 +85,7 @@ const App = () => (
               <Route path="/booking" element={<Booking />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/commercial" element={<Commercial />} />
+              <Route path="/property-care" element={<PropertyCare />} />
               <Route path="/shop" element={<Shop />} />
               <Route path="/blog" element={<Blog />} />
               <Route path="/blog/:slug" element={<BlogPost />} />
