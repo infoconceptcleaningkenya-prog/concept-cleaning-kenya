@@ -50,14 +50,14 @@ export function WebsiteAnalytics() {
           : null;
         const params = new URLSearchParams(location.search);
         const source = (params.get("utm_source") || referrerHost || "direct").slice(0, 120);
-        const { error } = await supabase.from("website_analytics_events" as never).insert({
+        const { error } = await (supabase as any).from("website_analytics_events").insert({
           visitor_id: visitorId,
           user_id: user?.id ?? null,
           page_path: path.slice(0, 500),
           referrer_host: referrerHost,
           device_type: getDeviceType(),
           source,
-        } as never);
+        });
         if (error) console.warn("Website analytics event could not be recorded.");
       } catch {
         // Analytics must never interfere with website navigation.
