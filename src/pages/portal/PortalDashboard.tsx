@@ -154,7 +154,7 @@ const PortalDashboard = () => {
   /* profile completion */
   const fields = [
     ["full_name", "Full name"], ["phone", "Phone number"], ["address", "Address"],
-    ["county", "County"], ["avatar_url", "Profile photo"],
+    ["county", "County"],
   ] as const;
   const missing = fields.filter(([k]) => !(profile as any)?.[k]);
   const completion = Math.round(((fields.length - missing.length) / fields.length) * 100);
