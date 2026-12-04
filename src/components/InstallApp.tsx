@@ -20,28 +20,43 @@ const InstallApp = ({ prominent = false }: { prominent?: boolean }) => {
   const [installed, setInstalled] = useState(false);
   const [installing, setInstalling] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
+  const [installMessage, setInstallMessage] = useState<string | null>(null);
 
   const openInstall = useCallback(async () => {
-    if (installEvent) {
-      setInstalling(true);
-      try {
-        await installEvent.prompt();
-        const choice = await installEvent.userChoice;
-        if (choice.outcome === "accepted") {
-          setInstalled(true);
-          setShowGuide(false);
-        }
-      } finally {
-        setInstalling(false);
-        setInstallEvent(null);
-      }
+    setInstallMessage(null);
+
+    if (!installEvent) {
+      setShowGuide(true);
+      setInstallMessage(
+        "Your current browser has not made its install prompt available. Open this website directly in Chrome, then use the browser menu and choose Install app or Add to Home screen."
+      );
       return;
     }
-    setShowGuide(true);
+
+    setInstalling(true);
+    try {
+      await installEvent.prompt();
+      const choice = await installEvent.userChoice;
+      if (choice.outcome === "accepted") {
+        setInstalled(true);
+        setShowGuide(false);
+      } else {
+        setInstallMessage("Installation was cancelled. You can try again whenever you are ready.");
+      }
+    } catch (error) {
+      console.error("Concept app installation prompt failed:", error);
+      setInstallMessage(
+        "The browser could not open its installation prompt. Open this website in Chrome and choose Install app from the browser menu."
+      );
+    } finally {
+      setInstalling(false);
+      setInstallEvent(null);
+    }
   }, [installEvent]);
 
   const dismissGuide = useCallback(() => {
     setShowGuide(false);
+    setInstallMessage(null);
     try {
       localStorage.setItem(DISMISS_KEY, String(Date.now()));
     } catch {
@@ -59,11 +74,13 @@ const InstallApp = ({ prominent = false }: { prominent?: boolean }) => {
     const handleBeforeInstall = (event: Event) => {
       event.preventDefault();
       setInstallEvent(event as InstallPromptEvent);
+      setInstallMessage(null);
     };
     const handleInstalled = () => {
       setInstalled(true);
       setShowGuide(false);
       setInstallEvent(null);
+      setInstallMessage(null);
     };
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstall);
@@ -97,7 +114,7 @@ const InstallApp = ({ prominent = false }: { prominent?: boolean }) => {
           ? "h-9 rounded-full px-4 text-xs font-semibold shadow-md shadow-gold/20 ring-1 ring-gold/40 ring-offset-1 ring-offset-background animate-pulse"
           : "rounded-full border-gold/60 text-primary hover:bg-accent"}
         onClick={openInstall}
-        disabled={installed}
+        disabled={installed || installing}
         aria-label={installed ? "App already installed" : "Install Concept Cleaning app"}
       >
         {installing ? <LoaderCircle className="w-4 h-4 mr-1.5 animate-spin" /> : <Download className={`w-3.5 h-3.5 mr-1.5 ${prominent && !installed ? "animate-bounce" : ""}`} />}
@@ -127,17 +144,30 @@ const InstallApp = ({ prominent = false }: { prominent?: boolean }) => {
               </div>
             ) : (
               <div className="mt-5 rounded-2xl bg-muted p-4 text-sm leading-6 text-foreground">
-                <p className="font-semibold">Install on your device</p>
-                <p className="mt-1">Tap Install App below. If your browser does not show the install prompt, open its menu and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+                <p className="font-semibold">Install on your Android device</p>
+                {installEvent ? (
+                  <p className="mt-1">Tap Install App below and confirm the browser prompt.</p>
+                ) : (
+                  <>
+                    <p className="mt-1">Open this website directly in Google Chrome. Tap the browser menu (⋮), then choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+                    <p className="mt-2 text-xs text-muted-foreground">If you are viewing this page inside another app, first open it in Chrome.</p>
+                  </>
+                )}
               </div>
             )}
+            {installMessage && (
+              <p role="status" aria-live="polite" className="mt-3 rounded-xl border border-gold/40 bg-gold/10 p-3 text-sm leading-5 text-foreground">
+                {installMessage}
+              </p>
+            )}
             <div className="mt-5 flex gap-3">
-              {!isIOS && (
-                <Button className="flex-1 rounded-full" onClick={openInstall}>
-                  <Download className="mr-2 h-4 w-4" /> Install App
+              {!isIOS && installEvent && (
+                <Button className="flex-1 rounded-full" onClick={openInstall} disabled={installing}>
+                  {installing ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                  {installing ? "Installing…" : "Install App"}
                 </Button>
               )}
-              <Button variant="outline" className="flex-1 rounded-full" onClick={dismissGuide}>Maybe later</Button>
+              <Button variant="outline" className="flex-1 rounded-full" onClick={dismissGuide}>Close</Button>
             </div>
           </div>
         </div>
