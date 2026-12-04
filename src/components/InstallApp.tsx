@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Download, Share, X } from "lucide-react";
+import { Download, LoaderCircle, Share, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type InstallPromptEvent = Event & {
@@ -14,21 +14,27 @@ const isStandalone = () =>
   window.matchMedia("(display-mode: standalone)").matches ||
   (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
 
-const InstallApp = () => {
+const InstallApp = ({ prominent = false }: { prominent?: boolean }) => {
   const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null);
   const [showGuide, setShowGuide] = useState(false);
   const [installed, setInstalled] = useState(false);
+  const [installing, setInstalling] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
 
   const openInstall = useCallback(async () => {
     if (installEvent) {
-      await installEvent.prompt();
-      const choice = await installEvent.userChoice;
-      if (choice.outcome === "accepted") {
-        setInstalled(true);
-        setShowGuide(false);
+      setInstalling(true);
+      try {
+        await installEvent.prompt();
+        const choice = await installEvent.userChoice;
+        if (choice.outcome === "accepted") {
+          setInstalled(true);
+          setShowGuide(false);
+        }
+      } finally {
+        setInstalling(false);
+        setInstallEvent(null);
       }
-      setInstallEvent(null);
       return;
     }
     setShowGuide(true);
@@ -85,15 +91,17 @@ const InstallApp = () => {
     <>
       <Button
         type="button"
-        variant="outline"
-        size="sm"
-        className="rounded-full border-gold/60 text-primary hover:bg-accent"
+        variant={prominent ? "gold" : "outline"}
+        size={prominent ? "xl" : "sm"}
+        className={prominent
+          ? "rounded-full px-7 shadow-lg shadow-gold/20 ring-2 ring-gold/30 ring-offset-2 ring-offset-background animate-pulse"
+          : "rounded-full border-gold/60 text-primary hover:bg-accent"}
         onClick={openInstall}
         disabled={installed}
         aria-label={installed ? "App already installed" : "Install Concept Cleaning app"}
       >
-        <Download className="w-4 h-4 mr-1.5" />
-        {installed ? "App Installed" : "Install App"}
+        {installing ? <LoaderCircle className="w-4 h-4 mr-1.5 animate-spin" /> : <Download className={`w-4 h-4 mr-1.5 ${prominent && !installed ? "animate-bounce" : ""}`} />}
+        {installed ? "App Installed" : installing ? "Installing…" : "Install App"}
       </Button>
 
       {showGuide && !installed && (
