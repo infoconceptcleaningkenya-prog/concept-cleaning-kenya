@@ -189,7 +189,7 @@ const PortalDashboard = () => {
   const reminders = useMemo(() => {
     const r: string[] = [];
     const lastCompleted = bookings.find((b) => b.status === "Completed");
-    if (!lastCompleted) r.push("Book your first professional cleaning and earn 100 bonus points.");
+    if (!lastCompleted) r.push("Book your first professional cleaning to start earning loyalty points.");
     else r.push(`It’s been a while since ${lastCompleted.service}. Consider a refresh.`);
     if (missing.length) r.push(`Complete your profile to unlock 200 bonus points.`);
     r.push("Annual pest inspection is recommended for premium homes.");
