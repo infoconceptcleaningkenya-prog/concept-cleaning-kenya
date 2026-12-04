@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, CheckCircle2, FileText, Loader2, LockKeyhole, Phone, ShieldCheck } from "lucide-react";
+import { ArrowRight, CheckCircle2, Download, FileText, Loader2, LockKeyhole, Phone, ShieldCheck, UserRound } from "lucide-react";
+import jsPDF from "jspdf";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import PageHead from "@/components/PageHead";
@@ -25,6 +26,7 @@ const QuoteRequest = () => {
   const [submitting, setSubmitting] = useState(false);
   const [authRedirecting, setAuthRedirecting] = useState(false);
   const [error, setError] = useState("");
+  const [requestSubmitted, setRequestSubmitted] = useState(false);
 
   const packageId = params.get("package");
   const serviceId = params.get("serviceId");
@@ -163,14 +165,63 @@ const QuoteRequest = () => {
         ...(selectedBundle ? { bundle_offer_id: selectedBundle.id } : {}),
       });
 
+      setRequestSubmitted(true);
       toast.success(`Quotation request received · ${result.request_reference}`);
-      navigate("/portal/bookings", { replace: true });
     } catch (err: any) {
       console.error("Quotation request failed:", err);
       toast.error(err?.message || "We couldn't submit your quotation request. Please try again.");
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const downloadIndicativeQuotation = () => {
+    const pdf = new jsPDF({ unit: "mm", format: "a4" });
+    const margin = 18;
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const right = pageWidth - margin;
+    const isCustom = !selectedBundle && selectedService?.price_type === "custom";
+    const amount = Number(selectedBundle?.price_value ?? selectedService?.price_value ?? 0);
+    const amountLabel = isCustom ? "Subject to assessment" : `${selectedBundle?.price_mode === "starting_from" || selectedService?.price_type === "starting_from" ? "From " : ""}${money(amount)}`;
+
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(17);
+    pdf.setTextColor(20, 34, 52);
+    pdf.text("CONCEPT CLEANING SERVICES", margin, 20);
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(10);
+    pdf.setTextColor(170, 132, 45);
+    pdf.text("INDICATIVE QUOTATION", margin, 28);
+    pdf.setDrawColor(220, 220, 220);
+    pdf.line(margin, 34, right, 34);
+
+    pdf.setFontSize(10);
+    pdf.setTextColor(45, 52, 60);
+    pdf.text(`Prepared: ${new Date().toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" })}`, margin, 44);
+    pdf.text(`Customer: ${profileName || user?.user_metadata?.full_name || user?.email || "Customer"}`, margin, 52);
+    pdf.text(`Email: ${user?.email || "Not provided"}`, margin, 60);
+    pdf.text(`Phone: ${phone.trim() || "To be confirmed"}`, margin, 68);
+
+    pdf.setFillColor(245, 246, 247);
+    pdf.roundedRect(margin, 80, right - margin, 34, 3, 3, "F");
+    pdf.setFont("helvetica", "bold");
+    pdf.text(selectedBundle ? "Package" : "Service", margin + 5, 90);
+    pdf.setFont("helvetica", "normal");
+    pdf.text(pdf.splitTextToSize(String(title), right - margin - 10), margin + 5, 98);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Indicative price", margin + 5, 107);
+    pdf.text(amountLabel, right - 5, 107, { align: "right" });
+
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(9);
+    pdf.setTextColor(90, 98, 106);
+    const note = "This is an automatically generated indicative estimate based on the service or package price currently displayed on our website. It is not an official quotation, invoice, or booking confirmation. Final pricing may change after confirmation of property size, service scope, location, condition, and any additional requirements. Our team will issue the official quotation after reviewing your request.";
+    pdf.text(pdf.splitTextToSize(note, right - margin), margin, 128);
+    pdf.setFontSize(8);
+    pdf.text("www.conceptcleaningservices.co.ke", margin, 282);
+    pdf.text("Thank you for considering Concept Cleaning Services.", right, 282, { align: "right" });
+    const fileName = `Concept-Indicative-Quotation-${String(title).replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "service"}.pdf`;
+    pdf.save(fileName);
   };
 
   const validSelection = Boolean(selectedBundle || selectedService);
@@ -188,7 +239,7 @@ const QuoteRequest = () => {
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.22em] text-gold">Concept Cleaning Services</p>
             <h1 className="font-display text-3xl font-bold text-primary sm:text-4xl">Request your quotation</h1>
             <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-muted-foreground">
-              Sign in securely, confirm your phone number and we’ll place your request in your customer portal.
+              Sign in once to download your indicative quotation. You can submit a request for an official quotation separately or visit My Portal whenever you choose.
             </p>
           </div>
 
@@ -216,15 +267,27 @@ const QuoteRequest = () => {
                   </div>
                   <h3 className="text-lg font-semibold text-primary">Sign in to continue</h3>
                   <p className="text-sm leading-6 text-muted-foreground">
-                    Use your Google account to create or access your Concept customer portal. Your selected {selectedBundle ? "package" : "service"} will be kept while you sign in.
+                    Use your Google account to securely access your quotation. Your selected {selectedBundle ? "package" : "service"} will be kept while you sign in.
                   </p>
                   <Button className="w-full rounded-full" onClick={() => void beginGoogleSignIn()}>
                     <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.24 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.1a6.6 6.6 0 0 0 0 4.2l-3.66 2.84a11 11 0 0 1 0-9.88z"/><path fill="#EA4335" d="M5.84 9.9C6.71 7.3 9.14 5.38 12 5.38c1.62 0 3.06.56 4.2 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06z"/></svg>
                     {authRedirecting ? "Connecting to Google…" : "Continue with Google"} <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
-                  <p className="text-xs text-muted-foreground">Secure Google authentication for this quotation request. You’ll return here to confirm your phone number.</p>
+                  <p className="text-xs text-muted-foreground">Your sign-in is remembered on this device, so you can return without signing in again while your session remains active.</p>
                 </div>
               ) : (
+                <div className="space-y-3">
+                  <Button type="button" onClick={downloadIndicativeQuotation} className="h-12 w-full rounded-full">
+                    <Download className="mr-2 h-4 w-4" /> Download indicative quotation PDF
+                  </Button>
+                  <Button type="button" variant="outline" onClick={() => navigate("/portal")} className="w-full rounded-full">
+                    <UserRound className="mr-2 h-4 w-4" /> My Portal
+                  </Button>
+                  <p className="text-center text-xs leading-5 text-muted-foreground">
+                    Your indicative PDF is available immediately. Submitting the form below is optional and sends a separate request for our team to prepare an official quotation.
+                  </p>
+                </div>
+
                 <form onSubmit={submitRequest} className="space-y-5">
                   <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
                     <div className="flex items-start gap-3">
@@ -247,16 +310,16 @@ const QuoteRequest = () => {
                     <p className="text-xs text-muted-foreground">{profileComplete ? "Using the phone number saved in your completed, locked customer profile." : "We’ll use this number to identify your request and contact you about the quotation."}</p>
                   </div>
 
-                  <Button type="submit" disabled={submitting || !phone.trim()} className="h-12 w-full rounded-full">
+                  {requestSubmitted ? <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">Your official quotation request has been sent to our team. You can download the indicative PDF above or open My Portal at any time.</p> : <Button type="submit" disabled={submitting || !phone.trim()} className="h-12 w-full rounded-full">
                     {submitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Submitting request…</> : <>Submit quotation request <ArrowRight className="ml-2 h-4 w-4" /></>}
-                  </Button>
+                  </Button>}
                 </form>
               )}
 
               <div className="border-t border-border pt-4">
                 <div className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                  Your request will be reviewed by our team. The official quotation PDF will appear under My Documents in your portal once it has been prepared and issued.
+                  The downloaded PDF is indicative only. Your official quotation will be prepared by our team after reviewing your request and will then be available under My Documents.
                 </div>
               </div>
             </div>
