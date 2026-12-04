@@ -276,6 +276,7 @@ const QuoteRequest = () => {
                   <p className="text-xs text-muted-foreground">Your sign-in is remembered on this device, so you can return without signing in again while your session remains active.</p>
                 </div>
               ) : (
+                <>
                 <div className="space-y-3">
                   <Button type="button" onClick={downloadIndicativeQuotation} className="h-12 w-full rounded-full">
                     <Download className="mr-2 h-4 w-4" /> Download indicative quotation PDF
@@ -314,6 +315,7 @@ const QuoteRequest = () => {
                     {submitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Submitting request…</> : <>Submit quotation request <ArrowRight className="ml-2 h-4 w-4" /></>}
                   </Button>}
                 </form>
+                </>
               )}
 
               <div className="border-t border-border pt-4">
