@@ -266,8 +266,8 @@ const PortalDocuments = () => {
                   )}
 
                   <div>
-                    <Button variant="ghost" size="sm" onClick={() => downloadQuotationPdf(quote)}>
-                      <Download className="h-4 w-4 mr-1.5" />Download PDF
+                    <Button variant="outline" size="sm" onClick={() => downloadQuotationPdf(quote)}>
+                      <Download className="h-4 w-4 mr-1.5" />Download Quotation
                     </Button>
                   </div>
                 </article>
