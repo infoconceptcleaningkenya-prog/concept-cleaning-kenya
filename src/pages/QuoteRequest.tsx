@@ -20,6 +20,8 @@ const QuoteRequest = () => {
   const [profileLoading, setProfileLoading] = useState(false);
   const [catalogueLoading, setCatalogueLoading] = useState(true);
   const [phone, setPhone] = useState("");
+  const [profileName, setProfileName] = useState("");
+  const [profileComplete, setProfileComplete] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -83,14 +85,16 @@ const QuoteRequest = () => {
       setProfileLoading(true);
       const { data, error: profileError } = await (supabase as any)
         .from("website_customer_profiles")
-        .select("full_name,phone")
+        .select("full_name,phone,address,county")
         .eq("user_id", user.id)
         .maybeSingle();
       if (!active) return;
       if (profileError) {
         console.error("Could not load customer contact details:", profileError);
-      } else if (data?.phone) {
-        setPhone((current) => current || data.phone);
+      } else if (data) {
+        setProfileName(data.full_name || "");
+        if (data.phone) setPhone((current) => current || data.phone);
+        setProfileComplete(Boolean(data.full_name?.trim() && data.phone?.trim() && data.address?.trim() && data.county?.trim()));
       }
       setProfileLoading(false);
     })();
@@ -120,7 +124,7 @@ const QuoteRequest = () => {
 
     setSubmitting(true);
     try {
-      const customerName = user.user_metadata?.full_name || user.user_metadata?.name
+      const customerName = profileName || user.user_metadata?.full_name || user.user_metadata?.name
         || user.email?.split("@")[0] || "Customer";
       const { error: profileError } = await (supabase as any)
         .from("website_customer_profiles")
@@ -228,9 +232,9 @@ const QuoteRequest = () => {
                       <Phone className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                       <Input id="quote-phone" type="tel" autoComplete="tel" inputMode="tel" required
                         className="h-12 pl-10" placeholder="+254 7XX XXX XXX"
-                        value={phone} onChange={(event) => setPhone(event.target.value)} />
+                        value={phone} onChange={(event) => setPhone(event.target.value)} disabled={profileComplete} />
                     </div>
-                    <p className="text-xs text-muted-foreground">We’ll use this number to identify your request and contact you about the quotation.</p>
+                    <p className="text-xs text-muted-foreground">{profileComplete ? "Using the phone number saved in your completed, locked customer profile." : "We’ll use this number to identify your request and contact you about the quotation."}</p>
                   </div>
 
                   <Button type="submit" disabled={submitting || !phone.trim()} className="h-12 w-full rounded-full">
