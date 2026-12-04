@@ -6,95 +6,93 @@
 
 @layer base {
   :root {
-    /* Background #FAFAF8 */
-    --background: 60 20% 98%;
-    /* Primary text #1A1A1A */
-    --foreground: 0 0% 10%;
+    /* Warm ivory canvas */
+    --background: 40 33% 97%;
+    /* Charcoal text */
+    --foreground: 30 8% 13%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 10%;
+    --card: 40 30% 99%;
+    --card-foreground: 30 8% 13%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 10%;
+    --popover: 40 30% 99%;
+    --popover-foreground: 30 8% 13%;
 
-    /* Midnight Navy #0A2342 — primary brand + CTA */
-    --primary: 214 74% 15%;
-    --primary-foreground: 0 0% 100%;
+    /* Charcoal primary */
+    --primary: 30 8% 15%;
+    --primary-foreground: 40 33% 97%;
 
-    /* Light Section BG #F4F6F8 */
-    --secondary: 210 20% 96%;
-    --secondary-foreground: 0 0% 10%;
+    /* Soft warm neutral */
+    --secondary: 36 22% 93%;
+    --secondary-foreground: 30 8% 13%;
 
-    --muted: 210 20% 96%;
-    /* Secondary text #6B7280 */
-    --muted-foreground: 220 9% 46%;
+    --muted: 36 22% 93%;
+    --muted-foreground: 30 5% 43%;
 
-    /* Champagne Gold tint accent */
-    --accent: 38 51% 94%;
-    --accent-foreground: 38 55% 32%;
+    /* Champagne accent */
+    --accent: 38 45% 91%;
+    --accent-foreground: 34 35% 31%;
 
     --destructive: 0 72% 48%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 210 16% 90%;
-    --input: 210 16% 90%;
-    /* Champagne Gold focus ring */
-    --ring: 38 51% 58%;
+    --border: 36 14% 86%;
+    --input: 36 14% 86%;
+    --ring: 38 42% 62%;
 
     --radius: 1.25rem;
 
-    /* Brand palette tokens */
-    --navy: 214 74% 15%;
-    --navy-light: 214 60% 25%;
-    --navy-deep: 214 80% 10%;
-    --emerald: 157 84% 34%;
-    --emerald-dark: 157 84% 28%;
-    --gold: 38 51% 58%;
-    --gold-light: 38 55% 82%;
-    --gold-dark: 38 51% 44%;
-    --cream: 60 20% 98%;
-    --surface: 210 20% 96%;
+    /* Existing component colour names retained as theme aliases */
+    --navy: 30 8% 15%;
+    --navy-light: 30 7% 25%;
+    --navy-deep: 30 9% 10%;
+    --emerald: 38 42% 55%;
+    --emerald-dark: 36 40% 44%;
+    --gold: 38 43% 62%;
+    --gold-light: 40 50% 86%;
+    --gold-dark: 35 40% 44%;
+    --cream: 40 33% 97%;
+    --surface: 38 25% 94%;
 
-    /* Backward-compat brand aliases (used across pages) */
-    --terracotta: 38 51% 58%;
-    --terracotta-dark: 38 51% 44%;
-    --terracotta-light: 38 55% 92%;
+    /* Backward-compatible aliases */
+    --terracotta: 38 43% 62%;
+    --terracotta-dark: 35 40% 44%;
+    --terracotta-light: 40 50% 90%;
 
-    /* Premium shadows */
-    --shadow-soft: 0 20px 50px -20px hsl(214 60% 15% / 0.15);
-    --shadow-card: 0 8px 30px -12px hsl(214 40% 20% / 0.10);
-    --shadow-glow: 0 30px 80px -30px hsl(214 74% 15% / 0.35);
+    /* Soft, neutral shadows */
+    --shadow-soft: 0 20px 50px -20px hsl(30 8% 15% / 0.13);
+    --shadow-card: 0 8px 30px -12px hsl(30 8% 15% / 0.08);
+    --shadow-glow: 0 30px 80px -30px hsl(30 8% 15% / 0.22);
 
-    --sidebar-background: 214 80% 10%;
-    --sidebar-foreground: 210 20% 92%;
-    --sidebar-primary: 38 51% 58%;
-    --sidebar-primary-foreground: 214 74% 15%;
-    --sidebar-accent: 214 60% 18%;
-    --sidebar-accent-foreground: 210 20% 92%;
-    --sidebar-border: 214 50% 20%;
-    --sidebar-ring: 38 51% 58%;
+    --sidebar-background: 30 9% 10%;
+    --sidebar-foreground: 40 25% 94%;
+    --sidebar-primary: 38 43% 62%;
+    --sidebar-primary-foreground: 30 8% 15%;
+    --sidebar-accent: 30 7% 18%;
+    --sidebar-accent-foreground: 40 25% 94%;
+    --sidebar-border: 30 7% 23%;
+    --sidebar-ring: 38 43% 62%;
   }
 
   .dark {
-    --background: 214 80% 8%;
-    --foreground: 210 20% 96%;
-    --card: 214 60% 12%;
-    --card-foreground: 210 20% 96%;
-    --popover: 214 60% 12%;
-    --popover-foreground: 210 20% 96%;
-    --primary: 38 51% 58%;
-    --primary-foreground: 214 74% 15%;
-    --secondary: 214 50% 16%;
-    --secondary-foreground: 210 20% 96%;
-    --muted: 214 50% 16%;
-    --muted-foreground: 210 15% 70%;
-    --accent: 214 50% 18%;
-    --accent-foreground: 38 51% 70%;
+    --background: 30 9% 9%;
+    --foreground: 40 25% 94%;
+    --card: 30 8% 13%;
+    --card-foreground: 40 25% 94%;
+    --popover: 30 8% 13%;
+    --popover-foreground: 40 25% 94%;
+    --primary: 38 43% 62%;
+    --primary-foreground: 30 8% 15%;
+    --secondary: 30 7% 18%;
+    --secondary-foreground: 40 25% 94%;
+    --muted: 30 7% 18%;
+    --muted-foreground: 36 12% 69%;
+    --accent: 30 7% 21%;
+    --accent-foreground: 38 43% 72%;
     --destructive: 0 62% 38%;
     --destructive-foreground: 0 0% 100%;
-    --border: 214 50% 20%;
-    --input: 214 50% 20%;
-    --ring: 38 51% 58%;
+    --border: 30 7% 23%;
+    --input: 30 7% 23%;
+    --ring: 38 43% 62%;
   }
 }
 
