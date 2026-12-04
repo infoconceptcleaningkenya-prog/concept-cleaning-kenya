@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Menu, X, User } from "lucide-react";
+import InstallApp from "@/components/InstallApp";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -71,6 +72,7 @@ const Navbar = () => {
           </div>
 
           <div className="hidden xl:flex items-center gap-2">
+            <InstallApp />
             {user ? (
               <Button asChild variant="outline" size="default" className="rounded-full">
                 <Link to="/portal"><User className="w-4 h-4 mr-1.5" /> My Portal</Link>
@@ -114,6 +116,7 @@ const Navbar = () => {
               </Link>
             ))}
             <div className="pt-2 space-y-2">
+              <InstallApp />
               {user ? (
                 <Button asChild variant="outline" className="w-full rounded-full">
                   <Link to="/portal" onClick={() => setIsOpen(false)}><User className="w-4 h-4 mr-1.5" />My Portal</Link>
