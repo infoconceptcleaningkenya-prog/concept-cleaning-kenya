@@ -92,15 +92,15 @@ const InstallApp = ({ prominent = false }: { prominent?: boolean }) => {
       <Button
         type="button"
         variant={prominent ? "gold" : "outline"}
-        size={prominent ? "xl" : "sm"}
+        size="sm"
         className={prominent
-          ? "rounded-full px-7 shadow-lg shadow-gold/20 ring-2 ring-gold/30 ring-offset-2 ring-offset-background animate-pulse"
+          ? "h-9 rounded-full px-4 text-xs font-semibold shadow-md shadow-gold/20 ring-1 ring-gold/40 ring-offset-1 ring-offset-background animate-pulse"
           : "rounded-full border-gold/60 text-primary hover:bg-accent"}
         onClick={openInstall}
         disabled={installed}
         aria-label={installed ? "App already installed" : "Install Concept Cleaning app"}
       >
-        {installing ? <LoaderCircle className="w-4 h-4 mr-1.5 animate-spin" /> : <Download className={`w-4 h-4 mr-1.5 ${prominent && !installed ? "animate-bounce" : ""}`} />}
+        {installing ? <LoaderCircle className="w-4 h-4 mr-1.5 animate-spin" /> : <Download className={`w-3.5 h-3.5 mr-1.5 ${prominent && !installed ? "animate-bounce" : ""}`} />}
         {installed ? "App Installed" : installing ? "Installing…" : "Install App"}
       </Button>
 
