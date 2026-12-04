@@ -14,6 +14,7 @@ export type WebsiteServiceRequestPayload = {
   instructions?: string | null;
   selected_assets?: Array<Record<string, unknown>>;
   items: Array<{ service_id: string; quantity: number }>;
+  bundle_offer_id?: string | null;
 };
 
 type IntakeResponse = {
