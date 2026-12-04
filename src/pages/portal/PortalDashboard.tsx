@@ -57,13 +57,15 @@ const PortalDashboard = () => {
   const { user, profile } = useAuth();
   const [bookings, setBookings] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
+  const [referralCount, setReferralCount] = useState(0);
+  const [profileBonusAwarded, setProfileBonusAwarded] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!user) return;
     const load = async () => {
       setLoading(true);
-      const [clientsResult, requestsResult] = await Promise.all([
+      const [clientsResult, requestsResult, referralResult, profileBonusResult] = await Promise.all([
         supabase.from("clients").select("id").eq("user_id", user.id),
         (supabase as any)
           .from("website_service_requests")
@@ -71,7 +73,19 @@ const PortalDashboard = () => {
           .eq("user_id", user.id)
           .order("created_at", { ascending: false })
           .limit(10),
+        (supabase as any)
+          .from("customer_referrals")
+          .select("id", { count: "exact", head: true })
+          .eq("referrer_user_id", user.id),
+        (supabase as any)
+          .from("customer_loyalty_transactions")
+          .select("id")
+          .eq("user_id", user.id)
+          .eq("event_key", "profile-completion:" + user.id)
+          .maybeSingle(),
       ]);
+      setReferralCount(referralResult.count ?? 0);
+      setProfileBonusAwarded(Boolean(profileBonusResult.data));
       const clientIds = (clientsResult.data ?? []).map((client: any) => client.id);
       const [bookingResult, invoiceResult] = await Promise.all([
         clientIds.length
@@ -290,7 +304,7 @@ const PortalDashboard = () => {
             <ProgressRing pct={completion} />
             <div className="min-w-0">
               <p className="font-display text-2xl font-bold text-primary"><Counter to={completion} format={(v) => `${Math.round(v)}%`} /></p>
-              <p className="text-xs text-muted-foreground">Complete to earn 200 points</p>
+              <p className="text-xs text-muted-foreground">{profileBonusAwarded ? "200 profile completion points earned" : "Complete to earn 200 points"}</p>
             </div>
           </div>
           <ul className="mt-4 space-y-1.5">
@@ -312,7 +326,7 @@ const PortalDashboard = () => {
           <StatTile label="Total Bookings" value={Math.max(Number(profile?.total_bookings ?? 0), bookings.filter((b) => !b.isRequest).length)} icon={Calendar} />
           <StatTile label="Lifetime Spend" value={spend} icon={TrendingUp} prefix="KES " />
           <StatTile label="Loyalty Points" value={profile?.loyalty_points ?? 0} icon={Gift} accent />
-          <StatTile label="Referrals" value={0} icon={Users} />
+          <StatTile label="Referrals" value={referralCount} icon={Users} />
           <StatTile label="Money Saved" value={Math.round(spend * 0.08)} icon={Wallet} prefix="KES " accent />
           <StatTile label="Reviews" value={0} icon={Star} />
         </div>
