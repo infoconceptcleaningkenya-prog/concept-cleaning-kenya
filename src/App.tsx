@@ -34,6 +34,7 @@ import PortalProfile from "./pages/portal/PortalProfile";
 import PortalProperties from "./pages/portal/PortalProperties";
 import PortalAssets from "./pages/portal/PortalAssets";
 import NotFound from "./pages/NotFound";
+import ClientSignature from "./pages/ClientSignature";
 
 
 import AdminLogin from "./pages/admin/AdminLogin";
@@ -91,6 +92,7 @@ const App = () => (
               <Route path="/blog/:slug" element={<BlogPost />} />
             </Route>
 
+            <Route path="/sign" element={<ClientSignature />} />
             <Route path="/auth" element={<Auth />} />
 
             {/* Customer Portal */}
