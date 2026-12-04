@@ -12,6 +12,7 @@ import PageHead from "@/components/PageHead";
 import BlogCard from "@/components/BlogCard";
 import PackageCard from "@/components/PackageCard";
 import { fetchWebsiteCatalogue } from "@/lib/website-service-intake";
+import InstallApp from "@/components/InstallApp";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 32 },
@@ -181,6 +182,10 @@ const Index = () => {
                   <MessageCircle className="w-4 h-4" /> WhatsApp
                 </a>
               </Button>
+            </div>
+
+            <div className="mb-10 -mt-6 flex justify-start">
+              <InstallApp prominent />
             </div>
 
             <div className="flex items-center gap-2 mb-4">
