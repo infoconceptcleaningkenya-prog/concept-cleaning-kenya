@@ -216,7 +216,7 @@ const QuoteRequest = () => {
                     <div className="flex items-start gap-3">
                       <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
                       <div className="min-w-0">
-                        <p className="font-semibold text-emerald-900">Google account connected</p>
+                        <p className="font-semibold text-emerald-900">Customer account connected</p>
                         <p className="mt-0.5 truncate text-sm text-emerald-800">{googleName}</p>
                       </div>
                     </div>
