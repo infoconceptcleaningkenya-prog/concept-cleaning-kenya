@@ -18,7 +18,6 @@ import Packages from "./pages/Packages";
 import PackageDetail from "./pages/PackageDetail";
 import Portfolio from "./pages/Portfolio";
 import Booking from "./pages/Booking";
-import QuoteRequest from "./pages/QuoteRequest";
 import Contact from "./pages/Contact";
 import Commercial from "./pages/Commercial";
 import PropertyCare from "./pages/PropertyCare";
@@ -85,7 +84,6 @@ const App = () => (
               <Route path="/pricing" element={<Navigate to="/packages" replace />} />
               <Route path="/portfolio" element={<Portfolio />} />
               <Route path="/booking" element={<Booking />} />
-              <Route path="/quote" element={<QuoteRequest />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/commercial" element={<Commercial />} />
               <Route path="/property-care" element={<PropertyCare />} />

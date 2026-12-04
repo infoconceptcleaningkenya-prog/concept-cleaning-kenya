@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, CheckCircle2, FileText, Gift, Loader2, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ const packageSlug = (bundle: any) => String(bundle.offer_key ?? bundle.title).tr
 
 const PackageDetail = () => {
   const { id = "" } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
   const [bundle, setBundle] = useState<any | null>(null);
@@ -79,10 +80,14 @@ const PackageDetail = () => {
     return `/booking?${params.toString()}`;
   }, [included, bundle, id]);
 
-  const quotationPath = `/quote?package=${encodeURIComponent(bundle?.id ?? id)}`;
+  const quotationPath = bookingPath + (bookingPath.includes("?") ? "&" : "?") + "intent=quotation";
 
   const generateQuotation = () => {
-    navigate(quotationPath);
+    if (user) {
+      navigate(quotationPath);
+      return;
+    }
+    navigate(`/auth?next=${encodeURIComponent(quotationPath)}`);
   };
 
   const reward = bundle ? getRewardTier(Number(bundle.price_value ?? 0)) : null;

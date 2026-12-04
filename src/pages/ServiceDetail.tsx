@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
-import { ArrowRight, FileText, MessageCircle } from "lucide-react";
+import { ArrowRight, MessageCircle } from "lucide-react";
 import { whatsappLink } from "@/lib/whatsapp";
 import { Helmet } from "react-helmet-async";
 
@@ -91,11 +91,6 @@ const ServiceDetail = () => {
                     Book This Service <ArrowRight className="w-4 h-4 ml-2" />
                   </Link>
                 </Button>
-                <Button asChild size="lg" variant="outline" className="border-gold/60 text-background hover:bg-background/10">
-                  <Link to={`/quote?serviceId=${encodeURIComponent(service.id)}&service=${encodeURIComponent(service.name)}`}>
-                    <FileText className="w-4 h-4 mr-2" /> Generate Quote
-                  </Link>
-                </Button>
                 <Button asChild size="lg" className="bg-[hsl(142,70%,45%)] hover:bg-[hsl(142,70%,40%)] text-primary-foreground">
                   <a href={whatsappLink(`Hello, I'm interested in ${service.name}. Can I get a quote?`)} target="_blank" rel="noopener noreferrer">
                     <MessageCircle className="w-4 h-4 mr-2" /> Get Quote on WhatsApp
@@ -141,11 +136,6 @@ const ServiceDetail = () => {
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Button asChild size="lg">
                 <Link to={`/booking?service=${encodeURIComponent(service.name)}`}>Book Now</Link>
-              </Button>
-              <Button asChild size="lg" variant="outline">
-                <Link to={`/quote?serviceId=${encodeURIComponent(service.id)}&service=${encodeURIComponent(service.name)}`}>
-                  <FileText className="w-4 h-4 mr-2" /> Generate Quote
-                </Link>
               </Button>
               <Button asChild size="lg" variant="outline">
                 <Link to="/pricing">View All Pricing</Link>
