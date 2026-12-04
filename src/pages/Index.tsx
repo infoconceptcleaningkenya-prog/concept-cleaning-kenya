@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Shield, Award, Leaf, Clock, MessageCircle, Star, CheckCircle2, Sparkles, Users, Wrench, Heart, ThumbsUp } from "lucide-react";
+import {
+  ArrowRight, ArrowUpRight, Check, Clock3, Home, Building2,
+  Sofa, Bug, MessageCircle, ShieldCheck, Sparkles
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { motion, useInView } from "framer-motion";
+import { motion } from "framer-motion";
 import heroImage from "@/assets/hero-luxury.jpg";
 import { whatsappLink } from "@/lib/whatsapp";
 import RewardsSection from "@/components/RewardsSection";
@@ -11,70 +14,18 @@ import AreasWeServe from "@/components/AreasWeServe";
 import PageHead from "@/components/PageHead";
 import BlogCard from "@/components/BlogCard";
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 32 },
-  visible: (i: number) => ({
-    opacity: 1, y: 0,
-    transition: { delay: i * 0.08, duration: 0.7, ease: [0.2, 0.8, 0.2, 1] as const },
-  }),
+const reveal = {
+  hidden: { opacity: 0, y: 24 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.65, ease: [0.2, 0.8, 0.2, 1] as const } },
 };
 
-const formatPrice = (s: any) => {
-  if (s.price_type === "custom") return "Get Quote";
-  if (s.price_type === "per_unit") return `KES ${Number(s.price_value).toLocaleString()}/${s.pricing_unit || "unit"}`;
-  return `From KES ${Number(s.price_value).toLocaleString()}`;
+const formatPrice = (service: any) => {
+  if (service.price_type === "custom") return "Request a quote";
+  if (service.price_type === "per_unit") return `KES ${Number(service.price_value).toLocaleString()}/${service.pricing_unit || "unit"}`;
+  return `From KES ${Number(service.price_value).toLocaleString()}`;
 };
 
-const trustBadges = [
-  { icon: Star, label: "5.0 Rated" },
-  { icon: Wrench, label: "Pro Equipment" },
-  { icon: Shield, label: "Fully Insured" },
-  { icon: Leaf, label: "Eco-Friendly" },
-  { icon: Clock, label: "Same-Day Service" },
-];
-
-const whyChoose = [
-  { icon: Award, title: "Certified Professionals", desc: "Trained, vetted and background-checked specialists." },
-  { icon: Sparkles, title: "Affordable Premium Service", desc: "Luxury-level results at fair, transparent prices." },
-  { icon: Wrench, title: "Modern Equipment", desc: "Commercial-grade extractors, steamers and detailing kit." },
-  { icon: Leaf, title: "Eco-Friendly Products", desc: "Non-toxic, family and pet-safe cleaning solutions." },
-  { icon: Users, title: "Reliable Team", desc: "Uniformed crews, on-time arrivals, consistent quality." },
-  { icon: Heart, title: "100% Satisfaction Guarantee", desc: "We re-clean free of charge until you're delighted." },
-];
-
-const stats = [
-  { value: 2000, suffix: "+", label: "Happy Clients" },
-  { value: 5000, suffix: "+", label: "Jobs Completed" },
-  { value: 98, suffix: "%", label: "Satisfaction Rate" },
-  { value: 24, suffix: "/7", label: "Support Available" },
-];
-
-const testimonials = [
-  { name: "Amina W.", role: "Kilimani, Nairobi", quote: "Impeccable service. My sofas look brand new. The team was punctual, uniformed and incredibly detailed.", rating: 5 },
-  { name: "Daniel M.", role: "Runda", quote: "By far the most professional cleaning company I've worked with in Nairobi. Worth every shilling.", rating: 5 },
-  { name: "Grace O.", role: "Karen", quote: "They transformed our office overnight. Reliable, discreet and premium end-to-end.", rating: 5 },
-];
-
-const AnimatedCounter = ({ value, suffix }: { value: number; suffix: string }) => {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-80px" });
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (!inView) return;
-    const duration = 1600;
-    const start = performance.now();
-    let raf = 0;
-    const tick = (t: number) => {
-      const p = Math.min(1, (t - start) / duration);
-      const eased = 1 - Math.pow(1 - p, 3);
-      setN(Math.round(value * eased));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [inView, value]);
-  return <span ref={ref}>{n.toLocaleString()}{suffix}</span>;
-};
+const serviceIcons = [Home, Sofa, Building2, Bug];
 
 const Index = () => {
   const [recentWork, setRecentWork] = useState<any[]>([]);
@@ -82,333 +33,219 @@ const Index = () => {
   const [latestPosts, setLatestPosts] = useState<any[]>([]);
 
   useEffect(() => {
+    let active = true;
     Promise.all([
       supabase.from("portfolio_posts").select("*").eq("is_published", true).order("created_at", { ascending: false }).limit(6),
       supabase.from("services").select("*, service_categories(name)").eq("is_active", true).order("name").limit(6),
       supabase.from("blog_posts").select("*").eq("is_published", true).order("published_at", { ascending: false }).limit(3),
     ]).then(([work, svc, blog]) => {
+      if (!active) return;
       setRecentWork(work.data ?? []);
-      setServices((svc.data ?? []).map((s: any) => ({ ...s, category: s.service_categories?.name?.trim() ?? "Other", price_value: Number(s.base_price ?? 0), price_type: s.pricing_model === "variation" ? "range" : s.pricing_model === "per_unit" && s.pricing_unit === "sqm" ? "per_sqm" : s.pricing_model })));
+      setServices((svc.data ?? []).map((s: any) => ({
+        ...s,
+        category: s.service_categories?.name?.trim() ?? "Cleaning",
+        price_value: Number(s.base_price ?? 0),
+        price_type: s.pricing_model === "variation" ? "range" : s.pricing_model === "per_unit" ? "per_unit" : s.pricing_model,
+      })));
       setLatestPosts(blog.data ?? []);
     });
+    return () => { active = false; };
   }, []);
 
   return (
-    <div>
+    <div className="bg-background text-foreground">
       <PageHead
-        title="Premium Cleaning Services Nairobi | Homes, Offices & Cars — Concept"
-        description="Nairobi's premium cleaning company. Sofa, carpet, mattress, office & residential cleaning, pest management and interior car detailing across Nairobi, Kiambu, Machakos & Kajiado."
-        keywords="premium cleaning services Nairobi, luxury cleaning Nairobi, sofa cleaning Nairobi, carpet cleaning Nairobi, office cleaning Nairobi, car detailing Nairobi, Kiambu, Machakos, Kajiado"
+        title="Premium Cleaning Services in Nairobi | Concept Cleaning Services"
+        description="Thoughtful, professional cleaning for homes and businesses across Nairobi and surrounding areas. Explore residential, commercial, upholstery and specialist cleaning."
+        keywords="premium cleaning services Nairobi, residential cleaning, commercial cleaning, sofa cleaning, carpet cleaning, pest control"
         canonical="https://concept-cleaning-kenya.lovable.app"
       />
 
       {/* HERO */}
-      <section className="relative min-h-[100svh] flex items-center overflow-hidden">
-        <div className="absolute inset-0">
-          <img
-            src={heroImage}
-            alt="Professional cleaners working inside a luxury modern Nairobi home"
-            className="w-full h-full object-cover"
-            width={1920}
-            height={1280}
-            loading="eager"
-            fetchPriority="high"
-          />
-          <div className="absolute inset-0 bg-gradient-to-br from-navy-deep/95 via-navy-deep/80 to-navy/70" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,hsl(var(--gold)/0.18),transparent_55%)]" />
-        </div>
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-20 w-full">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }}
-            className="max-w-3xl"
-          >
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/8 border border-gold/30 text-gold text-[11px] font-medium tracking-[0.18em] uppercase mb-8 backdrop-blur">
-              <span className="w-1.5 h-1.5 rounded-full bg-gold" /> Nairobi's Premium Cleaning Company
+      <section className="relative overflow-hidden bg-[#f4f0e8]">
+        <div className="mx-auto grid max-w-[1440px] items-center gap-10 px-5 pb-16 pt-28 sm:px-8 lg:min-h-[720px] lg:grid-cols-[0.92fr_1.08fr] lg:gap-12 lg:px-14 lg:pb-20 lg:pt-24">
+          <motion.div initial="hidden" animate="visible" variants={reveal} className="relative z-10 max-w-2xl">
+            <div className="mb-7 inline-flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8c7045]">
+              <span className="h-px w-9 bg-[#b69a6b]" />
+              A higher standard of care
             </div>
-
-            <h1 className="font-display text-white text-[42px] sm:text-6xl lg:text-7xl font-bold leading-[1.05] tracking-tight mb-6">
-              Premium Cleaning for<br />
-              <span className="text-gold italic font-medium">Homes, Offices</span> &<br />
-              Vehicles.
+            <h1 className="font-display text-[43px] font-medium leading-[1.08] tracking-[-0.045em] text-[#22221f] sm:text-6xl lg:text-[76px]">
+              Come home to <span className="italic text-[#9b8055]">beautifully</span> clean.
             </h1>
-
-            <p className="text-white/75 text-lg sm:text-xl leading-relaxed mb-10 max-w-2xl font-light">
-              Professional sofa, mattress, carpet, office and residential cleaning, pest management and interior car detailing — across Nairobi, Kiambu, Machakos and Kajiado.
+            <p className="mt-7 max-w-xl text-base leading-8 text-[#65625b] sm:text-lg">
+              Considered cleaning for the spaces you live and work in. From detailed home care to specialist upholstery and commercial cleaning, every visit is handled with care.
             </p>
-
-            <div className="flex flex-col sm:flex-row gap-3 mb-12">
-              <Button asChild size="xl" variant="gold">
-                <Link to="/booking">Book a Service <ArrowRight className="w-4 h-4" /></Link>
+            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+              <Button asChild size="xl" className="h-14 rounded-full bg-[#242923] px-8 text-sm font-medium text-white shadow-none hover:bg-[#3b443a]">
+                <Link to="/booking">Arrange a service <ArrowUpRight className="ml-2 h-4 w-4" /></Link>
               </Button>
-              <Button asChild size="xl" variant="outline" className="border-white/30 text-white hover:bg-white hover:text-primary">
-                <Link to="/contact">Get Free Quote</Link>
-              </Button>
-              <Button asChild size="xl" variant="emerald">
-                <a href={whatsappLink("Hello, I would like a free cleaning quote.")} target="_blank" rel="noopener noreferrer">
-                  <MessageCircle className="w-4 h-4" /> WhatsApp
-                </a>
+              <Button asChild size="xl" variant="outline" className="h-14 rounded-full border-[#b9ad99] bg-transparent px-8 text-sm text-[#33332e] hover:bg-white/70">
+                <Link to="/services">Explore our services</Link>
               </Button>
             </div>
-
-            <div className="flex items-center gap-2 mb-4">
-              <div className="flex text-gold">
-                {[...Array(5)].map((_, i) => <Star key={i} className="w-4 h-4 fill-gold" />)}
-              </div>
-              <span className="text-white/70 text-sm">Rated 5.0 by happy clients</span>
-            </div>
-
-            <div className="flex flex-wrap gap-x-6 gap-y-3">
-              {trustBadges.map((b) => (
-                <div key={b.label} className="flex items-center gap-2 text-white/70 text-sm">
-                  <b.icon className="w-4 h-4 text-gold" />
-                  {b.label}
-                </div>
-              ))}
+            <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-[#d8d0c3] pt-6 text-xs tracking-wide text-[#69665f]">
+              <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-[#9b8055]" /> Professional teams</span>
+              <span className="inline-flex items-center gap-2"><Sparkles className="h-4 w-4 text-[#9b8055]" /> Detail-led service</span>
+              <span className="inline-flex items-center gap-2"><Clock3 className="h-4 w-4 text-[#9b8055]" /> Convenient booking</span>
             </div>
           </motion.div>
-        </div>
 
-        <div className="absolute bottom-0 left-0 right-0 gold-divider" />
+          <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.9, delay: 0.12 }} className="relative mx-auto w-full max-w-[760px] lg:ml-auto">
+            <div className="relative aspect-[4/4.2] overflow-hidden rounded-[2px] sm:aspect-[5/4] lg:aspect-[0.98/1]">
+              <img src={heroImage} alt="A beautifully maintained modern home" className="h-full w-full object-cover" width={1200} height={1300} loading="eager" fetchPriority="high" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
+            </div>
+            <div className="absolute -bottom-5 left-4 max-w-[270px] bg-[#fbfaf7] p-5 shadow-[0_18px_55px_rgba(38,34,25,0.13)] sm:-left-8 sm:bottom-10 sm:p-7">
+              <p className="text-[9px] font-semibold uppercase tracking-[0.22em] text-[#9b8055]">The Concept difference</p>
+              <p className="mt-2 font-display text-xl leading-snug text-[#292923] sm:text-2xl">A little more care in every detail.</p>
+              <Link to="/about" className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-[#34382f]">Our approach <ArrowRight className="h-3.5 w-3.5" /></Link>
+            </div>
+            <div className="absolute -right-2 top-7 hidden h-24 w-24 border border-white/70 sm:block lg:-right-5" />
+          </motion.div>
+        </div>
       </section>
+
+      {/* SERVICE STRIP */}
+      <div className="border-y border-[#e8e2d8] bg-[#fbfaf7]">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-5 py-5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#777168] sm:gap-x-12 sm:py-6">
+          <span>Residential care</span><span className="hidden h-1 w-1 rounded-full bg-[#b69a6b] sm:block" />
+          <span>Commercial spaces</span><span className="hidden h-1 w-1 rounded-full bg-[#b69a6b] sm:block" />
+          <span>Upholstery & carpets</span><span className="hidden h-1 w-1 rounded-full bg-[#b69a6b] sm:block" />
+          <span>Specialist cleaning</span>
+        </div>
+      </div>
 
       {/* SERVICES */}
-      <section className="section-padding bg-surface">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14">
-            <div className="max-w-xl">
-              <p className="text-gold text-xs font-semibold tracking-[0.24em] uppercase mb-4">Our Services</p>
-              <h2 className="font-display text-4xl sm:text-5xl font-bold text-foreground">A complete cleaning suite.</h2>
+      <section className="bg-[#fbfaf7] px-5 py-20 sm:px-8 sm:py-28 lg:px-14">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div className="max-w-2xl">
+              <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#9b8055]">What we take care of</p>
+              <h2 className="font-display text-4xl font-medium leading-tight tracking-[-0.035em] text-[#282923] sm:text-5xl">Thoughtful care for every space.</h2>
             </div>
-            <Link to="/services" className="hidden sm:inline-flex items-center gap-2 text-primary font-medium text-sm hover:text-gold transition-colors">
-              View all services <ArrowRight className="w-4 h-4" />
-            </Link>
+            <Link to="/services" className="inline-flex items-center gap-2 pb-1 text-xs font-semibold text-[#383a33] hover:text-[#9b8055]">View all services <ArrowUpRight className="h-4 w-4" /></Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {services.map((service, i) => (
-              <motion.div
-                key={service.id}
-                custom={i}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, margin: "-80px" }}
-                variants={fadeUp}
-                className="group p-8 rounded-3xl bg-card border border-border/60 hover-lift flex flex-col"
-              >
-                <div className="flex items-start justify-between mb-4">
-                  <h3 className="font-display font-semibold text-xl text-foreground">{service.name}</h3>
-                  <span className="text-[11px] font-semibold tracking-wider uppercase text-gold-dark bg-gold/10 px-3 py-1 rounded-full whitespace-nowrap">
-                    {formatPrice(service)}
-                  </span>
-                </div>
-                <p className="text-muted-foreground text-sm leading-relaxed mb-6 line-clamp-3 flex-1">{service.description}</p>
-                <div className="flex gap-2">
-                  <Button asChild variant="outline" size="sm" className="flex-1">
-                    <Link to={`/services/${service.slug}`}>Learn More</Link>
-                  </Button>
-                  <Button asChild size="sm" className="flex-1">
-                    <Link to={`/booking?service=${encodeURIComponent(service.name)}`}>Book</Link>
-                  </Button>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      {/* WHY CHOOSE US */}
-      <section className="section-padding bg-background">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <p className="text-gold text-xs font-semibold tracking-[0.24em] uppercase mb-4">Why Choose Concept</p>
-            <h2 className="font-display text-4xl sm:text-5xl font-bold text-foreground mb-5">Why Nairobi chooses Concept Cleaning Services.</h2>
-            <p className="text-muted-foreground text-lg">From sofa, carpet and deep cleaning to car detailing, our trained team serves homes and businesses across Nairobi, Kiambu, Kajiado and Machakos.</p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {whyChoose.map((item, i) => (
-              <motion.div
-                key={item.title}
-                custom={i}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, margin: "-80px" }}
-                variants={fadeUp}
-                className="group p-8 rounded-3xl bg-card border border-border/60 hover-lift"
-              >
-                <div className="w-14 h-14 rounded-2xl bg-primary/5 border border-primary/10 flex items-center justify-center mb-6 group-hover:bg-primary group-hover:border-primary transition-colors">
-                  <item.icon className="w-6 h-6 text-primary group-hover:text-gold transition-colors" />
-                </div>
-                <h3 className="font-display font-semibold text-xl text-foreground mb-2">{item.title}</h3>
-                <p className="text-muted-foreground text-sm leading-relaxed">{item.desc}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* STATS */}
-      <section className="relative py-24 sm:py-32 bg-navy text-white overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,hsl(var(--gold)/0.15),transparent_60%)]" />
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-14">
-            <p className="text-gold text-xs font-semibold tracking-[0.24em] uppercase mb-4">By The Numbers</p>
-            <h2 className="font-display text-4xl sm:text-5xl font-bold text-white">Trusted across Nairobi.</h2>
-          </div>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
-            {stats.map((s) => (
-              <div key={s.label} className="text-center">
-                <div className="font-display text-5xl sm:text-6xl font-bold text-gold mb-2 tabular-nums">
-                  <AnimatedCounter value={s.value} suffix={s.suffix} />
-                </div>
-                <p className="text-white/60 text-sm uppercase tracking-wider">{s.label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* GALLERY / BEFORE-AFTER */}
-      {recentWork.length > 0 && (
-        <section className="section-padding bg-background">
-          <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14">
-              <div className="max-w-xl">
-                <p className="text-gold text-xs font-semibold tracking-[0.24em] uppercase mb-4">Before & After</p>
-                <h2 className="font-display text-4xl sm:text-5xl font-bold text-foreground">Real transformations.</h2>
-              </div>
-              <Link to="/portfolio" className="hidden sm:inline-flex items-center gap-2 text-primary font-medium text-sm hover:text-gold transition-colors">
-                Open full gallery <ArrowRight className="w-4 h-4" />
-              </Link>
+          {services.length > 0 ? (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {services.map((service, index) => {
+                const Icon = serviceIcons[index % serviceIcons.length];
+                return (
+                  <motion.article key={service.id} initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.12 }} variants={reveal} className="group bg-white">
+                    <Link to={`/services/${service.slug}`} className="block">
+                      <div className="relative aspect-[1.28/1] overflow-hidden bg-[#e8e3da]">
+                        <img src={service.image_url || service.image || heroImage} alt={service.name} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" loading="lazy" />
+                        <span className="absolute left-5 top-5 bg-[#fbfaf7]/95 px-3 py-2 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#776448]">{service.category}</span>
+                        <span className="absolute bottom-4 right-4 grid h-10 w-10 place-items-center rounded-full bg-[#fbfaf7] text-[#34382f] transition-transform group-hover:-translate-y-1"><ArrowUpRight className="h-4 w-4" /></span>
+                      </div>
+                      <div className="border border-t-0 border-[#e9e4db] p-6 sm:p-7">
+                        <div className="flex items-start justify-between gap-4">
+                          <h3 className="font-display text-2xl font-medium text-[#292a24]">{service.name}</h3>
+                          <Icon className="mt-1 h-5 w-5 shrink-0 text-[#a58a5e]" />
+                        </div>
+                        <p className="mt-3 line-clamp-2 min-h-[48px] text-sm leading-6 text-[#77736a]">{service.description}</p>
+                        <div className="mt-6 flex items-center justify-between border-t border-[#eee9e1] pt-4">
+                          <span className="text-xs font-semibold text-[#5d594f]">{formatPrice(service)}</span>
+                          <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8d744e]">Discover</span>
+                        </div>
+                      </div>
+                    </Link>
+                  </motion.article>
+                );
+              })}
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {recentWork.slice(0, 6).map((item, i) => (
-                <motion.div
-                  key={item.id}
-                  custom={i}
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true, margin: "-80px" }}
-                  variants={fadeUp}
-                  className="group rounded-3xl overflow-hidden bg-card border border-border/60 hover-lift"
-                >
-                  <div className="grid grid-cols-2 aspect-[3/2] relative">
-                    <div className="relative overflow-hidden">
-                      {item.before_image_url ? (
-                        <img src={item.before_image_url} alt={`Before ${item.title}`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy" />
-                      ) : <div className="w-full h-full bg-muted" />}
-                      <span className="absolute top-3 left-3 text-[10px] font-semibold tracking-wider uppercase bg-white/90 text-primary px-2.5 py-1 rounded-full">Before</span>
-                    </div>
-                    <div className="relative overflow-hidden">
-                      {item.after_image_url ? (
-                        <img src={item.after_image_url} alt={`After ${item.title}`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" loading="lazy" />
-                      ) : <div className="w-full h-full bg-muted" />}
-                      <span className="absolute top-3 left-3 text-[10px] font-semibold tracking-wider uppercase bg-gold text-primary px-2.5 py-1 rounded-full">After</span>
-                    </div>
-                  </div>
-                  <div className="p-5">
-                    <div className="flex items-center justify-between mb-1">
-                      <h3 className="font-display font-semibold text-base text-foreground">{item.title}</h3>
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider">{item.category}</span>
-                    </div>
-                    <p className="text-muted-foreground text-sm line-clamp-1">{item.description}</p>
-                  </div>
-                </motion.div>
+          ) : (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {["Residential cleaning", "Upholstery & carpet care", "Commercial cleaning"].map((name, i) => (
+                <Link key={name} to="/services" className="group bg-white">
+                  <div className="aspect-[1.28/1] overflow-hidden bg-[#e8e3da]"><img src={heroImage} alt="" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" /></div>
+                  <div className="border border-t-0 border-[#e9e4db] p-6"><p className="font-display text-2xl text-[#292a24]">{name}</p><span className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-[#8d744e]">Explore service <ArrowRight className="h-3.5 w-3.5" /></span></div>
+                </Link>
               ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* EDITORIAL BRAND SECTION */}
+      <section className="overflow-hidden bg-[#e9e4da]">
+        <div className="mx-auto grid max-w-[1440px] items-center lg:grid-cols-2">
+          <div className="order-2 px-6 py-16 sm:px-12 sm:py-24 lg:order-1 lg:px-20 lg:py-28">
+            <p className="mb-5 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8f744b]">More than a clean</p>
+            <h2 className="max-w-xl font-display text-4xl font-medium leading-[1.12] tracking-[-0.04em] text-[#292a24] sm:text-5xl">Your space deserves a considered standard of care.</h2>
+            <p className="mt-6 max-w-lg text-sm leading-7 text-[#6e6a61] sm:text-base">
+              We bring together trained people, the right equipment and a thoughtful approach to help homes and workplaces feel their very best.
+            </p>
+            <ul className="mt-8 space-y-4 text-sm text-[#484941]">
+              {["Professional teams and specialist equipment", "Service recommendations shaped around your space", "Clear communication from booking to completion"].map(item => <li key={item} className="flex items-start gap-3"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#987b4f]" />{item}</li>)}
+            </ul>
+            <Button asChild className="mt-9 h-12 rounded-full bg-[#292d26] px-7 text-xs text-white hover:bg-[#41483c]"><Link to="/about">Get to know Concept <ArrowUpRight className="ml-2 h-4 w-4" /></Link></Button>
+          </div>
+          <div className="order-1 min-h-[360px] lg:order-2 lg:h-full">
+            <img src={heroImage} alt="Elegant interior cared for by Concept Cleaning Services" className="h-full min-h-[420px] w-full object-cover lg:min-h-[680px]" loading="lazy" />
+          </div>
+        </div>
+      </section>
+
+      {/* HOW IT WORKS */}
+      <section className="bg-[#fbfaf7] px-5 py-20 sm:px-8 sm:py-24 lg:px-14">
+        <div className="mx-auto max-w-7xl">
+          <div className="mx-auto mb-14 max-w-xl text-center">
+            <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#9b8055]">A simple process</p>
+            <h2 className="font-display text-4xl font-medium tracking-[-0.035em] text-[#282923] sm:text-5xl">Care, made convenient.</h2>
+          </div>
+          <div className="grid gap-8 md:grid-cols-3">
+            {[
+              { n: "01", title: "Choose your service", desc: "Explore our services and find the right care for your home or workplace." },
+              { n: "02", title: "Tell us what you need", desc: "Share a few details and choose a convenient date for your booking request." },
+              { n: "03", title: "We take it from here", desc: "Our team follows up to confirm the details and prepare for your visit." },
+            ].map(step => <div key={step.n} className="border-t border-[#cfc5b5] pt-6"><span className="font-display text-3xl italic text-[#a38a62]">{step.n}</span><h3 className="mt-5 font-display text-2xl text-[#292a24]">{step.title}</h3><p className="mt-3 max-w-sm text-sm leading-7 text-[#77736a]">{step.desc}</p></div>)}
+          </div>
+        </div>
+      </section>
+
+      {/* PORTFOLIO */}
+      {recentWork.length > 0 && (
+        <section className="bg-white px-5 py-20 sm:px-8 sm:py-24 lg:px-14">
+          <div className="mx-auto max-w-7xl">
+            <div className="mb-12 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+              <div><p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#9b8055]">Selected work</p><h2 className="font-display text-4xl font-medium tracking-[-0.035em] text-[#282923] sm:text-5xl">The difference is in the detail.</h2></div>
+              <Link to="/portfolio" className="inline-flex items-center gap-2 text-xs font-semibold text-[#383a33]">View our work <ArrowUpRight className="h-4 w-4" /></Link>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {recentWork.slice(0, 6).map(item => <Link to="/portfolio" key={item.id} className="group">
+                <div className="relative aspect-[1.18/1] overflow-hidden bg-[#e8e3da]">
+                  <img src={item.after_image_url || item.image_url || heroImage} alt={item.title || "Completed cleaning project"} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy" />
+                  <span className="absolute bottom-4 left-4 bg-[#fbfaf7]/95 px-3 py-2 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#625844]">{item.category || "Our work"}</span>
+                </div>
+                <div className="flex items-center justify-between gap-4 py-4"><h3 className="font-display text-xl text-[#292a24]">{item.title}</h3><ArrowUpRight className="h-4 w-4 shrink-0 text-[#9b8055]" /></div>
+              </Link>)}
             </div>
           </div>
         </section>
       )}
 
-      {/* TESTIMONIALS */}
-      <section className="section-padding bg-surface">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center max-w-2xl mx-auto mb-14">
-            <p className="text-gold text-xs font-semibold tracking-[0.24em] uppercase mb-4">Client Testimonials</p>
-            <h2 className="font-display text-4xl sm:text-5xl font-bold text-foreground">Words from our clients.</h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {testimonials.map((t, i) => (
-              <motion.figure
-                key={t.name}
-                custom={i}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                variants={fadeUp}
-                className="p-8 rounded-3xl bg-card border border-border/60 hover-lift flex flex-col"
-              >
-                <div className="flex text-gold mb-5">
-                  {[...Array(t.rating)].map((_, k) => <Star key={k} className="w-4 h-4 fill-gold" />)}
-                </div>
-                <blockquote className="font-display text-lg leading-relaxed text-foreground mb-6 flex-1">
-                  "{t.quote}"
-                </blockquote>
-                <figcaption className="flex items-center gap-3 pt-5 border-t border-border/60">
-                  <div className="w-11 h-11 rounded-full bg-primary text-gold font-display font-bold flex items-center justify-center">
-                    {t.name.charAt(0)}
-                  </div>
-                  <div>
-                    <div className="font-semibold text-sm text-foreground">{t.name}</div>
-                    <div className="text-xs text-muted-foreground">{t.role} · Google Review</div>
-                  </div>
-                </figcaption>
-              </motion.figure>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* AREAS */}
       <AreasWeServe />
-
-      {/* REWARDS / OFFERS */}
       <RewardsSection />
 
-      {/* BLOG */}
       {latestPosts.length > 0 && (
-        <section className="section-padding bg-background">
-          <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14">
-              <div className="max-w-xl">
-                <p className="text-gold text-xs font-semibold tracking-[0.24em] uppercase mb-4">Journal</p>
-                <h2 className="font-display text-4xl sm:text-5xl font-bold text-foreground">Latest insights.</h2>
-              </div>
-              <Link to="/blog" className="hidden sm:inline-flex items-center gap-2 text-primary font-medium text-sm hover:text-gold transition-colors">
-                Read all articles <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {latestPosts.map((p) => <BlogCard key={p.id} post={p} />)}
-            </div>
+        <section className="bg-[#fbfaf7] px-5 py-20 sm:px-8 sm:py-24 lg:px-14">
+          <div className="mx-auto max-w-7xl">
+            <div className="mb-12 flex items-end justify-between gap-5"><div><p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#9b8055]">From the journal</p><h2 className="font-display text-4xl font-medium text-[#282923] sm:text-5xl">Ideas for better spaces.</h2></div><Link to="/blog" className="hidden items-center gap-2 text-xs font-semibold text-[#383a33] sm:inline-flex">All articles <ArrowUpRight className="h-4 w-4" /></Link></div>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{latestPosts.map(post => <BlogCard key={post.id} post={post} />)}</div>
           </div>
         </section>
       )}
 
       {/* FINAL CTA */}
-      <section className="relative py-24 sm:py-32 bg-navy-deep text-white overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,hsl(var(--gold)/0.18),transparent_60%)]" />
-        <div className="relative max-w-3xl mx-auto text-center px-4 sm:px-6">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-gold/30 text-gold text-[11px] font-medium tracking-[0.18em] uppercase mb-8">
-            <ThumbsUp className="w-3.5 h-3.5" /> Same-Day Booking Available
-          </div>
-          <h2 className="font-display text-4xl sm:text-6xl font-bold mb-6 leading-tight">
-            Ready for a spotless<br />
-            <span className="text-gold italic font-medium">home or office?</span>
-          </h2>
-          <p className="text-white/70 mb-10 text-lg max-w-xl mx-auto">
-            Book in under a minute. Our team will confirm your appointment on WhatsApp within the hour.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Button asChild size="xl" variant="gold">
-              <Link to="/booking">Book Now <ArrowRight className="w-4 h-4" /></Link>
-            </Button>
-            <Button asChild size="xl" variant="emerald">
-              <a href={whatsappLink("Hello, I would like to book a cleaning service")} target="_blank" rel="noopener noreferrer">
-                <MessageCircle className="w-4 h-4" /> WhatsApp Us
-              </a>
-            </Button>
+      <section className="bg-[#262b25] px-5 py-20 text-center text-[#fbfaf7] sm:px-8 sm:py-28">
+        <div className="mx-auto max-w-3xl">
+          <p className="mb-5 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#c5aa7c]">Let us take care of the details</p>
+          <h2 className="font-display text-4xl font-medium leading-tight tracking-[-0.04em] sm:text-6xl">Make room for what matters.</h2>
+          <p className="mx-auto mt-6 max-w-xl text-sm leading-7 text-white/65 sm:text-base">Tell us what your space needs. We will help you find the right service and arrange a convenient visit.</p>
+          <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+            <Button asChild size="xl" className="h-14 rounded-full bg-[#c4a779] px-8 text-sm font-semibold text-[#242820] hover:bg-[#d2b98f]"><Link to="/booking">Book a service <ArrowUpRight className="ml-2 h-4 w-4" /></Link></Button>
+            <Button asChild size="xl" variant="outline" className="h-14 rounded-full border-white/35 bg-transparent px-8 text-sm text-white hover:bg-white/10"><a href={whatsappLink("Hello, I would like to enquire about Concept Cleaning Services.")} target="_blank" rel="noopener noreferrer"><MessageCircle className="mr-2 h-4 w-4" /> WhatsApp us</a></Button>
           </div>
         </div>
       </section>
