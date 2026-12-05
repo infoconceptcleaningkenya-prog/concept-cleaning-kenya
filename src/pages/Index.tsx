@@ -25,6 +25,11 @@ const formatPrice = (s: any) => {
   return `From KES ${Number(s.price_value).toLocaleString()}`;
 };
 
+const serviceHighlights = (description = "") => {
+  const match = description.match(/Includes?:\\s*(.*)/i);
+  return match ? match[1].split(/[,;•|]/).map((item) => item.trim()).filter(Boolean) : [];
+};
+
 const trustBadges = [
   { icon: Star, label: "5.0 Rated" },
   { icon: Wrench, label: "Pro Equipment" },
@@ -114,7 +119,7 @@ const Index = () => {
             loading="eager"
             fetchPriority="high"
           />
-          <div className="absolute inset-0 bg-gradient-to-br from-navy-deep/95 via-navy-deep/80 to-navy/70" />
+          <div className="absolute inset-0" style={{ background: "var(--hero-gradient)" }} />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,hsl(var(--gold)/0.18),transparent_55%)]" />
         </div>
 
@@ -203,7 +208,17 @@ const Index = () => {
                     {formatPrice(service)}
                   </span>
                 </div>
-                <p className="text-muted-foreground text-sm leading-relaxed mb-6 line-clamp-3 flex-1">{service.description}</p>
+                <p className="text-muted-foreground text-sm leading-relaxed mb-3 line-clamp-2">{service.description?.split(/Includes?:/i)[0]?.trim()}</p>
+                {serviceHighlights(service.description || "").length > 0 && (
+                  <ul className="space-y-1.5 mb-5">
+                    {serviceHighlights(service.description || "").slice(0, 3).map((item) => (
+                      <li key={item} className="flex items-start gap-2 text-sm text-foreground/80">
+                        <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <div className="flex gap-2">
                   <Button asChild variant="outline" size="sm" className="flex-1">
                     <Link to={`/services/${service.slug}`}>Learn More</Link>
