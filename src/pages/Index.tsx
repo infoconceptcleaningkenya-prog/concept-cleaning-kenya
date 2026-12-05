@@ -26,7 +26,7 @@ const formatPrice = (s: any) => {
 };
 
 const serviceHighlights = (description = "") => {
-  const match = description.match(/Includes?:\\s*(.*)/i);
+  const match = description.match(/Includes?:\s*(.*)/i);
   return match ? match[1].split(/[,;•|]/).map((item) => item.trim()).filter(Boolean) : [];
 };
 
