@@ -45,7 +45,7 @@ const Services = () => {
         canonical="https://concept-cleaning-kenya.lovable.app/services"
       />
 
-      <section className="section-padding bg-foreground text-background pt-24 sm:pt-32">
+      <section className="section-padding forest-surface text-white pt-24 sm:pt-32">
         <div className="max-w-7xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl">
             <h1 className="text-4xl sm:text-5xl font-extrabold mb-4">Our <span className="text-primary">Services</span></h1>
