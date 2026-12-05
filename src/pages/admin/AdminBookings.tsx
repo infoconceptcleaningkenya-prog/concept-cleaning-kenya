@@ -181,7 +181,7 @@ const AdminBookings = () => {
         client_id: requestClientBooking.client_id ?? null,
       });
       if (error) throw error;
-      let phone = phoneRaw.replace(/\s+/g, "").replace(/^0/, "254").replace(/^\\+/, "");
+      let phone = phoneRaw.replace(/\s+/g, "").replace(/^0/, "254").replace(/^\+/, "");
       if (!phone.startsWith("254")) phone = "254" + phone;
       const signUrl = "https://www.conceptcleaningservices.co.ke/sign?token=" + encodeURIComponent(token);
       const message = [
