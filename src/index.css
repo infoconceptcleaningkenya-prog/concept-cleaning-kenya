@@ -6,93 +6,100 @@
 
 @layer base {
   :root {
-    /* Warm ivory canvas */
-    --background: 40 33% 97%;
-    /* Charcoal text */
-    --foreground: 30 8% 13%;
+    /* Core palette */
+    --bg-header: #141413;
+    --bg-hero: #17492E;
+    --bg-light: #F6F4EF;
+    --accent-gold: #D6A63A;
+    --accent-gold-hover: #B98C28;
+    --accent-terracotta: #B85A3A;
+    --text-primary: #FFFFFF;
+    --text-body: #D5E2DA;
+    --text-dark: #181816;
+    --border-forest: #275D40;
 
-    --card: 40 30% 99%;
-    --card-foreground: 30 8% 13%;
+    /* Premium depth and finish */
+    --hero-gradient: radial-gradient(circle at 80% 15%, rgba(214, 166, 58, 0.12) 0%, rgba(23, 73, 46, 0) 55%),
+                     linear-gradient(165deg, #17492E 0%, #0F3320 100%);
+    --gold-sheen: linear-gradient(135deg, #E2B852 0%, #D6A63A 55%, #B98C28 100%);
+    --glass-header: rgba(20, 20, 19, 0.88);
+    --glass-card: rgba(255, 255, 255, 0.04);
+    --border-gold-subtle: rgba(214, 166, 58, 0.32);
+    --shadow-gold: 0 10px 28px -6px rgba(214, 166, 58, 0.28);
+    --shadow-elevated: 0 20px 40px -15px rgba(10, 28, 18, 0.45);
 
-    --popover: 40 30% 99%;
-    --popover-foreground: 30 8% 13%;
-
-    /* Charcoal primary */
-    --primary: 30 8% 15%;
-    --primary-foreground: 40 33% 97%;
-
-    /* Soft warm neutral */
-    --secondary: 36 22% 93%;
-    --secondary-foreground: 30 8% 13%;
-
-    --muted: 36 22% 93%;
-    --muted-foreground: 30 5% 43%;
-
-    /* Champagne accent */
-    --accent: 38 45% 91%;
-    --accent-foreground: 34 35% 31%;
-
-    --destructive: 0 72% 48%;
+    /* Shadcn / Tailwind HSL tokens mapped to the requested palette */
+    --background: 40 23% 95%;
+    --foreground: 60 4% 9%;
+    --card: 40 23% 97%;
+    --card-foreground: 60 4% 9%;
+    --popover: 40 23% 97%;
+    --popover-foreground: 60 4% 9%;
+    --primary: 145 52% 19%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 145 18% 91%;
+    --secondary-foreground: 60 4% 9%;
+    --muted: 40 12% 90%;
+    --muted-foreground: 145 10% 32%;
+    --accent: 42 65% 53%;
+    --accent-foreground: 60 4% 9%;
+    --destructive: 13 52% 47%;
     --destructive-foreground: 0 0% 100%;
-
-    --border: 36 14% 86%;
-    --input: 36 14% 86%;
-    --ring: 38 42% 62%;
-
+    --border: 145 20% 82%;
+    --input: 145 20% 82%;
+    --ring: 42 65% 53%;
     --radius: 1.25rem;
 
-    /* Existing component colour names retained as theme aliases */
-    --navy: 30 8% 15%;
-    --navy-light: 30 7% 25%;
-    --navy-deep: 30 9% 10%;
-    --emerald: 38 42% 55%;
-    --emerald-dark: 36 40% 44%;
-    --gold: 38 43% 62%;
-    --gold-light: 40 50% 86%;
-    --gold-dark: 35 40% 44%;
-    --cream: 40 33% 97%;
-    --surface: 38 25% 94%;
+    /* Existing component colour names retained as compatible aliases */
+    --navy: 145 52% 19%;
+    --navy-light: 145 40% 26%;
+    --navy-deep: 60 2% 8%;
+    --emerald: 145 52% 19%;
+    --emerald-dark: 145 58% 13%;
+    --gold: 42 65% 53%;
+    --gold-light: 43 65% 85%;
+    --gold-dark: 42 64% 44%;
+    --cream: 40 23% 95%;
+    --surface: 40 18% 92%;
+    --terracotta: 13 52% 47%;
+    --terracotta-dark: 13 55% 39%;
+    --terracotta-light: 13 45% 91%;
 
-    /* Backward-compatible aliases */
-    --terracotta: 38 43% 62%;
-    --terracotta-dark: 35 40% 44%;
-    --terracotta-light: 40 50% 90%;
+    /* Palette-matched elevation */
+    --shadow-soft: 0 20px 50px -20px rgba(10, 28, 18, 0.24);
+    --shadow-card: 0 8px 30px -12px rgba(10, 28, 18, 0.16);
+    --shadow-glow: var(--shadow-gold);
 
-    /* Soft, neutral shadows */
-    --shadow-soft: 0 20px 50px -20px hsl(30 8% 15% / 0.13);
-    --shadow-card: 0 8px 30px -12px hsl(30 8% 15% / 0.08);
-    --shadow-glow: 0 30px 80px -30px hsl(30 8% 15% / 0.22);
-
-    --sidebar-background: 30 9% 10%;
-    --sidebar-foreground: 40 25% 94%;
-    --sidebar-primary: 38 43% 62%;
-    --sidebar-primary-foreground: 30 8% 15%;
-    --sidebar-accent: 30 7% 18%;
-    --sidebar-accent-foreground: 40 25% 94%;
-    --sidebar-border: 30 7% 23%;
-    --sidebar-ring: 38 43% 62%;
+    --sidebar-background: 60 2% 8%;
+    --sidebar-foreground: 145 18% 91%;
+    --sidebar-primary: 42 65% 53%;
+    --sidebar-primary-foreground: 60 4% 9%;
+    --sidebar-accent: 145 18% 17%;
+    --sidebar-accent-foreground: 145 18% 91%;
+    --sidebar-border: 145 20% 24%;
+    --sidebar-ring: 42 65% 53%;
   }
 
   .dark {
-    --background: 30 9% 9%;
-    --foreground: 40 25% 94%;
-    --card: 30 8% 13%;
-    --card-foreground: 40 25% 94%;
-    --popover: 30 8% 13%;
-    --popover-foreground: 40 25% 94%;
-    --primary: 38 43% 62%;
-    --primary-foreground: 30 8% 15%;
-    --secondary: 30 7% 18%;
-    --secondary-foreground: 40 25% 94%;
-    --muted: 30 7% 18%;
-    --muted-foreground: 36 12% 69%;
-    --accent: 30 7% 21%;
-    --accent-foreground: 38 43% 72%;
-    --destructive: 0 62% 38%;
+    --background: 60 2% 8%;
+    --foreground: 40 23% 95%;
+    --card: 60 2% 11%;
+    --card-foreground: 40 23% 95%;
+    --popover: 60 2% 11%;
+    --popover-foreground: 40 23% 95%;
+    --primary: 42 65% 53%;
+    --primary-foreground: 60 4% 9%;
+    --secondary: 145 18% 17%;
+    --secondary-foreground: 40 23% 95%;
+    --muted: 145 18% 17%;
+    --muted-foreground: 145 12% 70%;
+    --accent: 145 20% 22%;
+    --accent-foreground: 42 65% 65%;
+    --destructive: 13 52% 40%;
     --destructive-foreground: 0 0% 100%;
-    --border: 30 7% 23%;
-    --input: 30 7% 23%;
-    --ring: 38 43% 62%;
+    --border: 145 20% 24%;
+    --input: 145 20% 24%;
+    --ring: 42 65% 53%;
   }
 }
 
@@ -123,17 +130,17 @@
   }
 
   .glass {
-    background: hsl(var(--background) / 0.72);
+    background: var(--glass-header);
     backdrop-filter: saturate(180%) blur(18px);
     -webkit-backdrop-filter: saturate(180%) blur(18px);
-    border-bottom: 1px solid hsl(var(--border) / 0.6);
+    border-bottom: 1px solid var(--border-gold-subtle);
   }
 
   .glass-dark {
-    background: hsl(var(--navy-deep) / 0.55);
+    background: var(--glass-card);
     backdrop-filter: saturate(180%) blur(20px);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
-    border: 1px solid hsl(0 0% 100% / 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.08);
   }
 
   .section-padding {
@@ -145,7 +152,7 @@
   }
 
   .gold-divider {
-    background: linear-gradient(90deg, transparent, hsl(var(--gold) / 0.8), transparent);
+    background: linear-gradient(90deg, transparent, rgba(214, 166, 58, 0.8), transparent);
     height: 1px;
   }
 
@@ -154,6 +161,6 @@
   }
   .hover-lift:hover {
     transform: translateY(-4px);
-    box-shadow: var(--shadow-soft);
+    box-shadow: var(--shadow-elevated);
   }
 }
