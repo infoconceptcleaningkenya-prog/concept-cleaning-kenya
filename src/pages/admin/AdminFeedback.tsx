@@ -33,7 +33,7 @@ const AdminFeedback = () => {
   const load = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase
-      .from("customer_feedback")
+      .from("customer_feedback" as any)
       .select("id, booking_id, client_name, rating, comment, service_name, source, is_complaint, public_display_consent, publication_status, is_featured, created_at")
       .order("created_at", { ascending: false });
     if (error) {
@@ -56,7 +56,7 @@ const AdminFeedback = () => {
         ? { approved_by: auth.user?.id ?? null, approved_at: new Date().toISOString() }
         : {}),
     };
-    const { error } = await supabase.from("customer_feedback").update(payload).eq("id", item.id);
+    const { error } = await supabase.from("customer_feedback" as any).update(payload).eq("id", item.id);
     setSavingId(null);
     if (error) {
       toast.error("Feedback update failed", { description: error.message });
