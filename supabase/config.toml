@@ -1,1 +1,4 @@
 project_id = "bauvxqckhcymtdbttafv"
+
+[functions.submit-client-review]
+verify_jwt = false
