@@ -160,20 +160,41 @@ export default function ClientSignature() {
   };
 
   const submit = async () => {
-    if (!consent || !hasSigned || !booking) return;
+    if (!consent || !hasSigned || !booking || submitting) return;
+    if (!SUPABASE_URL) {
+      setError('The signature service is temporarily unavailable. Please contact Concept Cleaning Services.');
+      return;
+    }
+
+    const canvas = canvasRef.current;
+    if (!canvas) {
+      setError('Your signature could not be read. Please sign again.');
+      return;
+    }
+
     setSubmitting(true);
+    setError('');
     try {
-      const signature = canvasRef.current!.toDataURL('image/png');
-      const res = await fetch(`${SUPABASE_URL}/functions/v1/submit-client-signature`, {
+      const signature = canvas.toDataURL('image/png');
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/submit-client-signature`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token, signature, clientName: booking.client_name }),
       });
-      const data = await res.json();
-      if (data.error) throw new Error(data.error);
+
+      let data: any;
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error('The signature service returned an invalid response. Please try again.');
+      }
+
+      if (!response.ok || data?.error || data?.success !== true) {
+        throw new Error(data?.error || 'Unable to submit your signature. Please try again.');
+      }
       setSuccess(true);
     } catch (err: any) {
-      setError(err.message || 'Failed to submit');
+      setError(err?.message || 'Failed to submit your signature. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -186,20 +207,42 @@ export default function ClientSignature() {
   );
 
   const submitReview = async () => {
-    if (!reviewRating || !token || reviewSubmitting) return;
+    if (!Number.isInteger(reviewRating) || reviewRating < 1 || reviewRating > 5 || !token || reviewSubmitting || reviewSubmitted) return;
+    if (!SUPABASE_URL) {
+      setReviewError('Feedback is temporarily unavailable. Please try again later.');
+      return;
+    }
+
     setReviewSubmitting(true);
     setReviewError('');
     try {
       const response = await fetch(`${SUPABASE_URL}/functions/v1/submit-client-review`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, rating: reviewRating, comment: reviewComment.trim(), publicDisplayConsent: reviewPublicConsent }),
+        body: JSON.stringify({
+          token,
+          rating: reviewRating,
+          comment: reviewComment.trim().slice(0, 1200),
+          publicDisplayConsent: reviewPublicConsent === true,
+        }),
       });
-      const result = await response.json();
-      if (!response.ok || result.error) throw new Error(result.error || 'Unable to submit feedback');
+
+      let result: any;
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error('The feedback service returned an invalid response. Please try again.');
+      }
+
+      if (response.status === 409) {
+        throw new Error(result?.error || 'Feedback has already been submitted for this booking.');
+      }
+      if (!response.ok || result?.error || result?.success !== true) {
+        throw new Error(result?.error || 'Unable to submit feedback. Please try again.');
+      }
       setReviewSubmitted(true);
     } catch (err: any) {
-      setReviewError(err.message || 'Unable to submit feedback. Please try again.');
+      setReviewError(err?.message || 'Unable to submit feedback. Please try again.');
     } finally {
       setReviewSubmitting(false);
     }
@@ -230,18 +273,18 @@ export default function ClientSignature() {
               </div>
               <div className="flex justify-center gap-2" role="group" aria-label="Rate your experience">
                 {[1, 2, 3, 4, 5].map(value => (
-                  <button key={value} type="button" onClick={() => setReviewRating(value)} aria-label={`${value} star${value === 1 ? '' : 's'}`} aria-pressed={reviewRating === value} className="rounded p-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                  <button key={value} type="button" onClick={() => setReviewRating(value)} disabled={reviewSubmitting} aria-label={`${value} star${value === 1 ? '' : 's'}`} aria-pressed={reviewRating === value} className="rounded p-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50">
                     <Star className={`h-8 w-8 ${value <= reviewRating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`} />
                   </button>
                 ))}
               </div>
-              <textarea value={reviewComment} onChange={e => setReviewComment(e.target.value)} maxLength={1200} rows={4} placeholder="Tell us what went well or what we could improve (optional)" className="w-full rounded-lg border bg-white p-3 text-sm outline-none focus:ring-2 focus:ring-primary" />
+              <textarea value={reviewComment} onChange={e => setReviewComment(e.target.value)} disabled={reviewSubmitting} maxLength={1200} rows={4} placeholder="Tell us what went well or what we could improve (optional)" className="w-full rounded-lg border bg-white p-3 text-sm outline-none focus:ring-2 focus:ring-primary" />
               <label className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">
-                <input type="checkbox" checked={reviewPublicConsent} onChange={e => setReviewPublicConsent(e.target.checked)} className="mt-1" />
+                <input type="checkbox" checked={reviewPublicConsent} onChange={e => setReviewPublicConsent(e.target.checked)} disabled={reviewSubmitting} className="mt-1" />
                 I agree that Concept Cleaning Services may display my review on its website. My contact details and booking information will not be published.
               </label>
               {reviewError && <p role="alert" className="text-sm text-destructive">{reviewError}</p>}
-              <Button className="w-full" onClick={submitReview} disabled={!reviewRating || reviewSubmitting}>
+              <Button className="w-full" onClick={submitReview} disabled={!reviewRating || reviewSubmitting || reviewSubmitted}>
                 {reviewSubmitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Submitting...</> : 'Submit Feedback'}
               </Button>
               <Button className="w-full" variant="ghost" onClick={() => setReviewSkipped(true)} disabled={reviewSubmitting}>Skip for now</Button>

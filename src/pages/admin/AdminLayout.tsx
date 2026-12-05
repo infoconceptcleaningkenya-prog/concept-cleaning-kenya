@@ -22,6 +22,7 @@ import {
   Package,
   Truck,
   Newspaper,
+  MessageSquareText,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -36,6 +37,7 @@ const sidebarLinks = [
   { to: "/admin/leads", label: "Leads & CRM", icon: Target },
   { to: "/admin/crm-tasks", label: "CRM Follow-ups", icon: ListChecks },
   { to: "/admin/commercial", label: "Commercial Accounts", icon: Building2 },
+  { to: "/admin/feedback", label: "Customer Feedback", icon: MessageSquareText },
   { to: "/admin/procurement", label: "Procurement", icon: ShoppingCart },
   { to: "/admin/accounting", label: "Accounting", icon: Calculator },
   { to: "/admin/hr", label: "HR / Staff", icon: UserCog },
