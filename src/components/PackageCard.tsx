@@ -53,14 +53,30 @@ const PackageCard = ({ service, discount = 0, applyDiscount }: PackageCardProps)
       </div>
 
 
-      {/* Expand/Collapse */}
-      <button
-        onClick={() => setExpanded(!expanded)}
-        className="flex items-center gap-1 text-sm font-semibold text-terracotta-dark mb-3"
-      >
-        {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-        View Package
-      </button>
+      {/* Key inclusions stay visible on the card */}
+      {included.length > 0 && (
+        <div className="mb-3">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Services included</p>
+          <ul className="space-y-1.5">
+            {included.slice(0, 3).map((item) => (
+              <li key={item} className="text-sm flex items-start gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0 mt-1.5" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {(included.length > 3 || reward) && (
+        <button
+          onClick={() => setExpanded(!expanded)}
+          className="flex items-center gap-1 text-sm font-semibold text-terracotta-dark mb-3"
+          aria-expanded={expanded}
+        >
+          {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          {expanded ? "Show less" : included.length > 3 ? `View ${included.length - 3} more inclusions` : "View free rewards"}
+        </button>
+      )}
 
       <AnimatePresence>
         {expanded && (
@@ -70,11 +86,11 @@ const PackageCard = ({ service, discount = 0, applyDiscount }: PackageCardProps)
             exit={{ height: 0, opacity: 0 }}
             className="overflow-hidden"
           >
-            {included.length > 0 && (
+            {included.length > 3 && (
               <div className="mb-3">
-                <p className="text-xs font-semibold text-muted-foreground uppercase mb-1.5">Services Included</p>
+                <p className="text-xs font-semibold text-muted-foreground uppercase mb-1.5">More included services</p>
                 <ul className="space-y-1">
-                  {included.map((s) => (
+                  {included.slice(3).map((s) => (
                     <li key={s} className="text-sm flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" /> {s}
                     </li>
