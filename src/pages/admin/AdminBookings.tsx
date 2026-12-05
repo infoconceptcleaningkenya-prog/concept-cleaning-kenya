@@ -19,7 +19,6 @@ const statusColor: Record<string, string> = {
 
 const AdminBookings = () => {
   const [bookings, setBookings] = useState<any[]>([]);
-  const [staffList, setStaffList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [adminSignBooking, setAdminSignBooking] = useState<any | null>(null);
   const [adminSignatureDrawn, setAdminSignatureDrawn] = useState(false);
@@ -32,11 +31,9 @@ const AdminBookings = () => {
 
   const load = async () => {
     const [bk, st] = await Promise.all([
-      supabase.from("bookings").select("*, clients(name, phone, location)").order("created_at", { ascending: false }),
-      supabase.from("staff").select("id, name").eq("status", "Active"),
+      supabase.from("bookings").select("*, clients(full_name, phone, location), services(name, category)").order("created_at", { ascending: false }),
     ]);
     setBookings(bk.data ?? []);
-    setStaffList(st.data ?? []);
     setLoading(false);
   };
 
@@ -78,9 +75,9 @@ const AdminBookings = () => {
     toast.success(`Status updated to ${status}`);
 
     // Auto-assign reward on completion
-    if (status === "Completed" && booking) {
-      const { data: svc } = await supabase.from("services").select("price_value").eq("name", booking.service).single();
-      const amount = svc?.price_value ?? 0;
+    if (status === "completed" && booking) {
+      const { data: svc } = await supabase.from("services").select("base_price").eq("id", booking.service_id).single();
+      const amount = svc?.base_price ?? 0;
       const tier = getRewardTier(amount);
       if (tier) {
         const { data: existing } = await supabase.from("rewards").select("id").eq("booking_id", id).limit(1);
@@ -97,13 +94,6 @@ const AdminBookings = () => {
         }
       }
     }
-  };
-
-  const assignStaff = async (bookingId: string, staffId: string) => {
-    await supabase.from("bookings").update({ assigned_staff_id: staffId }).eq("id", bookingId);
-    await supabase.from("job_assignments").insert({ booking_id: bookingId, staff_id: staffId });
-    setBookings((prev) => prev.map((b) => (b.id === bookingId ? { ...b, assigned_staff_id: staffId } : b)));
-    toast.success("Staff assigned");
   };
 
   const beginAdminSignature = (booking: any) => {
@@ -184,7 +174,7 @@ const AdminBookings = () => {
 
   const sendClientSignatureRequest = async () => {
     if (!requestClientBooking || requestSending) return;
-    const phoneRaw = String(requestClientBooking.clients?.phone || "").trim();
+    const phoneRaw = String(requestClientBooking.clients?.phone || requestClientBooking.client_phone || "").trim();
     if (!phoneRaw) {
       toast.error("This booking has no client phone number.");
       return;
@@ -206,7 +196,7 @@ const AdminBookings = () => {
       if (!phone.startsWith("254")) phone = "254" + phone;
       const signUrl = "https://www.conceptcleaningservices.co.ke/sign?token=" + encodeURIComponent(token);
       const message = [
-        "Hello " + (requestClientBooking.clients?.name || "there") + ",",
+        "Hello " + (requestClientBooking.clients?.full_name || requestClientBooking.client_name || "there") + ",",
         "",
         "Thank you for choosing Concept Cleaning Services.",
         "Our team has completed and internally confirmed your service.",
@@ -230,19 +220,19 @@ const AdminBookings = () => {
   };
 
   const generateInvoice = async (b: any) => {
-    if (b.status !== "Completed") {
+    if (b.status !== "completed") {
       toast.error("Only completed bookings can generate invoices");
       return;
     }
-    const { data: svc } = await supabase.from("services").select("price_value").eq("name", b.service).single();
-    const amount = svc?.price_value ?? 0;
+    const { data: svc } = await supabase.from("services").select("base_price").eq("id", b.service_id).single();
+    const amount = svc?.base_price ?? 0;
     const invNum = await generateInvoiceNumber();
 
     const { error } = await supabase.from("invoices").insert({
       invoice_number: invNum,
       booking_id: b.id,
       client_id: b.client_id,
-      service: b.service,
+      service: b.services?.name || b.service || "Cleaning service",
       amount,
       status: "Pending",
       approval_status: "Pending",
@@ -256,13 +246,13 @@ const AdminBookings = () => {
   };
 
   const postToPortfolio = (b: any) => {
-    if (b.status !== "Completed") {
+    if (b.status !== "completed") {
       toast.error("Only completed bookings can be posted");
       return;
     }
     const params = new URLSearchParams({
       booking_id: b.id, client_id: b.client_id ?? "", service: b.service,
-      client_name: (b.clients as any)?.name ?? "", date: b.date,
+      client_name: (b.clients as any)?.full_name ?? b.client_name ?? "", date: b.service_date,
     });
     window.location.href = `/admin/portfolio?${params.toString()}`;
   };
@@ -283,35 +273,26 @@ const AdminBookings = () => {
                 <th className="text-left p-3 font-medium text-muted-foreground hidden sm:table-cell">Service</th>
                 <th className="text-left p-3 font-medium text-muted-foreground hidden md:table-cell">Date</th>
                 <th className="text-left p-3 font-medium text-muted-foreground">Status</th>
-                <th className="text-left p-3 font-medium text-muted-foreground hidden lg:table-cell">Staff</th>
                 <th className="text-left p-3 font-medium text-muted-foreground">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {loading && <tr><td colSpan={7} className="p-4 text-center text-muted-foreground">Loading...</td></tr>}
+              {loading && <tr><td colSpan={6} className="p-4 text-center text-muted-foreground">Loading...</td></tr>}
               {!loading && bookings.length === 0 && <tr><td colSpan={7} className="p-4 text-center text-muted-foreground">No bookings yet.</td></tr>}
               {bookings.map((b) => (
                 <tr key={b.id}>
-                  <td className="p-3 font-mono text-xs">{b.booking_number}</td>
+                  <td className="p-3 font-mono text-xs">{b.booking_code || b.id.slice(0, 8).toUpperCase()}</td>
                   <td className="p-3">
                     <p className="font-medium">{(b.clients as any)?.name ?? "—"}</p>
                     <p className="text-xs text-muted-foreground">{(b.clients as any)?.phone ?? ""}</p>
                   </td>
-                  <td className="p-3 hidden sm:table-cell">{b.service}</td>
-                  <td className="p-3 hidden md:table-cell text-muted-foreground">{b.date}{b.time ? ` · ${b.time}` : ""}</td>
+                  <td className="p-3 hidden sm:table-cell">{b.services?.name || b.service || "—"}</td>
+                  <td className="p-3 hidden md:table-cell text-muted-foreground">{b.service_date}{b.service_time ? ` · ${b.service_time}` : ""}</td>
                   <td className="p-3">
                     <Select value={b.status} onValueChange={(v) => updateStatus(b.id, v)}>
                       <SelectTrigger className="w-32 h-8 text-xs"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        {["Pending", "Approved", "Completed", "Cancelled"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </td>
-                  <td className="p-3 hidden lg:table-cell">
-                    <Select value={b.assigned_staff_id ?? ""} onValueChange={(v) => assignStaff(b.id, v)}>
-                      <SelectTrigger className="w-28 h-8 text-xs"><SelectValue placeholder="Assign" /></SelectTrigger>
-                      <SelectContent>
-                        {staffList.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                        {["pending", "confirmed", "completed", "cancelled", "fully_confirmed"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </td>
@@ -328,7 +309,7 @@ const AdminBookings = () => {
                           <MessageCircle className="w-3.5 h-3.5 mr-1" /> WA
                         </a>
                       </Button>
-                      {b.status === "Completed" && !b.staff_signature && (
+                      {b.status === "completed" && !b.staff_signature && (
                         <Button variant="outline" size="sm" className="text-xs" onClick={() => beginAdminSignature(b)}>
                           <PenLine className="w-3.5 h-3.5 mr-1" /> Admin Sign
                         </Button>
@@ -381,10 +362,10 @@ const AdminBookings = () => {
             </div>
             <div className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">
               <p className="font-semibold inline-flex items-center"><CheckCircle2 className="h-4 w-4 mr-2" /> Admin signature recorded</p>
-              <p className="mt-1">The client signing request is now available for {requestClientBooking.clients?.name || "this client"}.</p>
+              <p className="mt-1">The client signing request is now available for {requestClientBooking.clients?.full_name || requestClientBooking.client_name || "this client"}.</p>
             </div>
             <p className="text-sm text-muted-foreground">Create a secure 12-hour link and open a pre-filled WhatsApp message for the client.</p>
-            <Button className="w-full" onClick={sendClientSignatureRequest} disabled={requestSending || !requestClientBooking.clients?.phone}>
+            <Button className="w-full" onClick={sendClientSignatureRequest} disabled={requestSending || !(requestClientBooking.clients?.phone || requestClientBooking.client_phone)}>
               {requestSending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Preparing request...</> : <><MessageCircle className="mr-2 h-4 w-4" /> Continue to WhatsApp</>}
             </Button>
             <Button className="w-full" variant="ghost" onClick={() => setRequestClientBooking(null)} disabled={requestSending}>Not now</Button>
