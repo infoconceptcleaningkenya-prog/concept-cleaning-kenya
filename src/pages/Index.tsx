@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Shield, Award, Leaf, Clock, MessageCircle, Star, CheckCircle2, Sparkles, Users, Wrench, Heart, ThumbsUp } from "lucide-react";
+import { ArrowRight, Shield, Award, Leaf, Clock, MessageCircle, CheckCircle2, Sparkles, Users, Wrench, Heart, ThumbsUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { motion, useInView } from "framer-motion";
@@ -30,7 +30,6 @@ const formatPrice = (s: any) => {
 };
 
 const trustBadges = [
-  { icon: Star, label: "5.0 Rated" },
   { icon: Wrench, label: "Pro Equipment" },
   { icon: Shield, label: "Fully Insured" },
   { icon: Leaf, label: "Eco-Friendly" },
@@ -51,12 +50,6 @@ const stats = [
   { value: 5000, suffix: "+", label: "Jobs Completed" },
   { value: 98, suffix: "%", label: "Satisfaction Rate" },
   { value: 24, suffix: "/7", label: "Support Available" },
-];
-
-const testimonials = [
-  { name: "Amina W.", role: "Kilimani, Nairobi", quote: "Impeccable service. My sofas look brand new. The team was punctual, uniformed and incredibly detailed.", rating: 5 },
-  { name: "Daniel M.", role: "Runda", quote: "By far the most professional cleaning company I've worked with in Nairobi. Worth every shilling.", rating: 5 },
-  { name: "Grace O.", role: "Karen", quote: "They transformed our office overnight. Reliable, discreet and premium end-to-end.", rating: 5 },
 ];
 
 const AnimatedCounter = ({ value, suffix }: { value: number; suffix: string }) => {
@@ -186,13 +179,6 @@ const Index = () => {
 
             <div className="mb-10 -mt-6 flex justify-start">
               <InstallApp prominent />
-            </div>
-
-            <div className="flex items-center gap-2 mb-4">
-              <div className="flex text-gold">
-                {[...Array(5)].map((_, i) => <Star key={i} className="w-4 h-4 fill-gold" />)}
-              </div>
-              <span className="text-white/70 text-sm">Rated 5.0 by happy clients</span>
             </div>
 
             <div className="flex flex-wrap gap-x-6 gap-y-3">
@@ -387,45 +373,6 @@ const Index = () => {
           </div>
         </section>
       )}
-
-      {/* TESTIMONIALS */}
-      <section className="section-padding bg-surface">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center max-w-2xl mx-auto mb-14">
-            <p className="text-gold text-xs font-semibold tracking-[0.24em] uppercase mb-4">Client Testimonials</p>
-            <h2 className="font-display text-4xl sm:text-5xl font-bold text-foreground">Words from our clients.</h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {testimonials.map((t, i) => (
-              <motion.figure
-                key={t.name}
-                custom={i}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                variants={fadeUp}
-                className="p-8 rounded-3xl bg-card border border-border/60 hover-lift flex flex-col"
-              >
-                <div className="flex text-gold mb-5">
-                  {[...Array(t.rating)].map((_, k) => <Star key={k} className="w-4 h-4 fill-gold" />)}
-                </div>
-                <blockquote className="font-display text-lg leading-relaxed text-foreground mb-6 flex-1">
-                  "{t.quote}"
-                </blockquote>
-                <figcaption className="flex items-center gap-3 pt-5 border-t border-border/60">
-                  <div className="w-11 h-11 rounded-full bg-primary text-gold font-display font-bold flex items-center justify-center">
-                    {t.name.charAt(0)}
-                  </div>
-                  <div>
-                    <div className="font-semibold text-sm text-foreground">{t.name}</div>
-                    <div className="text-xs text-muted-foreground">{t.role} · Google Review</div>
-                  </div>
-                </figcaption>
-              </motion.figure>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* AREAS */}
       <AreasWeServe />
