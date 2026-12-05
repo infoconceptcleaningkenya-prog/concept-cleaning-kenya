@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent } from '@/components/ui/card';
-import { CheckCircle, AlertTriangle, Loader2, RotateCcw, Star } from 'lucide-react';
+import { CheckCircle, AlertTriangle, Loader2, RotateCcw } from 'lucide-react';
 import { format } from 'date-fns';
 
 interface BookingData {
@@ -18,6 +18,8 @@ interface BookingData {
 
 import { SUPABASE_URL } from "@/integrations/supabase/client";
 
+const GOOGLE_REVIEW_URL = "https://g.page/r/CYJAstog5dgWEBI/review";
+
 export default function ClientSignature() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') || '';
@@ -30,13 +32,6 @@ export default function ClientSignature() {
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [isDrawing, setIsDrawing] = useState(false);
-  const [reviewRating, setReviewRating] = useState(0);
-  const [reviewComment, setReviewComment] = useState('');
-  const [reviewPublicConsent, setReviewPublicConsent] = useState(false);
-  const [reviewSubmitting, setReviewSubmitting] = useState(false);
-  const [reviewSubmitted, setReviewSubmitted] = useState(false);
-  const [reviewSkipped, setReviewSkipped] = useState(false);
-  const [reviewError, setReviewError] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -185,26 +180,6 @@ export default function ClientSignature() {
     </div>
   );
 
-  const submitReview = async () => {
-    if (!reviewRating || !token || reviewSubmitting) return;
-    setReviewSubmitting(true);
-    setReviewError('');
-    try {
-      const response = await fetch(`${SUPABASE_URL}/functions/v1/submit-client-review`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, rating: reviewRating, comment: reviewComment.trim(), publicDisplayConsent: reviewPublicConsent }),
-      });
-      const result = await response.json();
-      if (!response.ok || result.error) throw new Error(result.error || 'Unable to submit feedback');
-      setReviewSubmitted(true);
-    } catch (err: any) {
-      setReviewError(err.message || 'Unable to submit feedback. Please try again.');
-    } finally {
-      setReviewSubmitting(false);
-    }
-  };
-
   if (success) return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
       <Card className="max-w-md w-full">
@@ -214,39 +189,25 @@ export default function ClientSignature() {
             <h1 className="text-xl font-bold">Signature Submitted</h1>
             <p className="text-sm text-muted-foreground">Thank you for confirming the service completion.</p>
           </div>
-          {reviewSubmitted ? (
-            <div className="rounded-xl bg-green-50 p-4 text-center">
-              <CheckCircle className="h-8 w-8 text-green-600 mx-auto mb-2" />
-              <p className="font-semibold text-green-900">Thank you for your feedback!</p>
-              <p className="mt-1 text-sm text-green-800">Your review has been received by Concept Cleaning Services.</p>
+          <div className="space-y-4 border-t pt-4">
+            <div className="text-center space-y-2">
+              <h2 className="font-bold text-lg">Share Your Experience on Google</h2>
+              <p className="text-sm text-muted-foreground">
+                We invite every customer to share an honest review of their experience with Concept Cleaning Services.
+              </p>
             </div>
-          ) : reviewSkipped ? (
-            <p className="rounded-xl bg-slate-100 p-4 text-center text-sm text-slate-600">Thank you for choosing Concept Cleaning Services. You can close this page.</p>
-          ) : (
-            <div className="space-y-4 border-t pt-4">
-              <div className="text-center">
-                <h2 className="font-bold text-lg">How was your experience?</h2>
-                <p className="text-sm text-muted-foreground">We value your feedback and use it to improve our service.</p>
-              </div>
-              <div className="flex justify-center gap-2" role="group" aria-label="Rate your experience">
-                {[1, 2, 3, 4, 5].map(value => (
-                  <button key={value} type="button" onClick={() => setReviewRating(value)} aria-label={`${value} star${value === 1 ? '' : 's'}`} aria-pressed={reviewRating === value} className="rounded p-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-                    <Star className={`h-8 w-8 ${value <= reviewRating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`} />
-                  </button>
-                ))}
-              </div>
-              <textarea value={reviewComment} onChange={e => setReviewComment(e.target.value)} maxLength={1200} rows={4} placeholder="Tell us what went well or what we could improve (optional)" className="w-full rounded-lg border bg-white p-3 text-sm outline-none focus:ring-2 focus:ring-primary" />
-              <label className="flex items-start gap-2 text-xs leading-5 text-muted-foreground">
-                <input type="checkbox" checked={reviewPublicConsent} onChange={e => setReviewPublicConsent(e.target.checked)} className="mt-1" />
-                I agree that Concept Cleaning Services may display my review on its website. My contact details and booking information will not be published.
-              </label>
-              {reviewError && <p role="alert" className="text-sm text-destructive">{reviewError}</p>}
-              <Button className="w-full" onClick={submitReview} disabled={!reviewRating || reviewSubmitting}>
-                {reviewSubmitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Submitting...</> : 'Submit Feedback'}
-              </Button>
-              <Button className="w-full" variant="ghost" onClick={() => setReviewSkipped(true)} disabled={reviewSubmitting}>Skip for now</Button>
-            </div>
-          )}
+            <Button asChild className="w-full">
+              <a href={GOOGLE_REVIEW_URL} target="_blank" rel="noopener noreferrer">
+                Write a Google Review
+              </a>
+            </Button>
+            <Button className="w-full" variant="outline" onClick={() => window.location.assign("/")}>
+              Continue to Website
+            </Button>
+            <p className="text-xs leading-relaxed text-center text-muted-foreground">
+              Google publishes reviews independently. Reviews appear on our website only after they are published on our Google Business Profile.
+            </p>
+          </div>
         </CardContent>
       </Card>
     </div>
