@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -114,7 +114,7 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     font-feature-settings: "ss01", "cv11";
   }
 
@@ -163,4 +163,47 @@
     transform: translateY(-4px);
     box-shadow: var(--shadow-elevated);
   }
+}
+
+
+/* Editorial forest-and-gold surfaces from the visual reference */
+@layer utilities {
+  .hero-surface {
+    background: var(--hero-gradient);
+    color: var(--text-primary);
+  }
+  .forest-surface {
+    background-color: var(--bg-hero);
+    background-image: radial-gradient(circle at 15% 85%, rgba(214, 166, 58, 0.08) 0%, transparent 50%),
+      linear-gradient(180deg, #17492E 0%, #113823 100%);
+    color: var(--text-primary);
+  }
+  .btn-gold-sheen {
+    background: var(--gold-sheen);
+    color: var(--text-dark);
+    box-shadow: var(--shadow-gold);
+    transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+  }
+  .btn-gold-sheen:hover {
+    filter: brightness(1.04);
+    transform: translateY(-1px);
+    box-shadow: 0 14px 32px -6px rgba(214, 166, 58, .38);
+  }
+  .card-light-editorial {
+    background: #fff;
+    border: 1px solid rgba(24, 24, 22, .08);
+    box-shadow: 0 12px 30px -12px rgba(20, 20, 19, .08);
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+  }
+  .card-light-editorial:hover {
+    transform: translateY(-3px);
+    border-color: rgba(214, 166, 58, .55);
+    box-shadow: 0 20px 38px -14px rgba(23, 73, 46, .14);
+  }
+  nav.glass a { color: var(--text-body); }
+  nav.glass a:hover { color: #fff; }
+  nav.glass a > div:last-child span:first-child { color: #fff; }
+  nav.glass a > div:last-child span:last-child { color: var(--accent-gold); }
+  nav.glass button { color: #fff; }
+  .forest-surface .text-primary { color: var(--accent-gold) !important; }
 }
