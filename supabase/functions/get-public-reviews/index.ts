@@ -38,6 +38,7 @@ Deno.serve(async (req) => {
       .eq('source', 'signature')
       .eq('public_display_consent', true)
       .eq('publication_status', 'approved')
+      .eq('is_complaint', false)
       .not('comment', 'is', null)
       .neq('comment', '')
       .order('is_featured', { ascending: false })
