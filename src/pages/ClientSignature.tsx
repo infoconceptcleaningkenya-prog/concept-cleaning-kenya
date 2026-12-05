@@ -212,6 +212,29 @@ export default function ClientSignature() {
     </div>
   );
 
+  const skipReview = async () => {
+    if (!token || reviewSubmitting || reviewSubmitted || !SUPABASE_URL) return;
+    setReviewSubmitting(true);
+    setReviewError('');
+    try {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/submit-client-review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, skip: true }),
+      });
+      const result = await response.json();
+      if (!response.ok || result?.error || result?.success !== true) {
+        throw new Error(result?.error || 'Unable to complete this confirmation session.');
+      }
+      setReviewSkipped(true);
+      window.location.replace('https://www.conceptcleaningservices.co.ke/');
+    } catch (err: any) {
+      setReviewError(err?.message || 'Unable to complete this confirmation session. Please try again.');
+    } finally {
+      setReviewSubmitting(false);
+    }
+  };
+
   const submitReview = async () => {
     if (!Number.isInteger(reviewRating) || reviewRating < 1 || reviewRating > 5 || !token || reviewSubmitting || reviewSubmitted) return;
     if (!SUPABASE_URL) {
@@ -294,7 +317,7 @@ export default function ClientSignature() {
               <Button className="w-full" onClick={submitReview} disabled={!reviewRating || reviewSubmitting || reviewSubmitted}>
                 {reviewSubmitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Submitting...</> : 'Submit Feedback'}
               </Button>
-              <Button className="w-full" variant="ghost" onClick={() => setReviewSkipped(true)} disabled={reviewSubmitting}>Skip for now</Button>
+              <Button className="w-full" variant="ghost" onClick={skipReview} disabled={reviewSubmitting}>Skip for now</Button>
             </div>
           )}
         </CardContent>
