@@ -117,7 +117,7 @@ const Packages = () => {
         canonical="https://www.conceptcleaningservices.co.ke/packages"
       />
 
-      <section className="section-padding bg-foreground text-background pt-28 sm:pt-36">
+      <section className="section-padding forest-surface text-white pt-28 sm:pt-36">
         <div className="max-w-7xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} className="max-w-3xl">
             <p className="text-xs uppercase tracking-[0.24em] text-gold mb-4">Curated cleaning solutions</p>
