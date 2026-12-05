@@ -120,7 +120,7 @@ Deno.serve(async (req) => {
       submitted_by_role: 'customer',
       source: 'signature',
       public_display_consent: publicConsent,
-      publication_status: publicConsent ? 'pending' : 'private',
+      publication_status: publicConsent && rating > 2 ? 'pending' : 'private',
     });
 
     if (insertError?.code === '23505') {
