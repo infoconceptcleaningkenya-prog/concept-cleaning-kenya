@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Shield, Award, Leaf, Clock, MessageCircle, CheckCircle2, Sparkles, Users, Wrench, Heart, ThumbsUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, SUPABASE_URL } from "@/integrations/supabase/client";
 import { motion, useInView } from "framer-motion";
 import heroImage from "@/assets/hero-luxury.jpg";
 import { whatsappLink } from "@/lib/whatsapp";
@@ -78,6 +78,7 @@ const Index = () => {
   const [services, setServices] = useState<any[]>([]);
   const [latestPosts, setLatestPosts] = useState<any[]>([]);
   const [featuredPackages, setFeaturedPackages] = useState<any[]>([]);
+  const [testimonials, setTestimonials] = useState<any[]>([]);
 
   useEffect(() => {
     Promise.all([
@@ -89,6 +90,36 @@ const Index = () => {
       setServices(svc.data ?? []);
       setLatestPosts(blog.data ?? []);
     });
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    if (!SUPABASE_URL) return;
+
+    fetch(`${SUPABASE_URL}/functions/v1/get-public-reviews`, {
+      headers: { Accept: 'application/json' },
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Unable to load published customer reviews.');
+        const payload = await response.json();
+        const reviews = Array.isArray(payload?.reviews) ? payload.reviews : [];
+        const safeReviews = reviews.filter((review: any) =>
+          review &&
+          typeof review.id === 'string' &&
+          typeof review.comment === 'string' &&
+          review.comment.trim().length > 0 &&
+          Number.isInteger(review.rating) &&
+          review.rating >= 1 &&
+          review.rating <= 5
+        );
+        if (active) setTestimonials(safeReviews.slice(0, 6));
+      })
+      .catch((error) => {
+        console.warn('Published customer reviews are currently unavailable:', error);
+      });
+
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -368,6 +399,53 @@ const Index = () => {
                     <p className="text-muted-foreground text-sm line-clamp-1">{item.description}</p>
                   </div>
                 </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* PUBLISHED CUSTOMER FEEDBACK */}
+      {testimonials.length > 0 && (
+        <section className="section-padding bg-surface">
+          <div className="max-w-7xl mx-auto">
+            <div className="text-center max-w-2xl mx-auto mb-14">
+              <p className="text-gold text-xs font-semibold tracking-[0.24em] uppercase mb-4">Customer Feedback</p>
+              <h2 className="font-display text-4xl sm:text-5xl font-bold text-foreground">Experiences shared by our clients.</h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {testimonials.map((review, i) => (
+                <motion.figure
+                  key={review.id}
+                  custom={i}
+                  initial="hidden"
+                  whileInView="visible"
+                  viewport={{ once: true }}
+                  variants={fadeUp}
+                  className="p-8 rounded-3xl bg-card border border-border/60 hover-lift flex flex-col"
+                >
+                  <div className="flex text-gold mb-5" aria-label={`${review.rating} out of 5 stars`}>
+                    {Array.from({ length: review.rating }, (_, k) => (
+                      <Star key={k} className="w-4 h-4 fill-gold" />
+                    ))}
+                  </div>
+                  <blockquote className="font-display text-lg leading-relaxed text-foreground mb-6 flex-1">
+                    {review.comment}
+                  </blockquote>
+                  <figcaption className="flex items-center gap-3 pt-5 border-t border-border/60">
+                    <div className="w-11 h-11 rounded-full bg-primary text-gold font-display font-bold flex items-center justify-center">
+                      {(typeof review.display_name === 'string' && review.display_name.trim().charAt(0) || 'C').toUpperCase()}
+                    </div>
+                    <div>
+                      <div className="font-semibold text-sm text-foreground">
+                        {typeof review.display_name === 'string' && review.display_name.trim() || 'Customer'}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {typeof review.service_name === 'string' && review.service_name.trim() || 'Completed service'} · Customer review
+                      </div>
+                    </div>
+                  </figcaption>
+                </motion.figure>
               ))}
             </div>
           </div>
