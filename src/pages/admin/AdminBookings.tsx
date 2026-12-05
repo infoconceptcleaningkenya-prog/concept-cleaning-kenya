@@ -107,7 +107,7 @@ const AdminBookings = () => {
     ctx.moveTo(point.x, point.y);
   };
 
-  const drawAdminSignature = (event: React.PointerEvent<HTMLCanvasElement>) => {
+  const drawAdminSignature = (event: PointerEvent<HTMLCanvasElement>) => {
     if (!adminDrawing) return;
     event.preventDefault();
     const ctx = event.currentTarget.getContext("2d");
@@ -290,11 +290,11 @@ const AdminBookings = () => {
                       <Button variant="ghost" size="sm" className="text-xs" onClick={() => generateInvoice(b)} disabled={b.status !== "completed"}>
                         <FileText className="w-3.5 h-3.5 mr-1" /> Invoice
                       </Button>
-                      <Button variant="ghost" size="sm" className="text-xs" onClick={() => postToPortfolio(b)} disabled={b.status !== "Completed"}>
+                      <Button variant="ghost" size="sm" className="text-xs" onClick={() => postToPortfolio(b)} disabled={b.status !== "completed"}>
                         <Images className="w-3.5 h-3.5 mr-1" /> Post
                       </Button>
                       <Button variant="ghost" size="sm" className="text-xs" asChild>
-                        <a href={whatsappLink(adminBookingAlert({ name: (b.clients as any)?.name ?? "", phone: (b.clients as any)?.phone ?? "", service: b.services?.name || b.service || "Cleaning service", location: b.location ?? "", date: b.service_date }))} target="_blank" rel="noopener noreferrer">
+                        <a href={whatsappLink(adminBookingAlert({ name: (b.clients as any)?.full_name ?? b.client_name ?? "", phone: (b.clients as any)?.phone ?? b.client_phone ?? "", service: b.services?.name || b.service || "Cleaning service", location: b.location ?? "", date: b.service_date }))} target="_blank" rel="noopener noreferrer">
                           <MessageCircle className="w-3.5 h-3.5 mr-1" /> WA
                         </a>
                       </Button>
