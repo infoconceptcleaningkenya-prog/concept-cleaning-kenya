@@ -71,8 +71,14 @@ export default function ClientSignature() {
           throw new Error('The signature service returned an invalid response. Please try again later.');
         }
 
-        if (data?.error === 'already_signed') {
-          throw new Error('You have already signed this document.');
+        if (data?.completed === true) {
+          window.location.replace('https://www.conceptcleaningservices.co.ke/');
+          return;
+        }
+
+        if (data?.review_only === true) {
+          setSuccess(true);
+          return;
         }
 
         if (!response.ok || data?.error) {
@@ -241,6 +247,7 @@ export default function ClientSignature() {
         throw new Error(result?.error || 'Unable to submit feedback. Please try again.');
       }
       setReviewSubmitted(true);
+      window.location.replace('https://www.conceptcleaningservices.co.ke/');
     } catch (err: any) {
       setReviewError(err?.message || 'Unable to submit feedback. Please try again.');
     } finally {
