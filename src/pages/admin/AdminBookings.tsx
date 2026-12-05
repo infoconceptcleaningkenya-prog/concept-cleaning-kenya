@@ -135,13 +135,15 @@ const AdminBookings = () => {
       if (authError || !authData.user) throw new Error("Your admin session has expired. Please sign in again.");
       const { data: profile } = await supabase.from("profiles").select("full_name").eq("user_id", authData.user.id).maybeSingle();
       const signerName = profile?.full_name || authData.user.email || adminName;
+      const signatureUpdate: Record<string, unknown> = {
+        staff_signature: canvas.toDataURL("image/png"),
+        staff_signed_at: new Date().toISOString(),
+        staff_signed_name: signerName,
+      };
+      if (adminSignBooking.client_signature) signatureUpdate.status = "fully_confirmed";
       const { data: updated, error } = await supabase
         .from("bookings")
-        .update({
-          staff_signature: canvas.toDataURL("image/png"),
-          staff_signed_at: new Date().toISOString(),
-          staff_signed_name: signerName,
-        })
+        .update(signatureUpdate)
         .eq("id", adminSignBooking.id)
         .is("staff_signature", null)
         .select("id")
@@ -149,10 +151,15 @@ const AdminBookings = () => {
       if (error) throw error;
       if (!updated) throw new Error("This booking already has an admin signature. Refresh the bookings list.");
       const signedBooking = { ...adminSignBooking, staff_signature: true, staff_signed_name: signerName };
+      if (adminSignBooking.client_signature) signedBooking.status = "fully_confirmed";
       setBookings((prev) => prev.map((b) => b.id === adminSignBooking.id ? signedBooking : b));
       setAdminSignBooking(null);
-      setRequestClientBooking(signedBooking);
-      toast.success("Admin signature saved. You can now request the client's signature.");
+      if (adminSignBooking.client_signature) {
+        toast.success("Admin signature saved. Both signatures are now recorded and the booking is fully confirmed.");
+      } else {
+        setRequestClientBooking(signedBooking);
+        toast.success("Admin signature saved. You can now request the client's signature.");
+      }
     } catch (error: any) {
       toast.error(error?.message || "Unable to save admin signature.");
     } finally {
