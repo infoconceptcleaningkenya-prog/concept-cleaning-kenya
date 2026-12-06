@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Shield, Award, Leaf, Clock, MessageCircle, CheckCircle2, Sparkles, Users, Wrench, Heart, ThumbsUp } from "lucide-react";
+import { ArrowRight, Shield, Award, Leaf, Clock, MessageCircle, CheckCircle2, Sparkles, Users, Wrench, Heart, ThumbsUp, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase, SUPABASE_URL } from "@/integrations/supabase/client";
 import { motion, useInView } from "framer-motion";
