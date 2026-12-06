@@ -1,4 +1,4 @@
-const CACHE_NAME = "concept-static-v1";
+const CACHE_NAME = "concept-static-v2";
 const STATIC_ASSET_PATTERN = /\.(?:js|css|png|jpg|jpeg|webp|svg|ico|woff2?)$/i;
 
 self.addEventListener("install", () => {
@@ -22,12 +22,17 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
-      const cached = await cache.match(request);
-      const network = fetch(request).then((response) => {
-        if (response.ok && response.type === "basic") cache.put(request, response.clone());
+      try {
+        const response = await fetch(request, { cache: "no-cache" });
+        if (response.ok && response.type === "basic") {
+          await cache.put(request, response.clone());
+        }
         return response;
-      });
-      return cached || network;
+      } catch (error) {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        throw error;
+      }
     }),
   );
 });
