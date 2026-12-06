@@ -13,16 +13,15 @@ export const getDeliveryFee = (
   location: string,
   zones: DeliveryZone[]
 ): { fee: number; zone: string | null; freeDelivery: boolean; areaCovered: boolean } => {
-  if (productTotal >= FREE_DELIVERY_THRESHOLD) {
-    return { fee: 0, zone: null, freeDelivery: true, areaCovered: true };
-  }
-
   const locationLower = location.toLowerCase().trim();
-  if (!locationLower) return { fee: STANDARD_DELIVERY_FEE, zone: null, freeDelivery: false, areaCovered: false };
-
-  const match = zones.find((zone) =>
+  const match = locationLower ? zones.find((zone) =>
     (zone.locations || []).some((area) => locationLower.includes(area.toLowerCase()))
-  );
+  ) : undefined;
+
+  if (productTotal >= FREE_DELIVERY_THRESHOLD) {
+    return { fee: 0, zone: match?.zone_name ?? null, freeDelivery: true, areaCovered: Boolean(match) };
+  }
+  if (!locationLower) return { fee: STANDARD_DELIVERY_FEE, zone: null, freeDelivery: false, areaCovered: false };
   if (match) {
     return { fee: Number(match.delivery_fee) || STANDARD_DELIVERY_FEE, zone: match.zone_name, freeDelivery: false, areaCovered: true };
   }

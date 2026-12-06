@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,6 +18,7 @@ const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
   const [orderPlaced, setOrderPlaced] = useState<any>(null);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const idempotencyKey = useRef(crypto.randomUUID());
 
   useEffect(() => {
     supabase.from("delivery_zones").select("id, zone_name, locations, delivery_fee").eq("is_active", true)
@@ -35,7 +36,7 @@ const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
 
     try {
       const payload = {
-        idempotency_key: crypto.randomUUID(),
+        idempotency_key: idempotencyKey.current,
         customer_name: name.trim(),
         customer_phone: phone.trim(),
         delivery_address: location.trim(),
@@ -112,7 +113,9 @@ const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
                 )}
                 {location.trim() && (
                   <p className="text-xs text-muted-foreground">
-                    {delivery.freeDelivery ? "Free delivery" : delivery.areaCovered ? `${delivery.zone}: KES ${delivery.fee.toLocaleString()}` : "Enter a listed delivery area; our team can confirm other locations"}
+                    {delivery.freeDelivery
+                      ? delivery.areaCovered ? "Free delivery" : "Free-delivery threshold reached; delivery area still needs confirmation"
+                      : delivery.areaCovered ? `${delivery.zone}: KES ${delivery.fee.toLocaleString()}` : "Enter a listed delivery area; our team can confirm other locations"}
                   </p>
                 )}
               </div>
