@@ -346,22 +346,47 @@ export type Database = {
       }
       delivery_zones: {
         Row: {
-          areas: string[]
-          fee: number
           id: string
           zone_name: string
+          county: string
+          locations: string[]
+          areas: string[]
+          delivery_fee: number
+          fee: number
+          minimum_order_amount: number
+          estimated_delivery_days: number
+          is_active: boolean
+          sort_order: number
+          created_at: string
+          updated_at: string
         }
         Insert: {
-          areas?: string[]
-          fee?: number
           id?: string
           zone_name: string
+          county: string
+          locations: string[]
+          areas?: string[]
+          delivery_fee?: number
+          minimum_order_amount?: number
+          estimated_delivery_days?: number
+          is_active?: boolean
+          sort_order?: number
+          created_at?: string
+          updated_at?: string
         }
         Update: {
-          areas?: string[]
-          fee?: number
           id?: string
           zone_name?: string
+          county?: string
+          locations?: string[]
+          areas?: string[]
+          delivery_fee?: number
+          minimum_order_amount?: number
+          estimated_delivery_days?: number
+          is_active?: boolean
+          sort_order?: number
+          created_at?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -936,6 +961,75 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      shop_products: {
+        Row: {
+          id: string; sku: string | null; name: string; slug: string; description: string | null;
+          category: string | null; image_url: string | null; image_urls: string[]; price: number;
+          compare_at_price: number | null; stock_quantity: number; track_inventory: boolean;
+          is_active: boolean; sort_order: number; created_at: string; updated_at: string;
+        }
+        Insert: {
+          id?: string; sku?: string | null; name: string; slug: string; description?: string | null;
+          category?: string | null; image_url?: string | null; image_urls?: string[]; price: number;
+          compare_at_price?: number | null; stock_quantity?: number; track_inventory?: boolean;
+          is_active?: boolean; sort_order?: number; created_at?: string; updated_at?: string;
+        }
+        Update: {
+          id?: string; sku?: string | null; name?: string; slug?: string; description?: string | null;
+          category?: string | null; image_url?: string | null; image_urls?: string[]; price?: number;
+          compare_at_price?: number | null; stock_quantity?: number; track_inventory?: boolean;
+          is_active?: boolean; sort_order?: number; created_at?: string; updated_at?: string;
+        }
+        Relationships: []
+      }
+      shop_orders: {
+        Row: {
+          id: string; order_number: string; user_id: string | null; client_id: string | null;
+          delivery_zone_id: string | null; customer_name: string; customer_email: string | null;
+          customer_phone: string; delivery_address: string; delivery_instructions: string | null;
+          subtotal: number; delivery_fee: number; discount_amount: number; total_amount: number;
+          order_status: string; payment_method: string | null; payment_status: string;
+          payment_reference: string | null; guest_access_token_hash: string | null;
+          customer_notes: string | null; staff_notes: string | null; created_at: string; updated_at: string;
+          submission_key_hash: string | null;
+        }
+        Insert: {
+          id?: string; order_number?: string; user_id?: string | null; client_id?: string | null;
+          delivery_zone_id?: string | null; customer_name: string; customer_email?: string | null;
+          customer_phone: string; delivery_address: string; delivery_instructions?: string | null;
+          subtotal: number; delivery_fee?: number; discount_amount?: number; total_amount: number;
+          order_status?: string; payment_method?: string | null; payment_status?: string;
+          payment_reference?: string | null; guest_access_token_hash?: string | null;
+          customer_notes?: string | null; staff_notes?: string | null; created_at?: string; updated_at?: string;
+          submission_key_hash?: string | null;
+        }
+        Update: {
+          id?: string; order_number?: string; user_id?: string | null; client_id?: string | null;
+          delivery_zone_id?: string | null; customer_name?: string; customer_email?: string | null;
+          customer_phone?: string; delivery_address?: string; delivery_instructions?: string | null;
+          subtotal?: number; delivery_fee?: number; discount_amount?: number; total_amount?: number;
+          order_status?: string; payment_method?: string | null; payment_status?: string;
+          payment_reference?: string | null; guest_access_token_hash?: string | null;
+          customer_notes?: string | null; staff_notes?: string | null; created_at?: string; updated_at?: string;
+          submission_key_hash?: string | null;
+        }
+        Relationships: []
+      }
+      shop_order_items: {
+        Row: {
+          id: string; order_id: string; product_id: string | null; product_name: string;
+          product_sku: string | null; unit_price: number; quantity: number; line_total: number; created_at: string;
+        }
+        Insert: {
+          id?: string; order_id: string; product_id?: string | null; product_name: string;
+          product_sku?: string | null; unit_price: number; quantity: number; line_total: number; created_at?: string;
+        }
+        Update: {
+          id?: string; order_id?: string; product_id?: string | null; product_name?: string;
+          product_sku?: string | null; unit_price?: number; quantity?: number; line_total?: number; created_at?: string;
+        }
+        Relationships: []
       }
       services: {
         Row: {

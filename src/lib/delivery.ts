@@ -1,30 +1,33 @@
 export interface DeliveryZone {
   id: string;
   zone_name: string;
-  areas: string[];
-  fee: number;
+  locations: string[];
+  delivery_fee: number;
 }
 
 const FREE_DELIVERY_THRESHOLD = 2000;
+const STANDARD_DELIVERY_FEE = 400;
 
 export const getDeliveryFee = (
   productTotal: number,
   location: string,
   zones: DeliveryZone[]
-): { fee: number; zone: string | null; freeDelivery: boolean } => {
+): { fee: number; zone: string | null; freeDelivery: boolean; areaCovered: boolean } => {
   if (productTotal >= FREE_DELIVERY_THRESHOLD) {
-    return { fee: 0, zone: null, freeDelivery: true };
+    return { fee: 0, zone: null, freeDelivery: true, areaCovered: true };
   }
 
   const locationLower = location.toLowerCase().trim();
-  for (const z of zones) {
-    if (z.areas.some((a) => locationLower.includes(a.toLowerCase()))) {
-      return { fee: z.fee, zone: z.zone_name, freeDelivery: false };
-    }
+  if (!locationLower) return { fee: STANDARD_DELIVERY_FEE, zone: null, freeDelivery: false, areaCovered: false };
+
+  const match = zones.find((zone) =>
+    (zone.locations || []).some((area) => locationLower.includes(area.toLowerCase()))
+  );
+  if (match) {
+    return { fee: Number(match.delivery_fee) || STANDARD_DELIVERY_FEE, zone: match.zone_name, freeDelivery: false, areaCovered: true };
   }
 
-  // Default fee for unknown zones
-  return { fee: 400, zone: "Other", freeDelivery: false };
+  return { fee: STANDARD_DELIVERY_FEE, zone: "Area confirmation required", freeDelivery: false, areaCovered: false };
 };
 
 export const getFreeDeliveryRemaining = (productTotal: number) =>

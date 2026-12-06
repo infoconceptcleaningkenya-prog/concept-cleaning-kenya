@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 
 export interface CartItem {
   id: string;
@@ -19,6 +19,23 @@ interface CartContextType {
 }
 
 const CartContext = createContext<CartContextType | null>(null);
+const CART_STORAGE_KEY = "concept-shop-cart";
+
+const readCart = (): CartItem[] => {
+  try {
+    const saved = localStorage.getItem(CART_STORAGE_KEY);
+    if (!saved) return [];
+    const parsed = JSON.parse(saved);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item) =>
+      item && typeof item.id === "string" && typeof item.name === "string" &&
+      Number.isFinite(Number(item.price)) && Number.isInteger(item.qty) &&
+      item.qty > 0 && item.qty <= 999
+    );
+  } catch {
+    return [];
+  }
+};
 
 export const useCart = () => {
   const ctx = useContext(CartContext);
@@ -27,25 +44,30 @@ export const useCart = () => {
 };
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
-  const [items, setItems] = useState<CartItem[]>([]);
+  const [items, setItems] = useState<CartItem[]>(readCart);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      // Cart remains usable for this session if browser storage is unavailable.
+    }
+  }, [items]);
 
   const addItem = (product: Omit<CartItem, "qty">) => {
     setItems((prev) => {
       const existing = prev.find((i) => i.id === product.id);
-      if (existing) return prev.map((i) => (i.id === product.id ? { ...i, qty: i.qty + 1 } : i));
+      if (existing) return prev.map((i) => (i.id === product.id ? { ...i, qty: Math.min(999, i.qty + 1) } : i));
       return [...prev, { ...product, qty: 1 }];
     });
   };
 
   const removeItem = (id: string) => setItems((prev) => prev.filter((i) => i.id !== id));
-
   const updateQty = (id: string, qty: number) => {
     if (qty <= 0) return removeItem(id);
-    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, qty } : i)));
+    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, qty: Math.min(999, qty) } : i)));
   };
-
   const clearCart = () => setItems([]);
-
   const total = items.reduce((sum, i) => sum + i.price * i.qty, 0);
   const count = items.reduce((sum, i) => sum + i.qty, 0);
 

@@ -6,7 +6,7 @@ import { MessageCircle, X, Minus, Plus, Truck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useCart } from "@/contexts/CartContext";
 import { supabase } from "@/integrations/supabase/client";
-import { getDeliveryFee, getFreeDeliveryRemaining, generateOrderNumber, FREE_DELIVERY_THRESHOLD_VALUE, type DeliveryZone } from "@/lib/delivery";
+import { getDeliveryFee, getFreeDeliveryRemaining, FREE_DELIVERY_THRESHOLD_VALUE, type DeliveryZone } from "@/lib/delivery";
 import OrderConfirmation from "@/components/OrderConfirmation";
 
 const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
@@ -16,9 +16,12 @@ const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
   const [location, setLocation] = useState("");
   const [zones, setZones] = useState<DeliveryZone[]>([]);
   const [orderPlaced, setOrderPlaced] = useState<any>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
-    supabase.from("delivery_zones").select("*").then(({ data }) => setZones((data as DeliveryZone[]) ?? []));
+    supabase.from("delivery_zones").select("id, zone_name, locations, delivery_fee").eq("is_active", true)
+      .then(({ data }) => setZones((data as DeliveryZone[]) ?? []));
   }, []);
 
   const delivery = getDeliveryFee(total, location, zones);
@@ -26,49 +29,52 @@ const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
   const remaining = getFreeDeliveryRemaining(total);
 
   const handleOrder = async () => {
-    if (!name.trim() || !phone.trim() || !location.trim()) return;
+    if (!name.trim() || !phone.trim() || !location.trim() || items.length === 0 || submitting) return;
+    setSubmitting(true);
+    setErrorMessage("");
 
-    const orderNumber = generateOrderNumber();
-    const orderItems = items.map((i) => ({ name: i.name, qty: i.qty, price: i.price }));
+    try {
+      const payload = {
+        idempotency_key: crypto.randomUUID(),
+        customer_name: name.trim(),
+        customer_phone: phone.trim(),
+        delivery_address: location.trim(),
+        items: items.map((item) => ({ product_id: item.id, quantity: item.qty })),
+      };
+      const { data, error } = await supabase.functions.invoke("shop-order-submit", { body: payload });
+      if (error) throw new Error(error.message || "We could not submit your order.");
+      if (!data?.success || !data?.order_number) {
+        throw new Error(data?.error || "We could not confirm your order. Please try again.");
+      }
 
-    await supabase.from("orders").insert({
-      order_number: orderNumber,
-      customer_name: name,
-      customer_phone: phone,
-      customer_location: location,
-      delivery_zone: delivery.zone,
-      items: orderItems,
-      product_total: total,
-      delivery_fee: delivery.fee,
-      grand_total: grandTotal,
-      status: "Pending",
-    });
-
-    setOrderPlaced({
-      orderNumber,
-      items: orderItems,
-      productTotal: total,
-      deliveryFee: delivery.fee,
-      grandTotal,
-      customerName: name,
-      customerPhone: phone,
-      location,
-      status: "Pending",
-    });
-
-    clearCart();
+      const orderItems = items.map((item) => ({ name: item.name, qty: item.qty, price: item.price }));
+      setOrderPlaced({
+        orderNumber: data.order_number,
+        items: orderItems,
+        productTotal: Number(data.product_total),
+        deliveryFee: Number(data.delivery_fee),
+        grandTotal: Number(data.grand_total),
+        customerName: name.trim(),
+        customerPhone: phone.trim(),
+        location: location.trim(),
+        status: "Pending",
+      });
+      clearCart();
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "We could not submit your order. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  if (orderPlaced) {
-    return <OrderConfirmation order={orderPlaced} onClose={onClose} />;
-  }
+  if (orderPlaced) return <OrderConfirmation order={orderPlaced} onClose={onClose} />;
 
   return (
     <div className="fixed inset-0 z-[60] bg-foreground/50 flex items-end sm:items-center justify-center p-4">
       <Card className="w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="text-lg">🛒 Your Cart</CardTitle>
-          <button onClick={onClose} className="p-1 rounded-lg hover:bg-muted">
+          <button onClick={onClose} className="p-1 rounded-lg hover:bg-muted" aria-label="Close checkout">
             <X className="w-5 h-5" />
           </button>
         </CardHeader>
@@ -76,9 +82,7 @@ const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
           {items.length === 0 ? (
             <div className="flex flex-col items-center gap-4 py-4 text-center">
               <p className="text-muted-foreground">Your cart is empty</p>
-              <Button variant="outline" asChild>
-                <Link to="/shop" onClick={onClose}>Browse the Shop</Link>
-              </Button>
+              <Button variant="outline" asChild><Link to="/shop" onClick={onClose}>Browse the Shop</Link></Button>
             </div>
           ) : (
             <>
@@ -90,68 +94,47 @@ const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
                       <p className="text-xs text-muted-foreground">KES {item.price.toLocaleString()} each</p>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => updateQty(item.id, item.qty - 1)}>
-                        <Minus className="w-3 h-3" />
-                      </Button>
+                      <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => updateQty(item.id, item.qty - 1)}><Minus className="w-3 h-3" /></Button>
                       <span className="w-6 text-center text-sm font-semibold">{item.qty}</span>
-                      <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => updateQty(item.id, item.qty + 1)}>
-                        <Plus className="w-3 h-3" />
-                      </Button>
+                      <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => updateQty(item.id, item.qty + 1)}><Plus className="w-3 h-3" /></Button>
                     </div>
                     <p className="text-sm font-semibold w-20 text-right">KES {(item.price * item.qty).toLocaleString()}</p>
                   </div>
                 ))}
               </div>
 
-              {/* Delivery info */}
               <div className="bg-muted rounded-lg p-3 space-y-1">
-                <div className="flex items-center gap-2 text-sm font-medium">
-                  <Truck className="w-4 h-4" />
-                  <span>Delivery</span>
-                </div>
+                <div className="flex items-center gap-2 text-sm font-medium"><Truck className="w-4 h-4" /><span>Delivery</span></div>
                 {remaining > 0 ? (
-                  <p className="text-xs text-primary font-semibold">
-                    Add KES {remaining.toLocaleString()} more to get FREE delivery 🎁
-                  </p>
+                  <p className="text-xs text-primary font-semibold">Add KES {remaining.toLocaleString()} more to get FREE delivery 🎁</p>
                 ) : (
                   <p className="text-xs font-semibold text-primary">You qualify for FREE delivery 🎉</p>
                 )}
                 {location.trim() && (
                   <p className="text-xs text-muted-foreground">
-                    {delivery.freeDelivery ? "Free Delivery" : `${delivery.zone}: KES ${delivery.fee.toLocaleString()}`}
+                    {delivery.freeDelivery ? "Free delivery" : delivery.areaCovered ? `${delivery.zone}: KES ${delivery.fee.toLocaleString()}` : "Enter a listed delivery area; our team can confirm other locations"}
                   </p>
                 )}
               </div>
 
               <div className="space-y-1 pt-2">
-                <div className="flex justify-between text-sm">
-                  <span>Products</span>
-                  <span>KES {total.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span>Delivery</span>
-                  <span>{delivery.freeDelivery ? "FREE 🎉" : `KES ${delivery.fee.toLocaleString()}`}</span>
-                </div>
-                <div className="flex justify-between text-lg font-bold pt-1">
-                  <span>Total</span>
-                  <span className="text-primary">KES {grandTotal.toLocaleString()}</span>
-                </div>
+                <div className="flex justify-between text-sm"><span>Products</span><span>KES {total.toLocaleString()}</span></div>
+                <div className="flex justify-between text-sm"><span>Delivery</span><span>{delivery.freeDelivery ? "FREE 🎉" : `KES ${delivery.fee.toLocaleString()}`}</span></div>
+                <div className="flex justify-between text-lg font-bold pt-1"><span>Total</span><span className="text-primary">KES {grandTotal.toLocaleString()}</span></div>
               </div>
 
               <div className="space-y-3 pt-2">
-                <Input placeholder="Your Name" value={name} onChange={(e) => setName(e.target.value)} />
-                <Input placeholder="Phone Number" value={phone} onChange={(e) => setPhone(e.target.value)} />
-                <Input placeholder="Delivery Location (e.g. Westlands, Ruaka)" value={location} onChange={(e) => setLocation(e.target.value)} />
+                <Input placeholder="Your Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={160} />
+                <Input placeholder="Phone Number" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={40} />
+                <Input placeholder="Delivery Location (e.g. Westlands, Ruaka)" value={location} onChange={(e) => setLocation(e.target.value)} maxLength={500} />
               </div>
 
-              <Button
-                className="w-full"
-                size="lg"
-                onClick={handleOrder}
-                disabled={!name.trim() || !phone.trim() || !location.trim()}
-              >
-                <MessageCircle className="w-4 h-4 mr-2" /> Place Order — KES {grandTotal.toLocaleString()}
+              {errorMessage && <p role="alert" className="text-sm text-destructive">{errorMessage}</p>}
+              <Button className="w-full" size="lg" onClick={handleOrder}
+                disabled={!name.trim() || !phone.trim() || !location.trim() || submitting || items.length === 0}>
+                <MessageCircle className="w-4 h-4 mr-2" /> {submitting ? "Submitting order…" : `Place Order — KES ${grandTotal.toLocaleString()}`}
               </Button>
+              <p className="text-xs text-muted-foreground text-center">Free delivery on orders of KES {FREE_DELIVERY_THRESHOLD_VALUE.toLocaleString()} or more. Orders are confirmed after successful submission.</p>
             </>
           )}
         </CardContent>
