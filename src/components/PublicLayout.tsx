@@ -3,7 +3,6 @@ import Navbar from "./Navbar";
 import Footer from "./Footer";
 import WhatsAppButton from "./WhatsAppButton";
 import FloatingCart from "./FloatingCart";
-import SmartServiceSearch from "./SmartServiceSearch";
 
 const PublicLayout = () => (
   <div className="min-h-dvh flex flex-col bg-background">
@@ -13,7 +12,6 @@ const PublicLayout = () => (
     </main>
     <Footer />
     <FloatingCart />
-    <SmartServiceSearch />
     <WhatsAppButton />
   </div>
 );
