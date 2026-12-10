@@ -87,6 +87,16 @@ const PackageDetail = () => {
       const relationship = String(item.relationship ?? item.service_relationship ?? "").toLowerCase();
       const complimentary = relationship === "included" || Boolean(item.is_complimentary ?? item.complimentary ?? item.is_free ?? item.free) || /\b(complimentary|free)\b/i.test(String(label));
       const key = String(item.id ?? serviceId ?? index);
+      // Package catalogue labels are sometimes broader than the active priced service records.
+      // Resolve their standard-size rates from the live service catalogue so customers always see KES prices.
+      const fallbackPrice = /sofa/i.test(label)
+        ? Number(services.find((service: any) => /^5\\s*seater sofa$/i.test(String(service.name ?? "")) && service.is_active)?.base_price ?? 0)
+        : /mattress/i.test(label)
+          ? Number(services.find((service: any) => /mattress cleaning.*4x6/i.test(String(service.name ?? "")) && service.is_active)?.base_price ?? 0)
+          : /carpet/i.test(label)
+            ? Number(services.find((service: any) => /carpet cleaning.*4x6/i.test(String(service.name ?? "")) && service.is_active)?.base_price ?? 0)
+            : 0;
+      const unitPrice = Number(match?.base_price ?? item.unit_price ?? item.price ?? 0) || fallbackPrice;
       return {
         key, label, quantity: Math.max(1, Number(item.quantity ?? 1)),
         size: item.size_label ?? item.size ?? null,
@@ -95,7 +105,7 @@ const PackageDetail = () => {
         image: match?.image_url || null,
         serviceId: match?.id ?? serviceId,
         relationship, complimentary,
-        unitPrice: Number(match?.base_price ?? item.unit_price ?? item.price ?? 0),
+        unitPrice,
       };
     });
   }, [bundle, services]);
@@ -319,7 +329,7 @@ const PackageDetail = () => {
                         {isCompleteHomeRefresh && /sofa/i.test(item.label) && <p className="text-xs text-slate-600 mb-3">Selected sofa size: <strong>{homeSofaSeats} seats</strong></p>}
                         {isCompleteHomeRefresh && /carpet/i.test(item.label) && <p className="text-xs text-emerald-700 mb-3">Complimentary carpet size: <strong>{homeCarpetSize}</strong></p>}
                         {isBedbugPackage && /mattress/i.test(item.label) && <p className="text-xs text-emerald-700 mb-3">Complimentary mattress size: <strong>{bedbugMattressSize}</strong></p>}
-                        <div className="flex flex-wrap items-center justify-between gap-3">{!isCustomSpecialPackage && <div><p className="text-xs text-slate-500 mb-1">Quantity</p><QuantityControl value={quantities[item.key] ?? item.quantity} min={item.complimentary ? 0 : 1} onChange={(value) => setQuantities((current) => ({ ...current, [item.key]: value }))} /></div>}<p className={`font-bold ${item.complimentary ? "text-emerald-700" : "text-slate-900"}`}>{item.complimentary ? "FREE" : isCustomSpecialPackage ? "Included in package starting price" : showLivePrice && item.unitPrice > 0 ? `KES ${money((quantities[item.key] ?? item.quantity) * item.unitPrice)}` : "Quoted by our team"}</p></div>
+                        <div className="flex flex-wrap items-center justify-between gap-3">{!isCustomSpecialPackage && <div><p className="text-xs text-slate-500 mb-1">Quantity</p><QuantityControl value={quantities[item.key] ?? item.quantity} min={item.complimentary ? 0 : 1} onChange={(value) => setQuantities((current) => ({ ...current, [item.key]: value }))} /></div>}<p className={`font-bold ${item.complimentary ? "text-emerald-700" : "text-slate-900"}`}>{item.complimentary ? "FREE · KES 0" : item.unitPrice > 0 ? `KES ${money(item.unitPrice)} each · KES ${money((quantities[item.key] ?? item.quantity) * item.unitPrice)} total` : "Price unavailable"}</p></div>
                       </div>
                     </div>
                   </div>
