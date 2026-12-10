@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, CheckCircle2, Gift, Loader2, MessageCircle, Minus, Plus, MapPin, UserRound, Phone } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Gift, Loader2, MessageCircle, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PageHead from "@/components/PageHead";
 import { fetchWebsiteCatalogue } from "@/lib/website-service-intake";
@@ -45,10 +45,6 @@ const PackageDetail = () => {
   const [homeSofaSeats, setHomeSofaSeats] = useState(5);
   const [homeCarpetSize, setHomeCarpetSize] = useState("4x6");
   const [bedbugMattressSize, setBedbugMattressSize] = useState("4x6");
-  const [customerName, setCustomerName] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
-  const [customerLocation, setCustomerLocation] = useState("");
-  const [notes, setNotes] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -171,7 +167,7 @@ const PackageDetail = () => {
   const calculatedTotal = paidLines.reduce((sum: number, line: any) => sum + Number(line.amount ?? 0), 0);
   const startingPrice = Number(bundle?.price_value ?? 0);
   const showLivePrice = bundle?.price_mode === "starting_from" && startingPrice > 0;
-  const displayTotal = isCompleteHomeRefresh ? calculatedTotal : (isComfortPackage ? calculatedTotal : startingPrice);
+  const displayTotal = items.length > 0 || isComfortPackage || isCompleteHomeRefresh ? calculatedTotal : startingPrice;
   const hasUnknownPrice = paidLines.some((line: any) => !Number.isFinite(line.amount) || line.amount <= 0);
 
   const whatsappMessage = () => {
@@ -195,13 +191,6 @@ const PackageDetail = () => {
       `Complimentary quantity total: ${freeQuantity}`,
       "",
       isBedbugPackage || isCockroachPackage ? `STARTING PRICE: KES ${money(startingPrice)} (final price depends on property size and inspection)` : showLivePrice && !hasUnknownPrice ? `INDICATIVE TOTAL: KES ${money(displayTotal)}` : "PRICE: Please provide a personalised quotation.",
-      "",
-      "CUSTOMER DETAILS",
-      `Name: ${customerName.trim() || "Not provided"}`,
-      `Phone: ${customerPhone.trim() || "Not provided"}`,
-      `Location: ${customerLocation.trim() || "Not provided"}`,
-      `Additional instructions / questions: ${notes.trim() || "None"}`,
-      "",
       ...(isCompleteHomeRefresh ? [`Sofa seat count: ${homeSofaSeats}`, `Complimentary carpet size: ${homeCarpetSize}`] : []),
       ...(isBedbugPackage ? [`Complimentary mattress size: ${bedbugMattressSize}`] : []),
       "Please confirm the final quotation and availability. Thank you.",
@@ -340,17 +329,7 @@ const PackageDetail = () => {
 
             {bundle.terms && <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"><h3 className="font-bold text-slate-900 mb-2">Package information</h3><p className="text-sm leading-7 text-slate-600 whitespace-pre-line">{bundle.terms}</p></div>}
 
-            <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary mb-2">Speak to our team</p>
-              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 mb-2">Anything else we should know?</h2>
-              <p className="text-sm text-slate-600 leading-6 mb-5">Add your questions, special requests or details about the property. Your message will be sent with the complete package selection.</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className="block"><span className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-slate-600"><UserRound className="h-4 w-4" /> Your name</span><input className={fieldClass} value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Full name" /></label>
-                <label className="block"><span className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-slate-600"><Phone className="h-4 w-4" /> Phone number</span><input className={fieldClass} value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="07xx xxx xxx" inputMode="tel" /></label>
-                <label className="block sm:col-span-2"><span className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-slate-600"><MapPin className="h-4 w-4" /> Location / estate</span><input className={fieldClass} value={customerLocation} onChange={(e) => setCustomerLocation(e.target.value)} placeholder="e.g. Kilimani, Nairobi" /></label>
-                <label className="block sm:col-span-2"><span className="block mb-1.5 text-xs font-semibold text-slate-600">Questions or special instructions</span><textarea className={fieldClass + " min-h-28 resize-y"} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Tell our sales team anything else they should know..." /></label>
-              </div>
-            </div>
+
           </div>
 
           <aside className="lg:sticky lg:top-28 space-y-4">
