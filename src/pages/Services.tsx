@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, Search, Sparkles, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import PageHead from "@/components/PageHead";
@@ -13,6 +14,7 @@ type CategoryCard = {
   slug: string;
   count: number;
   image_url: string | null;
+  searchText: string;
 };
 
 const slugify = (value: string) => value.trim().toLowerCase()
@@ -22,6 +24,7 @@ const Services = () => {
   const [categories, setCategories] = useState<CategoryCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -30,7 +33,7 @@ const Services = () => {
         const db = supabase as any;
         const [{ data: categoryRows, error: categoryError }, { data: serviceRows, error: serviceError }] = await Promise.all([
           db.from("service_categories").select("id,name,description,sort_order,is_active").eq("is_active", true).order("sort_order"),
-          db.from("services").select("id,category_id,category,image_url,is_active").eq("is_active", true),
+          db.from("services").select("id,name,description,keywords,category_id,category,image_url,is_active").eq("is_active", true),
         ]);
         if (categoryError) throw categoryError;
         if (serviceError) throw serviceError;
@@ -45,6 +48,7 @@ const Services = () => {
             slug: slugify(category.name ?? ""),
             count: related.length,
             image_url: related.find((service: any) => service.image_url)?.image_url ?? null,
+            searchText: [category.name, category.description, ...related.flatMap((service: any) => [service.name, service.description, service.keywords])].filter(Boolean).join(" ").toLowerCase(),
           };
         }).filter((category: CategoryCard) => category.name && category.count > 0 && category.name.toLowerCase() !== "package");
         if (active) setCategories(mapped);
@@ -58,6 +62,11 @@ const Services = () => {
     load();
     return () => { active = false; };
   }, []);
+
+  const normalizedSearch = search.trim().toLowerCase();
+  const visibleCategories = normalizedSearch
+    ? categories.filter((category) => category.searchText.includes(normalizedSearch))
+    : categories;
 
   return (
     <div>
@@ -78,16 +87,40 @@ const Services = () => {
       </section>
       <section className="section-padding">
         <div className="max-w-7xl mx-auto">
-          <div className="flex items-end justify-between gap-4 mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
             <div><h2 className="text-2xl sm:text-3xl font-bold mb-2">Browse by Category</h2><p className="text-muted-foreground">Choose a category to see available services.</p></div>
-            <span className="hidden sm:block text-sm text-muted-foreground">{categories.length} categories</span>
+            <span className="text-sm text-muted-foreground">{visibleCategories.length} of {categories.length} categories</span>
+          </div>
+          <div className="relative max-w-2xl mb-8">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground pointer-events-none" />
+            <Input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search categories or services (e.g. sofa, mattress, fumigation)..."
+              aria-label="Search cleaning categories and services"
+              className="h-14 pl-12 pr-12 rounded-xl bg-background"
+            />
+            {search && (
+              <button type="button" onClick={() => setSearch("")} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-2 text-muted-foreground hover:text-foreground hover:bg-muted">
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
           {loading && <p className="text-center text-muted-foreground py-10">Loading cleaning categories...</p>}
           {!loading && loadError && <p role="alert" className="text-center text-muted-foreground py-10">{loadError}</p>}
           {!loading && !loadError && categories.length === 0 && <p className="text-center text-muted-foreground py-10">Our categories are being refreshed. Please contact us for assistance.</p>}
-          {!loading && !loadError && categories.length > 0 && (
+          {!loading && !loadError && categories.length > 0 && visibleCategories.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center">
+              <Search className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
+              <h3 className="font-semibold mb-1">No matching categories found</h3>
+              <p className="text-sm text-muted-foreground mb-4">Try another service name or category, or clear your search.</p>
+              <Button variant="outline" onClick={() => setSearch("")}>Clear Search</Button>
+            </div>
+          )}
+          {!loading && !loadError && visibleCategories.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {categories.map((category, index) => (
+              {visibleCategories.map((category, index) => (
                 <motion.article key={category.id} custom={index} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: index * 0.05 }} className="group rounded-2xl overflow-hidden border border-border bg-card hover:shadow-xl transition-all">
                   <Link to={`/services/category/${category.slug}`} className="block relative aspect-[16/10] bg-muted overflow-hidden">
                     {category.image_url ? <img src={category.image_url} alt={category.name} loading="lazy" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" /> : <div className="w-full h-full flex items-center justify-center"><Sparkles className="w-12 h-12 text-muted-foreground/40" /></div>}
