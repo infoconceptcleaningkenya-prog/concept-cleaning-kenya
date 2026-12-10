@@ -42,7 +42,7 @@ const CategoryDetail = () => {
         const db = supabase as any;
         const [{ data: categories, error: categoryError }, { data: allServices, error: servicesError }] = await Promise.all([
           db.from("service_categories").select("id,name,description,sort_order,is_active,image_key").eq("is_active", true).order("sort_order"),
-          db.from("services").select("*").eq("is_active", true).order("sort_order"),
+          db.from("services").select("*").eq("is_active", true).order("name"),
         ]);
         if (categoryError) throw categoryError;
         if (servicesError) throw servicesError;
