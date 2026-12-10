@@ -41,6 +41,10 @@ const PackageDetail = () => {
   const [mattressQty, setMattressQty] = useState(1);
   const [freeCarpets, setFreeCarpets] = useState(1);
   const [carpetSize, setCarpetSize] = useState("4x6");
+  const [propertySize, setPropertySize] = useState("1 Bedroom");
+  const [homeSofaSeats, setHomeSofaSeats] = useState(5);
+  const [homeCarpetSize, setHomeCarpetSize] = useState("4x6");
+  const [bedbugMattressSize, setBedbugMattressSize] = useState("4x6");
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerLocation, setCustomerLocation] = useState("");
@@ -96,42 +100,68 @@ const PackageDetail = () => {
     });
   }, [bundle, services]);
 
-  const isComfortPackage = String(bundle?.offer_key ?? "").toLowerCase() === "december_comfort_freshness"
-    || /comfort\s*&\s*freshness/i.test(String(bundle?.title ?? ""));
-  const sofaBase = Number(services.find((s: any) => /5\s*seater sofa/i.test(s.name) && s.is_active)?.base_price ?? 3500);
+  const offerKey = String(bundle?.offer_key ?? "").toLowerCase();
+  const isComfortPackage = offerKey === "december_comfort_freshness" || /comfort\\s*&\\s*freshness/i.test(String(bundle?.title ?? ""));
+  const isCompleteHomeRefresh = offerKey === "december_complete_home_refresh";
+  const isBedbugPackage = offerKey === "december_bedbug_free_home";
+  const isCockroachPackage = offerKey === "december_cockroach_free_home";
+  const isCustomSpecialPackage = isCompleteHomeRefresh || isBedbugPackage || isCockroachPackage;
+  const sofaBase = Number(services.find((s: any) => /5\\s*seater sofa/i.test(s.name) && s.is_active)?.base_price ?? 3500);
   const sofaRate = sofaBase / 5;
   const mattressOptions = services
-    .filter((s: any) => s.is_active && /mattress cleaning/i.test(s.name) && /\d+x\d+/i.test(s.name))
-    .map((s: any) => ({ size: (s.name.match(/\d+x\d+/i) ?? [""])[0].toLowerCase(), price: Number(s.base_price ?? 0), id: s.id }))
+    .filter((s: any) => s.is_active && /mattress cleaning/i.test(s.name) && /\\d+x\\d+/i.test(s.name))
+    .map((s: any) => ({ size: (s.name.match(/\\d+x\\d+/i) ?? [""])[0].toLowerCase(), price: Number(s.base_price ?? 0), id: s.id }))
     .sort((a: any, b: any) => a.size.localeCompare(b.size));
   const selectedMattress = mattressOptions.find((option: any) => option.size === mattressSize) ?? mattressOptions.find((option: any) => option.size === "4x6");
+  const bedbugMattress = mattressOptions.find((option: any) => option.size === bedbugMattressSize) ?? mattressOptions.find((option: any) => option.size === "4x6");
   const carpetOptions = [
     { size: "4x6", label: "4 × 6 ft" },
     { size: "5x8", label: "5 × 8 ft" },
     { size: "6x9", label: "6 × 9 ft" },
     { size: "large", label: "Large / other size" },
   ];
+  const deepCleanPrices: Record<string, number> = {
+    "Bedsitter": 2000, "1 Bedroom": 6000, "2 Bedrooms": 7000, "3 Bedrooms": 8000, "4 Bedrooms": 12000,
+  };
   const paidLines = isComfortPackage
     ? [
         { label: "Sofa cleaning", detail: `${sofaSeats} seats × KES ${money(sofaRate)} per seat`, quantity: sofaSeats, amount: sofaSeats * sofaRate },
         { label: "Mattress cleaning", detail: `${mattressQty} × ${mattressSize} mattress`, quantity: mattressQty, amount: mattressSize === "custom" ? 0 : mattressQty * Number(selectedMattress?.price ?? 0) },
       ]
-    : items.filter((item: any) => !item.complimentary).map((item: any) => ({
-        label: item.label, detail: item.size ? `${quantities[item.key] ?? item.quantity} × ${item.size}` : `Quantity: ${quantities[item.key] ?? item.quantity}`,
-        quantity: quantities[item.key] ?? item.quantity,
-        amount: (quantities[item.key] ?? item.quantity) * item.unitPrice,
-      })).filter((line: any) => line.quantity > 0);
+    : isCompleteHomeRefresh
+      ? [
+          { label: "House deep cleaning", detail: propertySize, quantity: 1, amount: Number(deepCleanPrices[propertySize] ?? 6000) },
+          { label: "Sofa cleaning", detail: `${homeSofaSeats} seats × KES ${money(sofaRate)} per seat`, quantity: homeSofaSeats, amount: homeSofaSeats * sofaRate },
+        ]
+      : isBedbugPackage
+        ? [{ label: "Bedbug treatment", detail: `Property size: ${propertySize}; final scope subject to inspection`, quantity: 1, amount: Number(bundle?.price_value ?? 5000) }]
+        : isCockroachPackage
+          ? [{ label: "Cockroach fumigation", detail: `Property size: ${propertySize}; starting scope is a bedsitter`, quantity: 1, amount: Number(bundle?.price_value ?? 5000) }]
+          : items.filter((item: any) => !item.complimentary).map((item: any) => ({
+              label: item.label, detail: item.size ? `${quantities[item.key] ?? item.quantity} × ${item.size}` : `Quantity: ${quantities[item.key] ?? item.quantity}`,
+              quantity: quantities[item.key] ?? item.quantity,
+              amount: (quantities[item.key] ?? item.quantity) * item.unitPrice,
+            })).filter((line: any) => line.quantity > 0);
   const freeLines = isComfortPackage
     ? [{ label: "Carpet cleaning", detail: `${freeCarpets} complimentary carpet(s), ${carpetOptions.find((o) => o.size === carpetSize)?.label}`, quantity: freeCarpets }]
-    : items.filter((item: any) => item.complimentary).map((item: any) => ({
-        label: item.label, detail: item.size ? `${quantities[item.key] ?? item.quantity} × ${item.size}` : `Quantity: ${quantities[item.key] ?? item.quantity}`,
-        quantity: quantities[item.key] ?? item.quantity,
-      })).filter((line: any) => line.quantity > 0);
+    : isCompleteHomeRefresh
+      ? [
+          { label: "Carpet cleaning", detail: `1 complimentary carpet, ${carpetOptions.find((o) => o.size === homeCarpetSize)?.label}`, quantity: 1 },
+          { label: "Cockroach fumigation", detail: `1 complimentary treatment for the ${propertySize.toLowerCase()} property`, quantity: 1 },
+        ]
+      : isBedbugPackage
+        ? [{ label: "Mattress cleaning", detail: `1 complimentary ${bedbugMattressSize} mattress`, quantity: 1 }]
+        : isCockroachPackage
+          ? [{ label: "House vacuuming", detail: `Complimentary vacuuming for the agreed ${propertySize.toLowerCase()} property scope`, quantity: 1 }]
+          : items.filter((item: any) => item.complimentary).map((item: any) => ({
+              label: item.label, detail: item.size ? `${quantities[item.key] ?? item.quantity} × ${item.size}` : `Quantity: ${quantities[item.key] ?? item.quantity}`,
+              quantity: quantities[item.key] ?? item.quantity,
+            })).filter((line: any) => line.quantity > 0);
 
   const calculatedTotal = paidLines.reduce((sum: number, line: any) => sum + Number(line.amount ?? 0), 0);
   const startingPrice = Number(bundle?.price_value ?? 0);
-  const showLivePrice = isComfortPackage || (bundle?.price_mode === "starting_from" && startingPrice > 0);
-  const displayTotal = isComfortPackage ? calculatedTotal : (showLivePrice ? Math.max(startingPrice, calculatedTotal) : 0);
+  const showLivePrice = bundle?.price_mode === "starting_from" && startingPrice > 0;
+  const displayTotal = isCompleteHomeRefresh ? calculatedTotal : (isComfortPackage ? calculatedTotal : startingPrice);
   const hasUnknownPrice = paidLines.some((line: any) => !Number.isFinite(line.amount) || line.amount <= 0);
 
   const whatsappMessage = () => {
@@ -142,6 +172,7 @@ const PackageDetail = () => {
       "I would like a quotation for the following package:",
       "",
       `PACKAGE: ${bundle.title}`,
+      ...(isCustomSpecialPackage ? [`Property size: ${propertySize}`] : []),
       "",
       "PAID SERVICES",
       ...(paidLines.length ? paidLines.map((line: any) => `• ${line.label}: ${line.detail}${showLivePrice && line.amount ? ` — KES ${money(line.amount)}` : ""}`) : ["• No paid services selected"]),
@@ -161,6 +192,8 @@ const PackageDetail = () => {
       `Location: ${customerLocation.trim() || "Not provided"}`,
       `Additional instructions / questions: ${notes.trim() || "None"}`,
       "",
+      ...(isCompleteHomeRefresh ? [`Sofa seat count: ${homeSofaSeats}`, `Complimentary carpet size: ${homeCarpetSize}`] : []),
+      ...(isBedbugPackage ? [`Complimentary mattress size: ${bedbugMattressSize}`] : []),
       "Please confirm the final quotation and availability. Thank you.",
     ].join("\n");
   };
@@ -247,7 +280,31 @@ const PackageDetail = () => {
                 </motion.div>
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-5">
+                {isCustomSpecialPackage && (
+                  <div className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
+                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary mb-2">Customise your package</p>
+                    <h3 className="text-lg font-bold text-slate-900 mb-2">Tell us about your property</h3>
+                    <p className="text-sm text-slate-600 leading-6 mb-4">Choose the property size and any service-specific details. Our team will confirm the final scope and quotation.</p>
+                    <label className="block mb-4">
+                      <span className="block text-xs font-semibold text-slate-600 mb-1.5">Property size</span>
+                      <select className={fieldClass} value={propertySize} onChange={(e) => setPropertySize(e.target.value)}>
+                        {["Bedsitter", "1 Bedroom", "2 Bedrooms", "3 Bedrooms", "4 Bedrooms", "5+ Bedrooms"].map((size) => <option key={size} value={size}>{size}</option>)}
+                      </select>
+                    </label>
+                    {isCompleteHomeRefresh && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div><p className="text-xs font-semibold text-slate-600 mb-1.5">Number of sofa seats</p><QuantityControl value={homeSofaSeats} min={1} max={30} onChange={setHomeSofaSeats} /></div>
+                        <label className="block"><span className="block text-xs font-semibold text-slate-600 mb-1.5">Complimentary carpet size</span><select className={fieldClass} value={homeCarpetSize} onChange={(e) => setHomeCarpetSize(e.target.value)}>{carpetOptions.map((option) => <option key={option.size} value={option.size}>{option.label}</option>)}</select></label>
+                      </div>
+                    )}
+                    {isBedbugPackage && (
+                      <label className="block"><span className="block text-xs font-semibold text-slate-600 mb-1.5">Complimentary mattress size (1 mattress)</span><select className={fieldClass} value={bedbugMattressSize} onChange={(e) => setBedbugMattressSize(e.target.value)}>{mattressOptions.map((option: any) => <option key={option.id} value={option.size}>{option.size.toUpperCase()}</option>)}<option value="custom">Custom size · quote required</option></select></label>
+                    )}
+                    {isCockroachPackage && <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">Complimentary house vacuuming is included for the agreed property scope.</p>}
+                  </div>
+                )}
+                <div className="space-y-4">
                 {items.length === 0 && <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm leading-7 text-slate-600">The package contents are being updated. Send an enquiry and our team will confirm the exact inclusions.</div>}
                 {items.map((item: any, index: number) => (
                   <div key={item.key} className={`overflow-hidden rounded-3xl border bg-white shadow-sm ${item.complimentary ? "border-emerald-200" : "border-slate-200"}`}>
@@ -263,6 +320,7 @@ const PackageDetail = () => {
                     </div>
                   </div>
                 ))}
+                </div>
               </div>
             )}
 
