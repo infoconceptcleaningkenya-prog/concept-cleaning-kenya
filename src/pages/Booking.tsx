@@ -189,7 +189,7 @@ const Booking = () => {
     return selectedServices.map(id => {
       const s = services.find(x => x.id === id);
       return {
-        name: s?.name ? (/\\b\\d+\\s*[- ]?seater sofa\\b/i.test(String(s.name)) ? `${s.name} (${sofaUpholstery})` : s.name) : "",
+        name: s?.name ? (/[0-9]+[ -]?seater sofa/i.test(String(s.name)) ? `${s.name} (${sofaUpholstery})` : s.name) : "",
         description: s?.description ?? "",
         quantity: serviceQty[id] ?? 1,
         unitPrice: Number(s?.price_value ?? s?.base_price ?? 0),
@@ -286,7 +286,7 @@ const Booking = () => {
   }, [propertyAssets, selectedServices, services, currentProperty]);
 
   const mattressServices = useMemo(() => services.filter((service) => /mattress/i.test(String(service.name ?? "")) && !/offer|package/i.test(String(service.name ?? ""))), [services]);
-  const sofaServices = useMemo(() => services.filter((service) => ((/sofa|upholstery/i.test(String(service.category ?? "")) || /\\b\\d+\\s*[- ]?seater sofa\\b/i.test(String(service.name ?? ""))) && !/offer|package/i.test(String(service.name ?? "")))), [services]);
+  const sofaServices = useMemo(() => services.filter((service) => ((/sofa|upholstery/i.test(String(service.category ?? "")) || /[0-9]+[ -]?seater sofa/i.test(String(service.name ?? ""))) && !/offer|package/i.test(String(service.name ?? "")))), [services]);
 
   const toggleService = (id: string) => {
     setSelectedServices(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id]);
