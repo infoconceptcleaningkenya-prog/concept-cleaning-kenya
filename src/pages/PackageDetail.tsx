@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, CheckCircle2, Gift, Loader2, MessageCircle, Minus, Plus, Sofa, BedDouble, MapPin, UserRound, Phone } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Gift, Loader2, MessageCircle, Minus, Plus, MapPin, UserRound, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PageHead from "@/components/PageHead";
 import { fetchWebsiteCatalogue } from "@/lib/website-service-intake";
@@ -118,7 +118,7 @@ const PackageDetail = () => {
   const paidLines = isComfortPackage
     ? [
         { label: "Sofa cleaning", detail: `${sofaSeats} seats × KES ${money(sofaRate)} per seat`, quantity: sofaSeats, amount: sofaSeats * sofaRate },
-        { label: "Mattress cleaning", detail: `${mattressQty} × ${mattressSize} mattress`, quantity: mattressQty, amount: mattressQty * Number(selectedMattress?.price ?? 0) },
+        { label: "Mattress cleaning", detail: `${mattressQty} × ${mattressSize} mattress`, quantity: mattressQty, amount: mattressSize === "custom" ? 0 : mattressQty * Number(selectedMattress?.price ?? 0) },
       ]
     : items.filter((item: any) => !item.complimentary).map((item: any) => ({
         label: item.label, detail: item.size ? `${quantities[item.key] ?? item.quantity} × ${item.size}` : `Quantity: ${quantities[item.key] ?? item.quantity}`,
@@ -148,7 +148,7 @@ const PackageDetail = () => {
       `PACKAGE: ${bundle.title}`,
       "",
       "PAID SERVICES",
-      ...(paidLines.length ? paidLines.map((line: any) => `• ${line.label}: ${line.detail}${line.amount ? ` — KES ${money(line.amount)}` : ""}`) : ["• No paid services selected"]),
+      ...(paidLines.length ? paidLines.map((line: any) => `• ${line.label}: ${line.detail}${showLivePrice && line.amount ? ` — KES ${money(line.amount)}` : ""}`) : ["• No paid services selected"]),
       `Paid service types: ${paidLines.length}`,
       `Paid quantity total: ${paidQuantity}`,
       "",
@@ -262,7 +262,7 @@ const PackageDetail = () => {
                         <h3 className="text-lg font-bold text-slate-900 mb-2">{item.label}</h3>
                         {item.category && <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">{item.category}</p>}
                         <p className="text-sm leading-6 text-slate-600 mb-4">{item.description || "Professional service delivered by the Concept Cleaning team."}</p>
-                        <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs text-slate-500 mb-1">Quantity</p><QuantityControl value={quantities[item.key] ?? item.quantity} min={item.complimentary ? 0 : 1} onChange={(value) => setQuantities((current) => ({ ...current, [item.key]: value }))} /></div><p className={`font-bold ${item.complimentary ? "text-emerald-700" : "text-slate-900"}`}>{item.complimentary ? "FREE" : item.unitPrice > 0 ? `KES ${money((quantities[item.key] ?? item.quantity) * item.unitPrice)}` : "Quoted by our team"}</p></div>
+                        <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs text-slate-500 mb-1">Quantity</p><QuantityControl value={quantities[item.key] ?? item.quantity} min={item.complimentary ? 0 : 1} onChange={(value) => setQuantities((current) => ({ ...current, [item.key]: value }))} /></div><p className={`font-bold ${item.complimentary ? "text-emerald-700" : "text-slate-900"}`}>{item.complimentary ? "FREE" : showLivePrice && item.unitPrice > 0 ? `KES ${money((quantities[item.key] ?? item.quantity) * item.unitPrice)}` : "Quoted by our team"}</p></div>
                       </div>
                     </div>
                   </div>
