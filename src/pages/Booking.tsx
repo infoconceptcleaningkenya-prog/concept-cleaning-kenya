@@ -284,6 +284,8 @@ const Booking = () => {
     return recs;
   }, [propertyAssets, selectedServices, services, currentProperty]);
 
+  const mattressServices = useMemo(() => services.filter((service) => /mattress/i.test(String(service.name ?? "")) && !/offer|package/i.test(String(service.name ?? ""))), [services]);
+
   const toggleService = (id: string) => {
     setSelectedServices(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id]);
     setServiceQty(q => ({ ...q, [id]: q[id] ?? 1 }));
@@ -718,17 +720,50 @@ const Booking = () => {
                             })}
                           </div>
                         )}
+                        {mattressServices.length > 0 && (
+                          <section className="rounded-2xl border border-border p-4 space-y-3">
+                            <div>
+                              <p className="font-semibold text-sm">Mattress cleaning</p>
+                              <p className="text-xs text-muted-foreground">Choose each mattress size and quantity. You can mix sizes in one request.</p>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              {mattressServices.map((mattress) => {
+                                const selected = selectedServices.includes(mattress.id);
+                                const price = Number(mattress.price_value ?? mattress.base_price ?? 0);
+                                const displayName = String(mattress.name).replace(/^Mattress Cleaning\\s*[–-]\\s*/i, "").replace(/^(.+) Mattress$/i, "$1");
+                                return (
+                                  <div key={mattress.id} className={cn("rounded-xl border p-3 flex items-center gap-3", selected ? "border-primary bg-primary/5" : "border-border")}>
+                                    <div className="min-w-0 flex-1">
+                                      <p className="font-semibold text-sm">{displayName}</p>
+                                      <p className="text-xs text-muted-foreground">{formatKES(price)} each</p>
+                                    </div>
+                                    {selected ? (
+                                      <div className="flex items-center gap-2 shrink-0">
+                                        <div className="flex items-center gap-1 rounded-full border border-border px-1 py-1">
+                                          <button type="button" aria-label={`Decrease ${mattress.name} quantity`} className="w-6 h-6 rounded-full hover:bg-muted" onClick={() => setServiceQty(q => ({ ...q, [mattress.id]: Math.max(1, (q[mattress.id] ?? 1) - 1) }))}>−</button>
+                                          <span className="text-xs font-semibold w-4 text-center">{serviceQty[mattress.id] ?? 1}</span>
+                                          <button type="button" aria-label={`Increase ${mattress.name} quantity`} className="w-6 h-6 rounded-full hover:bg-muted" onClick={() => setServiceQty(q => ({ ...q, [mattress.id]: (q[mattress.id] ?? 1) + 1 }))}>+</button>
+                                        </div>
+                                        <button type="button" className="text-xs text-muted-foreground underline" onClick={() => toggleService(mattress.id)}>Remove</button>
+                                      </div>
+                                    ) : (
+                                      <Button type="button" size="sm" onClick={() => toggleService(mattress.id)}><Plus className="w-4 h-4 mr-1" /> Add</Button>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </section>
+                        )}
                         <div className="space-y-3">
                           <div>
                             <p className="text-sm font-semibold">{selectedServices.length > 0 ? "Add another service (optional)" : "Choose a service"}</p>
                             <p className="text-xs text-muted-foreground">
-                              {selectedServices.length > 0
-                                ? "You do not need to select your original service again."
-                                : "Select the service you want us to provide."}
+                              {selectedServices.length > 0 ? "You do not need to select your original service again." : "Select the service you want us to provide."}
                             </p>
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            {services.filter(s => !selectedServices.includes(s.id)).map(s => (
+                            {services.filter(s => !selectedServices.includes(s.id) && !mattressServices.some(m => m.id === s.id)).map(s => (
                               <div key={s.id} className="rounded-2xl border-2 border-border p-4 transition hover:border-primary/40 hover:bg-primary/5">
                                 <div className="flex items-center justify-between gap-3">
                                   <div className="min-w-0">
