@@ -92,6 +92,7 @@ const Booking = () => {
   const [paymentMethod, setPaymentMethod] = useState<string>("pay-after");
   const [notes, setNotes] = useState("");
   const [sofaUpholstery, setSofaUpholstery] = useState<"Fabric" | "Leather">("Fabric");
+  const [mattressEntries, setMattressEntries] = useState<Array<{ size: string; quantity: number }>>([{ size: "", quantity: 1 }]);
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState<{ number: string } | null>(null);
   const [pendingQuotation, setPendingQuotation] = useState<BookingQuotationData | null>(null);
@@ -185,17 +186,32 @@ const Booking = () => {
   const propertyAssets = assets.filter(a => a.property_id === propertyId);
 
   // Pricing
+  const mattressSelections = useMemo(() => {
+    const byService = new Map<string, { id: string; name: string; quantity: number; unitPrice: number; custom: boolean; sizes: string[] }>();
+    const standardSizes = ["3x6", "4x6", "5x6", "6x6"];
+    mattressEntries.forEach((entry) => {
+      const size = entry.size.trim().toLowerCase().replace(/\s/g, "").replace(/[×]/g, "x");
+      if (!size) return;
+      const quantity = Math.max(1, Math.min(100, Number(entry.quantity) || 1));
+      const standard = standardSizes.find((candidate) => { const parts = candidate.split("x"); return size === candidate || size === parts[1] + "x" + parts[0]; });
+      const service = standard ? mattressServices.find((item) => new RegExp("(?:^|\\s)" + standard.replace("x", "[x×]") + "\\s*$", "i").test(String(item.name ?? ""))) : /^(baby\s*cot|cot)$/i.test(size) ? mattressServices.find((item) => /baby cot/i.test(String(item.name ?? ""))) : undefined;
+      const customService = mattressServices.find((item) => /custom size/i.test(String(item.name ?? "")));
+      const chosen = service ?? customService;
+      if (!chosen) return;
+      const existing = byService.get(chosen.id);
+      if (existing) { existing.quantity += quantity; existing.sizes.push(entry.size.trim() + " × " + quantity); }
+      else byService.set(chosen.id, { id: chosen.id, name: service ? chosen.name : "Mattress Cleaning – " + entry.size.trim() + " (quotation required)", quantity, unitPrice: service ? Number(chosen.price_value ?? chosen.base_price ?? 0) : 0, custom: !service, sizes: [entry.size.trim() + " × " + quantity] });
+    });
+    return Array.from(byService.values());
+  }, [mattressEntries, mattressServices]);
+
   const serviceLines: ServiceLine[] = useMemo(() => {
-    return selectedServices.map(id => {
+    const otherLines = selectedServices.filter(id => !mattressServices.some(m => m.id === id)).map(id => {
       const s = services.find(x => x.id === id);
-      return {
-        name: s?.name ? (/[0-9]+[ -]?seater sofa/i.test(String(s.name)) ? `${s.name} (${sofaUpholstery})` : s.name) : "",
-        description: s?.description ?? "",
-        quantity: serviceQty[id] ?? 1,
-        unitPrice: Number(s?.price_value ?? s?.base_price ?? 0),
-      };
+      return { name: s?.name ? (/[0-9]+[ -]?seater sofa/i.test(String(s.name)) ? s.name + " (" + sofaUpholstery + ")" : s.name) : "", description: s?.description ?? "", quantity: serviceQty[id] ?? 1, unitPrice: Number(s?.price_value ?? s?.base_price ?? 0) };
     }).filter(l => l.name);
-  }, [selectedServices, serviceQty, services, sofaUpholstery]);
+    return [...otherLines, ...mattressSelections.map(item => ({ name: item.name, description: item.custom ? "Non-standard mattress dimensions; final price to be confirmed by Concept Cleaning." : "", quantity: item.quantity, unitPrice: item.unitPrice }))];
+  }, [selectedServices, serviceQty, services, sofaUpholstery, mattressServices, mattressSelections]);
 
   const membershipPct = tierDiscountPct(profile?.membership_tier as string);
   const bundlePct = appliedRecs.includes("bundle-10") ? 10 : 0;
@@ -308,7 +324,7 @@ const Booking = () => {
 
   const canProceed = () => {
     if (step === 1) return user ? !!propertyId || addingProperty && newProperty.name : !!guestInfo.name && !!guestInfo.phone && !!guestInfo.address;
-    if (step === 2) return selectedServices.length > 0;
+    if (step === 2) return selectedServices.length > 0 || mattressSelections.length > 0;
     if (step === 5) return !!date && !!timeSlot;
     return true;
   };
@@ -374,13 +390,14 @@ const Booking = () => {
             ? "Selected package: " + selectedPackage.title + " (ID: " + selectedPackage.id + "); package price: " + formatKES(Number(selectedPackage.price_value ?? 0))
             : null,
           selectedServices.some((id) => sofaServices.some((service) => service.id === id)) ? "Sofa upholstery: " + sofaUpholstery : null,
+          mattressSelections.length ? "Mattress sizes and quantities: " + mattressSelections.flatMap((item) => item.sizes).join(", ") + (mattressSelections.some((item) => item.custom) ? " Non-standard dimensions require a custom quotation." : "") : null,
           notes || null,
         ].filter(Boolean).join("\n") || null,
         selected_assets: selectedAssets,
-        items: selectedServices.map((serviceId) => ({
-          service_id: serviceId,
-          quantity: Math.max(1, Math.min(100, Number(serviceQty[serviceId] ?? 1))),
-        })),
+        items: [
+          ...selectedServices.filter((serviceId) => !mattressServices.some((mattress) => mattress.id === serviceId)).map((serviceId) => ({ service_id: serviceId, quantity: Math.max(1, Math.min(100, Number(serviceQty[serviceId] ?? 1))) })),
+          ...mattressSelections.map((item) => ({ service_id: item.id, quantity: item.quantity })),
+        ],
       });
 
       if (!result.request_reference) {
@@ -406,7 +423,7 @@ const Booking = () => {
   const saveDraft = useCallback(async () => {
     if (!user) return;
     const payload = {
-      propertyId, selectedServices, serviceQty, selectedAssetIds, appliedRecs,
+      propertyId, selectedServices, serviceQty, mattressEntries, selectedAssetIds, appliedRecs,
       date: date ? format(date, "yyyy-MM-dd") : null, timeSlot, paymentMethod, notes,
     };
     await (supabase as any).from("customer_booking_drafts").upsert(
@@ -766,37 +783,17 @@ const Booking = () => {
                         )}
                         {mattressServices.length > 0 && (
                           <section className="rounded-2xl border border-border p-4 space-y-3">
-                            <div>
-                              <p className="font-semibold text-sm">Mattress cleaning</p>
-                              <p className="text-xs text-muted-foreground">Choose each mattress size and quantity. You can mix sizes in one request.</p>
+                            <div><p className="font-semibold text-sm">Mattress cleaning</p><p className="text-xs text-muted-foreground">Enter the mattress dimensions and quantity. Standard dimensions are priced automatically; other dimensions receive a custom quotation.</p></div>
+                            <div className="space-y-3">
+                              {mattressEntries.map((entry, index) => (
+                                <div key={index} className="grid grid-cols-[minmax(0,1fr)_92px_auto] gap-2 items-end">
+                                  <div><label className="text-xs font-medium text-muted-foreground mb-1.5 block">Mattress dimensions</label><Input value={entry.size} onChange={(event) => setMattressEntries(current => current.map((item, i) => i === index ? { ...item, size: event.target.value } : item))} placeholder="Enter size, e.g. 4x6" aria-label={"Mattress dimensions " + (index + 1)} /></div>
+                                  <div><label className="text-xs font-medium text-muted-foreground mb-1.5 block">Quantity</label><Input type="number" min={1} max={100} value={entry.quantity} onChange={(event) => setMattressEntries(current => current.map((item, i) => i === index ? { ...item, quantity: Math.max(1, Math.min(100, Number(event.target.value) || 1)) } : item))} aria-label={"Mattress quantity " + (index + 1)} /></div>
+                                  {mattressEntries.length > 1 && <Button type="button" variant="ghost" size="icon" aria-label="Remove mattress entry" onClick={() => setMattressEntries(current => current.filter((_, i) => i !== index))}>×</Button>}
+                                </div>
+                              ))}
                             </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                              {mattressServices.map((mattress) => {
-                                const selected = selectedServices.includes(mattress.id);
-                                const price = Number(mattress.price_value ?? mattress.base_price ?? 0);
-                                const displayName = String(mattress.name).replace(/^Mattress Cleaning\s*[–-]\s*/i, "").replace(/^(.+) Mattress$/i, "$1");
-                                return (
-                                  <div key={mattress.id} className={cn("rounded-xl border p-3 flex items-center gap-3", selected ? "border-primary bg-primary/5" : "border-border")}>
-                                    <div className="min-w-0 flex-1">
-                                      <p className="font-semibold text-sm">{displayName}</p>
-                                      <p className="text-xs text-muted-foreground">{formatKES(price)} each</p>
-                                    </div>
-                                    {selected ? (
-                                      <div className="flex items-center gap-2 shrink-0">
-                                        <div className="flex items-center gap-1 rounded-full border border-border px-1 py-1">
-                                          <button type="button" aria-label={`Decrease ${mattress.name} quantity`} className="w-6 h-6 rounded-full hover:bg-muted" onClick={() => setServiceQty(q => ({ ...q, [mattress.id]: Math.max(1, (q[mattress.id] ?? 1) - 1) }))}>−</button>
-                                          <span className="text-xs font-semibold w-4 text-center">{serviceQty[mattress.id] ?? 1}</span>
-                                          <button type="button" aria-label={`Increase ${mattress.name} quantity`} className="w-6 h-6 rounded-full hover:bg-muted" onClick={() => setServiceQty(q => ({ ...q, [mattress.id]: (q[mattress.id] ?? 1) + 1 }))}>+</button>
-                                        </div>
-                                        <button type="button" className="text-xs text-muted-foreground underline" onClick={() => toggleService(mattress.id)}>Remove</button>
-                                      </div>
-                                    ) : (
-                                      <Button type="button" size="sm" onClick={() => toggleService(mattress.id)}><Plus className="w-4 h-4 mr-1" /> Add</Button>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
+                            <Button type="button" variant="outline" size="sm" onClick={() => setMattressEntries(current => [...current, { size: "", quantity: 1 }])}><Plus className="w-4 h-4 mr-1" /> Add another mattress size</Button>
                           </section>
                         )}
                         <div className="space-y-3">
