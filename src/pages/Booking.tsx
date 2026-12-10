@@ -91,6 +91,7 @@ const Booking = () => {
   const [timeSlot, setTimeSlot] = useState<string>("");
   const [paymentMethod, setPaymentMethod] = useState<string>("pay-after");
   const [notes, setNotes] = useState("");
+  const [sofaUpholstery, setSofaUpholstery] = useState<"Fabric" | "Leather">("Fabric");
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState<{ number: string } | null>(null);
   const [pendingQuotation, setPendingQuotation] = useState<BookingQuotationData | null>(null);
@@ -188,13 +189,13 @@ const Booking = () => {
     return selectedServices.map(id => {
       const s = services.find(x => x.id === id);
       return {
-        name: s?.name ?? "",
+        name: s?.name ? (/\\b\\d+\\s*[- ]?seater sofa\\b/i.test(String(s.name)) ? `${s.name} (${sofaUpholstery})` : s.name) : "",
         description: s?.description ?? "",
         quantity: serviceQty[id] ?? 1,
         unitPrice: Number(s?.price_value ?? s?.base_price ?? 0),
       };
     }).filter(l => l.name);
-  }, [selectedServices, serviceQty, services]);
+  }, [selectedServices, serviceQty, services, sofaUpholstery]);
 
   const membershipPct = tierDiscountPct(profile?.membership_tier as string);
   const bundlePct = appliedRecs.includes("bundle-10") ? 10 : 0;
@@ -285,6 +286,7 @@ const Booking = () => {
   }, [propertyAssets, selectedServices, services, currentProperty]);
 
   const mattressServices = useMemo(() => services.filter((service) => /mattress/i.test(String(service.name ?? "")) && !/offer|package/i.test(String(service.name ?? ""))), [services]);
+  const sofaServices = useMemo(() => services.filter((service) => ((/sofa|upholstery/i.test(String(service.category ?? "")) || /\\b\\d+\\s*[- ]?seater sofa\\b/i.test(String(service.name ?? ""))) && !/offer|package/i.test(String(service.name ?? "")))), [services]);
 
   const toggleService = (id: string) => {
     setSelectedServices(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id]);
@@ -371,6 +373,7 @@ const Booking = () => {
           selectedPackage
             ? "Selected package: " + selectedPackage.title + " (ID: " + selectedPackage.id + "); package price: " + formatKES(Number(selectedPackage.price_value ?? 0))
             : null,
+          selectedServices.some((id) => sofaServices.some((service) => service.id === id)) ? "Sofa upholstery: " + sofaUpholstery : null,
           notes || null,
         ].filter(Boolean).join("\n") || null,
         selected_assets: selectedAssets,
@@ -720,6 +723,47 @@ const Booking = () => {
                             })}
                           </div>
                         )}
+                        {sofaServices.length > 0 && (
+                          <section className="rounded-2xl border border-border p-4 space-y-3">
+                            <div>
+                              <p className="font-semibold text-sm">Sofa & upholstery cleaning</p>
+                              <p className="text-xs text-muted-foreground">KES 700 per seat for both fabric and leather. Choose the upholstery type, then add the sofa sizes and quantities.</p>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                              {(["Fabric", "Leather"] as const).map((type) => (
+                                <button key={type} type="button" onClick={() => setSofaUpholstery(type)} className={cn("rounded-xl border px-3 py-2 text-sm font-medium transition", sofaUpholstery === type ? "border-primary bg-primary/5 text-primary" : "border-border hover:border-primary/40")}>
+                                  {type}
+                                </button>
+                              ))}
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              {sofaServices.map((sofa) => {
+                                const selected = selectedServices.includes(sofa.id);
+                                const price = Number(sofa.price_value ?? sofa.base_price ?? 0);
+                                return (
+                                  <div key={sofa.id} className={cn("rounded-xl border p-3 flex items-center gap-3", selected ? "border-primary bg-primary/5" : "border-border")}>
+                                    <div className="min-w-0 flex-1">
+                                      <p className="font-semibold text-sm">{sofa.name}</p>
+                                      <p className="text-xs text-muted-foreground">{formatKES(price)} each</p>
+                                    </div>
+                                    {selected ? (
+                                      <div className="flex items-center gap-2 shrink-0">
+                                        <div className="flex items-center gap-1 rounded-full border border-border px-1 py-1">
+                                          <button type="button" aria-label={`Decrease ${sofa.name} quantity`} className="w-6 h-6 rounded-full hover:bg-muted" onClick={() => setServiceQty(q => ({ ...q, [sofa.id]: Math.max(1, (q[sofa.id] ?? 1) - 1) }))}>−</button>
+                                          <span className="text-xs font-semibold w-4 text-center">{serviceQty[sofa.id] ?? 1}</span>
+                                          <button type="button" aria-label={`Increase ${sofa.name} quantity`} className="w-6 h-6 rounded-full hover:bg-muted" onClick={() => setServiceQty(q => ({ ...q, [sofa.id]: (q[sofa.id] ?? 1) + 1 }))}>+</button>
+                                        </div>
+                                        <button type="button" className="text-xs text-muted-foreground underline" onClick={() => toggleService(sofa.id)}>Remove</button>
+                                      </div>
+                                    ) : (
+                                      <Button type="button" size="sm" onClick={() => toggleService(sofa.id)}><Plus className="w-4 h-4 mr-1" /> Add</Button>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </section>
+                        )}
                         {mattressServices.length > 0 && (
                           <section className="rounded-2xl border border-border p-4 space-y-3">
                             <div>
@@ -763,7 +807,7 @@ const Booking = () => {
                             </p>
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            {services.filter(s => !selectedServices.includes(s.id) && !mattressServices.some(m => m.id === s.id)).map(s => (
+                            {services.filter(s => !selectedServices.includes(s.id) && !mattressServices.some(m => m.id === s.id) && !sofaServices.some(sofa => sofa.id === s.id)).map(s => (
                               <div key={s.id} className="rounded-2xl border-2 border-border p-4 transition hover:border-primary/40 hover:bg-primary/5">
                                 <div className="flex items-center justify-between gap-3">
                                   <div className="min-w-0">
