@@ -222,7 +222,6 @@ const Booking = () => {
     services: selectedPackage
       ? [{ name: selectedPackage.title, quantity: 1, unitPrice: Number(selectedPackage.price_value ?? 0) }]
       : serviceLines,
-    transport: 500,
     membershipDiscountPct: membershipPct,
     bundleDiscountPct: selectedPackage ? 0 : bundlePct,
   }), [serviceLines, membershipPct, bundlePct, selectedPackage]);
@@ -1137,7 +1136,6 @@ const Booking = () => {
                     {bundlePct > 0 && (
                       <div className="flex justify-between text-emerald-300"><span>Bundle discount −{bundlePct}%</span><span>−{formatKES(pricing.bundleDiscount)}</span></div>
                     )}
-                    <div className="flex justify-between text-primary-foreground/70"><span>Transport</span><span>{formatKES(pricing.transport)}</span></div>
                   </div>
                   <div className="border-t border-white/10 pt-3 mt-3">
                     <div className="flex justify-between items-baseline">
