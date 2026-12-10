@@ -121,7 +121,7 @@ const PackageDetail = () => {
     { size: "large", label: "Large / other size" },
   ];
   const deepCleanPrices: Record<string, number> = {
-    "Bedsitter": 2000, "1 Bedroom": 6000, "2 Bedrooms": 7000, "3 Bedrooms": 8000, "4 Bedrooms": 12000,
+    "Bedsitter": 2000, "1 Bedroom": 6000, "2 Bedrooms": 7000, "3 Bedrooms": 8000, "4 Bedrooms": 12000, "5+ Bedrooms": 0,
   };
   const paidLines = isComfortPackage
     ? [
@@ -315,7 +315,11 @@ const PackageDetail = () => {
                         <h3 className="text-lg font-bold text-slate-900 mb-2">{item.label}</h3>
                         {item.category && <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">{item.category}</p>}
                         <p className="text-sm leading-6 text-slate-600 mb-4">{item.description || "Professional service delivered by the Concept Cleaning team."}</p>
-                        <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs text-slate-500 mb-1">Quantity</p><QuantityControl value={quantities[item.key] ?? item.quantity} min={item.complimentary ? 0 : 1} onChange={(value) => setQuantities((current) => ({ ...current, [item.key]: value }))} /></div><p className={`font-bold ${item.complimentary ? "text-emerald-700" : "text-slate-900"}`}>{item.complimentary ? "FREE" : showLivePrice && item.unitPrice > 0 ? `KES ${money((quantities[item.key] ?? item.quantity) * item.unitPrice)}` : "Quoted by our team"}</p></div>
+                        {isCompleteHomeRefresh && /deep cleaning/i.test(item.label) && <p className="text-xs text-slate-600 mb-3">Selected scope: <strong>{propertySize}</strong></p>}
+                        {isCompleteHomeRefresh && /sofa/i.test(item.label) && <p className="text-xs text-slate-600 mb-3">Selected sofa size: <strong>{homeSofaSeats} seats</strong></p>}
+                        {isCompleteHomeRefresh && /carpet/i.test(item.label) && <p className="text-xs text-emerald-700 mb-3">Complimentary carpet size: <strong>{homeCarpetSize}</strong></p>}
+                        {isBedbugPackage && /mattress/i.test(item.label) && <p className="text-xs text-emerald-700 mb-3">Complimentary mattress size: <strong>{bedbugMattressSize}</strong></p>}
+                        <div className="flex flex-wrap items-center justify-between gap-3">{!isCustomSpecialPackage && <div><p className="text-xs text-slate-500 mb-1">Quantity</p><QuantityControl value={quantities[item.key] ?? item.quantity} min={item.complimentary ? 0 : 1} onChange={(value) => setQuantities((current) => ({ ...current, [item.key]: value }))} /></div>}<p className={`font-bold ${item.complimentary ? "text-emerald-700" : "text-slate-900"}`}>{item.complimentary ? "FREE" : isCustomSpecialPackage ? "Included in package starting price" : showLivePrice && item.unitPrice > 0 ? `KES ${money((quantities[item.key] ?? item.quantity) * item.unitPrice)}` : "Quoted by our team"}</p></div>
                       </div>
                     </div>
                   </div>
@@ -341,9 +345,9 @@ const PackageDetail = () => {
 
           <aside className="lg:sticky lg:top-28 space-y-4">
             <div className="rounded-3xl bg-[#172b2a] text-white p-6 sm:p-7 shadow-xl">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-200 mb-2">{showLivePrice ? "Your indicative package price" : "Personalised quotation"}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-200 mb-2">{showLivePrice ? (isComfortPackage || isCompleteHomeRefresh ? "Your indicative package price" : "Starting package price") : "Personalised quotation"}</p>
               {showLivePrice && !hasUnknownPrice ? <p className="text-3xl sm:text-4xl font-extrabold text-amber-200 mb-2">KES {money(displayTotal)}</p> : <p className="text-2xl font-extrabold text-amber-200 mb-2">Request your quote</p>}
-              <p className="text-xs text-white/65 leading-5 mb-5">{isComfortPackage ? "Starting price includes 5 sofa seats and one 4×6 mattress. Your amount updates as you customise paid services. Complimentary carpets are always KES 0." : "Our sales team will review your selected services and confirm the final price."}</p>
+              <p className="text-xs text-white/65 leading-5 mb-5">{isComfortPackage ? "Starting price includes 5 sofa seats and one 4×6 mattress. Your amount updates as you customise paid services. Complimentary carpets are always KES 0." : isCompleteHomeRefresh ? "Your price updates with the selected property size and sofa seat count. Carpet cleaning and cockroach fumigation are complimentary." : isBedbugPackage ? "KES 5,000 is the starting treatment price. The final scope depends on property size and inspection. One mattress cleaning is complimentary." : isCockroachPackage ? "KES 5,000 is the bedsitter starting price. Larger properties are confirmed by our team. House vacuuming is complimentary." : "Our sales team will review your selected services and confirm the final price."}</p>
               <div className="space-y-3 border-t border-white/15 pt-4 mb-5">
                 <div className="flex items-center justify-between text-sm"><span className="text-white/70">Paid service types</span><strong>{paidLines.length}</strong></div>
                 <div className="flex items-center justify-between text-sm"><span className="text-white/70">Paid quantities</span><strong>{paidLines.reduce((sum: number, line: any) => sum + Number(line.quantity ?? 0), 0)}</strong></div>
