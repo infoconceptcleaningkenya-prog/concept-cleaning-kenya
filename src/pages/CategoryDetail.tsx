@@ -12,10 +12,17 @@ const slugify = (value: string) => value.trim().toLowerCase()
 const formatPrice = (service: any) => {
   const model = service.pricing_model ?? service.price_type;
   const amount = Number(service.base_price ?? service.price_value ?? 0);
-  if (model === "custom" || !amount) return "Request a Quote";
+  if (model === "custom") return "Request a Quote";
+  if (!amount) return "Request a Quote";
   if (model === "per_sqm") return `KES ${amount.toLocaleString()} / sqm`;
   if (model === "per_unit") return `KES ${amount.toLocaleString()} / ${service.pricing_unit || "unit"}`;
-  if (model === "variation" || model === "range") return `From KES ${amount.toLocaleString()}`;
+  if (model === "range") {
+    const maximum = Number(service.price_max ?? service.max_price ?? 0);
+    return maximum > amount
+      ? `KES ${amount.toLocaleString()} – ${maximum.toLocaleString()}`
+      : `From KES ${amount.toLocaleString()}`;
+  }
+  if (model === "variation") return `From KES ${amount.toLocaleString()}`;
   return `KES ${amount.toLocaleString()}`;
 };
 
