@@ -111,10 +111,6 @@ const PackageDetail = () => {
     { size: "6x9", label: "6 × 9 ft" },
     { size: "large", label: "Large / other size" },
   ];
-  const carpetServiceForSize = (size: string) => services.find((s: any) =>
-    s.is_active && /carpet cleaning/i.test(s.name) && String(s.name).toLowerCase().includes(size === "large" ? "large" : size)
-  );
-
   const paidLines = isComfortPackage
     ? [
         { label: "Sofa cleaning", detail: `${sofaSeats} seats × KES ${money(sofaRate)} per seat`, quantity: sofaSeats, amount: sofaSeats * sofaRate },
