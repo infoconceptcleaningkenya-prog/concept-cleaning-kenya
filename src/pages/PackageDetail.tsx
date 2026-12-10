@@ -184,7 +184,7 @@ const PackageDetail = () => {
       `Complimentary service types: ${freeLines.length}`,
       `Complimentary quantity total: ${freeQuantity}`,
       "",
-      showLivePrice && !hasUnknownPrice ? `INDICATIVE TOTAL: KES ${money(displayTotal)}` : "PRICE: Please provide a personalised quotation.",
+      isBedbugPackage || isCockroachPackage ? `STARTING PRICE: KES ${money(startingPrice)} (final price depends on property size and inspection)` : showLivePrice && !hasUnknownPrice ? `INDICATIVE TOTAL: KES ${money(displayTotal)}` : "PRICE: Please provide a personalised quotation.",
       "",
       "CUSTOMER DETAILS",
       `Name: ${customerName.trim() || "Not provided"}`,
