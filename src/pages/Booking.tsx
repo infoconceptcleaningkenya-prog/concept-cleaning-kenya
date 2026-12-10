@@ -730,7 +730,7 @@ const Booking = () => {
                               {mattressServices.map((mattress) => {
                                 const selected = selectedServices.includes(mattress.id);
                                 const price = Number(mattress.price_value ?? mattress.base_price ?? 0);
-                                const displayName = String(mattress.name).replace(/^Mattress Cleaning\\s*[–-]\\s*/i, "").replace(/^(.+) Mattress$/i, "$1");
+                                const displayName = String(mattress.name).replace(/^Mattress Cleaning\s*[–-]\\s*/i, "").replace(/^(.+) Mattress$/i, "$1");
                                 return (
                                   <div key={mattress.id} className={cn("rounded-xl border p-3 flex items-center gap-3", selected ? "border-primary bg-primary/5" : "border-border")}>
                                     <div className="min-w-0 flex-1">
