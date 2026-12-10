@@ -14,6 +14,7 @@ import Index from "./pages/Index";
 import About from "./pages/About";
 import Services from "./pages/Services";
 import ServiceDetail from "./pages/ServiceDetail";
+import CategoryDetail from "./pages/CategoryDetail";
 import Packages from "./pages/Packages";
 import PackageDetail from "./pages/PackageDetail";
 import Portfolio from "./pages/Portfolio";
@@ -36,7 +37,6 @@ import PortalProperties from "./pages/portal/PortalProperties";
 import PortalAssets from "./pages/portal/PortalAssets";
 import NotFound from "./pages/NotFound";
 import ClientSignature from "./pages/ClientSignature";
-
 
 import AdminLogin from "./pages/admin/AdminLogin";
 import AdminLayout from "./pages/admin/AdminLayout";
@@ -80,6 +80,7 @@ const App = () => (
               <Route path="/" element={<Index />} />
               <Route path="/about" element={<About />} />
               <Route path="/services" element={<Services />} />
+              <Route path="/services/category/:slug" element={<CategoryDetail />} />
               <Route path="/services/:slug" element={<ServiceDetail />} />
               <Route path="/packages" element={<Packages />} />
               <Route path="/packages/:id" element={<PackageDetail />} />
@@ -140,7 +141,6 @@ const App = () => (
         </BrowserRouter>
         </CartProvider>
         </AuthProvider>
-
       </TooltipProvider>
     </QueryClientProvider>
   </HelmetProvider>
