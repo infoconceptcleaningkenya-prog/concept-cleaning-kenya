@@ -70,7 +70,7 @@ const legacyAdminRoutes: Array<[string, string]> = [
   ["/admin/products", "/admin/website/shop-products"],
   ["/admin/orders", "/admin/website/shop-orders"],
   ["/admin/invoices", "/admin/erp/invoices"],
-  ["/admin/operations", "/admin/bookings"],
+  ["/admin/operations", "/admin/operations"],
   ["/admin/bookings", "/admin/bookings"],
   ["/admin/services", "/admin/services"],
   ["/admin/clients", "/admin/clients"],
