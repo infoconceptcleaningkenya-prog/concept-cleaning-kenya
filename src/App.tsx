@@ -75,7 +75,6 @@ const legacyAdminRoutes: Array<[string, string]> = [
   ["/admin/services", "/admin/services"],
   ["/admin/clients", "/admin/clients"],
   ["/admin/leads", "/admin/leads"],
-  ["/admin/crm-tasks", "/admin/crm-tasks"],
   ["/admin/commercial", "/admin/contracts"],
   ["/admin/feedback", "/admin/feedback"],
   ["/admin/accounting", "/admin/accounting/overview"],
