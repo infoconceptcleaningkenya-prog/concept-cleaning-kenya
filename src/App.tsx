@@ -40,6 +40,7 @@ import NotFound from "./pages/NotFound";
 import ClientSignature from "./pages/ClientSignature";
 
 import Dashboard from "./pages/admin/Dashboard";
+import AdminLayout from "./pages/admin/AdminLayout";
 import AdminBookings from "./pages/admin/AdminBookings";
 import AdminServices from "./pages/admin/AdminServices";
 import AdminPortfolio from "./pages/admin/AdminPortfolio";
@@ -65,11 +66,9 @@ const queryClient = new QueryClient();
 const ERP_ADMIN_ORIGIN = "https://admin.conceptcleaningservices.co.ke";
 const legacyAdminRoutes: Array<[string, string]> = [
   ["/admin/login", "/login"],
-  ["/admin/portfolio", "/admin/website/portfolio"],
   ["/admin/blog", "/admin/website/blog"],
   ["/admin/products", "/admin/website/shop-products"],
   ["/admin/orders", "/admin/website/shop-orders"],
-  ["/admin/rewards", "/admin/customer-rewards"],
   ["/admin/invoices", "/admin/erp/invoices"],
   ["/admin/operations", "/admin/bookings"],
   ["/admin/bookings", "/admin/bookings"],
@@ -79,7 +78,6 @@ const legacyAdminRoutes: Array<[string, string]> = [
   ["/admin/crm-tasks", "/admin/leads"],
   ["/admin/commercial", "/admin/contracts"],
   ["/admin/feedback", "/admin/feedback"],
-  ["/admin/procurement", "/admin/procurement"],
   ["/admin/accounting", "/admin/accounting/overview"],
   ["/admin/hr", "/admin/hr"],
   ["/admin/settings", "/admin/settings"],
@@ -98,6 +96,8 @@ function LegacyAdminRedirect() {
   useEffect(() => {
     window.location.replace(`${ERP_ADMIN_ORIGIN}${destination}`);
   }, [destination]);
+
+  if (!target) return <AdminLayout />;
 
   return (
     <div className="min-h-screen flex items-center justify-center p-6 text-center text-muted-foreground">
