@@ -35,7 +35,7 @@ export type WebsiteServiceRequestPayload = {
   bundle_offer_id?: string | null;
 };
 
-const ENDPOINT = SUPABASE_URL.replace(/\\/+$/, "") + "/functions/v1/website-service-intake";
+const ENDPOINT = SUPABASE_URL.replace(/\/+$/, "") + "/functions/v1/website-service-intake";
 const SUBMISSION_KEY = "concept-website-service-submission";
 let memorySubmission: { signature: string; id: string } | null = null;
 
