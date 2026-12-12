@@ -51,7 +51,7 @@ const Portfolio = () => {
         title="Cleaning Work in Nairobi & Surrounding Areas | Before & After Results"
         description="See our professional cleaning results across Nairobi, Kiambu, Kajiado and Machakos. Before and after photos of sofa cleaning, carpet cleaning, deep cleaning and car detailing."
         keywords="cleaning results Nairobi, before after cleaning, sofa cleaning results, carpet cleaning Nairobi"
-        canonical="https://concept-cleaning-kenya.lovable.app/portfolio"
+        canonical="https://www.conceptcleaningservices.co.ke/portfolio"
       />
 
       <section className="section-padding bg-foreground text-background pt-24 sm:pt-32">
