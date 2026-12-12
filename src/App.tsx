@@ -80,6 +80,10 @@ const legacyAdminRoutes: Array<[string, string]> = [
   ["/admin/accounting", "/admin/accounting/overview"],
   ["/admin/hr", "/admin/hr"],
   ["/admin/settings", "/admin/settings"],
+  ["/admin/portfolio", "/admin/website/portfolio"],
+  ["/admin/procurement", "/admin/procurement"],
+  ["/admin/rewards", "/admin/customer-rewards"],
+  ["/admin/crm-tasks", "/admin/crm-tasks"],
   ["/admin", "/admin"],
 ];
 
