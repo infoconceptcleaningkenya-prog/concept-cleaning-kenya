@@ -25,20 +25,23 @@ const Portfolio = () => {
     supabase
       .from("portfolio_posts")
       .select("*")
-      .order("created_at", { ascending: false })
-      .then(({ data }) => {
+      .eq("is_published", true)
+      .order("sort_order", { ascending: true })
+      .order("published_at", { ascending: false })
+      .then(({ data, error }) => {
+        if (error) console.error("Unable to load published portfolio posts", error);
         setPosts(data ?? []);
         setLoading(false);
       });
   }, []);
 
-  const categories = ["All", ...Array.from(new Set(posts.map((p) => p.category)))];
-  const filtered = filter === "All" ? posts : posts.filter((p) => p.category === filter);
+  const categories = ["All", ...Array.from(new Set(posts.map((post) => post.category).filter(Boolean)))];
+  const filtered = filter === "All" ? posts : posts.filter((post) => post.category === filter);
   const visible = filtered.slice(0, visibleCount);
   const hasMore = visibleCount < filtered.length;
 
-  const handleFilterChange = (cat: string) => {
-    setFilter(cat);
+  const handleFilterChange = (category: string) => {
+    setFilter(category);
     setVisibleCount(INITIAL_COUNT);
   };
 
@@ -63,15 +66,15 @@ const Portfolio = () => {
       <section className="section-padding">
         <div className="max-w-7xl mx-auto">
           <div className="flex flex-wrap gap-2 mb-8">
-            {categories.map((cat) => (
+            {categories.map((category) => (
               <button
-                key={cat}
-                onClick={() => handleFilterChange(cat)}
+                key={category}
+                onClick={() => handleFilterChange(category)}
                 className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                  filter === cat ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80"
+                  filter === category ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-muted/80"
                 }`}
               >
-                {cat}
+                {category}
               </button>
             ))}
           </div>
@@ -94,9 +97,9 @@ const Portfolio = () => {
                   aspectClassName="aspect-[3/2]"
                   comparisons={[{
                     id: String(item.id),
-                    label: item.category,
+                    label: item.category || "Cleaning project",
                     beforeImage: item.before_image_url,
-                    afterImage: item.after_image_url,
+                    afterImage: item.after_image_url || item.cover_image_url,
                     beforeAlt: `Before: ${item.title}`,
                     afterAlt: `After: ${item.title}`,
                   } satisfies ImageComparison]}
@@ -104,9 +107,9 @@ const Portfolio = () => {
                 <div className="p-4">
                   <div className="flex items-center justify-between mb-1">
                     <h3 className="font-semibold text-sm">{item.title}</h3>
-                    <span className="text-xs text-muted-foreground">{new Date(item.created_at).toLocaleDateString()}</span>
+                    <span className="text-xs text-muted-foreground">{new Date(item.published_at || item.created_at).toLocaleDateString()}</span>
                   </div>
-                  <p className="text-muted-foreground text-xs">{item.category}{item.location ? ` • ${item.location}` : ""}</p>
+                  <p className="text-muted-foreground text-xs">{item.category}{item.location_label ? ` • ${item.location_label}` : ""}</p>
                 </div>
               </motion.div>
             ))}
@@ -114,7 +117,7 @@ const Portfolio = () => {
 
           {hasMore && (
             <div className="text-center mt-8">
-              <Button variant="outline" size="lg" onClick={() => setVisibleCount((c) => c + 6)}>
+              <Button variant="outline" size="lg" onClick={() => setVisibleCount((count) => count + 6)}>
                 Load More
               </Button>
             </div>
@@ -126,7 +129,6 @@ const Portfolio = () => {
         </div>
       </section>
 
-      {/* Lightbox */}
       <AnimatePresence>
         {selected && (
           <motion.div
@@ -137,7 +139,7 @@ const Portfolio = () => {
             <motion.div
               initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
               className="bg-card rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
-              onClick={(e) => e.stopPropagation()}
+              onClick={(event) => event.stopPropagation()}
             >
               <div className="flex items-center justify-between p-4 border-b border-border">
                 <h2 className="font-bold text-lg">{selected.title}</h2>
@@ -148,9 +150,9 @@ const Portfolio = () => {
                   aspectClassName="aspect-[4/3]"
                   comparisons={[{
                     id: String(selected.id),
-                    label: selected.category,
+                    label: selected.category || "Cleaning project",
                     beforeImage: selected.before_image_url,
-                    afterImage: selected.after_image_url,
+                    afterImage: selected.after_image_url || selected.cover_image_url,
                     beforeAlt: `Before: ${selected.title}`,
                     afterAlt: `After: ${selected.title}`,
                   }]}
@@ -158,11 +160,11 @@ const Portfolio = () => {
               </div>
               <div className="p-5">
                 <div className="flex items-center gap-2 mb-3">
-                  <span className="text-xs font-medium bg-accent text-accent-foreground px-2.5 py-1 rounded-full">{selected.category}</span>
-                  {selected.location && <span className="text-xs text-muted-foreground">{selected.location}</span>}
-                  <span className="text-xs text-muted-foreground">{new Date(selected.created_at).toLocaleDateString()}</span>
+                  {selected.category && <span className="text-xs font-medium bg-accent text-accent-foreground px-2.5 py-1 rounded-full">{selected.category}</span>}
+                  {selected.location_label && <span className="text-xs text-muted-foreground">{selected.location_label}</span>}
+                  <span className="text-xs text-muted-foreground">{new Date(selected.published_at || selected.created_at).toLocaleDateString()}</span>
                 </div>
-                <p className="text-muted-foreground text-sm leading-relaxed mb-4">{selected.description}</p>
+                <p className="text-muted-foreground text-sm leading-relaxed mb-4">{selected.summary || selected.content}</p>
                 <div className="flex gap-2">
                   <Button asChild size="sm"><Link to="/booking">Book Similar Service</Link></Button>
                   <Button asChild size="sm" variant="outline"><Link to="/services">View Services</Link></Button>
