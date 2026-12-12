@@ -39,8 +39,6 @@ import PortalAssets from "./pages/portal/PortalAssets";
 import NotFound from "./pages/NotFound";
 import ClientSignature from "./pages/ClientSignature";
 
-import AdminLogin from "./pages/admin/AdminLogin";
-import AdminLayout from "./pages/admin/AdminLayout";
 import Dashboard from "./pages/admin/Dashboard";
 import AdminBookings from "./pages/admin/AdminBookings";
 import AdminServices from "./pages/admin/AdminServices";
