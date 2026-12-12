@@ -1,5 +1,6 @@
+import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { AnalyticsConsentBanner, WebsiteAnalytics } from "@/components/WebsiteAnalytics";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -63,6 +64,50 @@ import AdminFeedback from "./pages/admin/AdminFeedback";
 
 const queryClient = new QueryClient();
 
+const ERP_ADMIN_ORIGIN = "https://admin.conceptcleaningservices.co.ke";
+const legacyAdminRoutes: Array<[string, string]> = [
+  ["/admin/login", "/login"],
+  ["/admin/portfolio", "/admin/website/portfolio"],
+  ["/admin/blog", "/admin/website/blog"],
+  ["/admin/products", "/admin/website/shop-products"],
+  ["/admin/orders", "/admin/website/shop-orders"],
+  ["/admin/rewards", "/admin/customer-rewards"],
+  ["/admin/invoices", "/admin/erp/invoices"],
+  ["/admin/operations", "/admin/bookings"],
+  ["/admin/bookings", "/admin/bookings"],
+  ["/admin/services", "/admin/services"],
+  ["/admin/clients", "/admin/clients"],
+  ["/admin/leads", "/admin/leads"],
+  ["/admin/crm-tasks", "/admin/leads"],
+  ["/admin/commercial", "/admin/contracts"],
+  ["/admin/feedback", "/admin/feedback"],
+  ["/admin/procurement", "/admin/procurement"],
+  ["/admin/accounting", "/admin/accounting/overview"],
+  ["/admin/hr", "/admin/hr"],
+  ["/admin/settings", "/admin/settings"],
+  ["/admin", "/admin"],
+];
+
+function LegacyAdminRedirect() {
+  const { pathname, search } = useLocation();
+  const target = legacyAdminRoutes.find(([from]) =>
+    pathname === from || (from !== "/admin" && pathname.startsWith(from + "/"))
+  );
+  const destination = target
+    ? target[1] + (pathname.length > target[0].length ? pathname.slice(target[0].length) : "") + search
+    : "/admin/website/content";
+
+  useEffect(() => {
+    window.location.replace(`${ERP_ADMIN_ORIGIN}${destination}`);
+  }, [destination]);
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-6 text-center text-muted-foreground">
+      Opening the Concept management workspace…
+    </div>
+  );
+}
+
 const App = () => (
   <HelmetProvider>
     <QueryClientProvider client={queryClient}>
@@ -112,8 +157,8 @@ const App = () => (
             </Route>
 
             {/* Admin */}
-            <Route path="/admin/login" element={<AdminLogin />} />
-            <Route path="/admin" element={<AdminLayout />}>
+            <Route path="/admin/login" element={<LegacyAdminRedirect />} />
+            <Route path="/admin" element={<LegacyAdminRedirect />}>
               <Route index element={<Dashboard />} />
               <Route path="bookings" element={<AdminBookings />} />
               <Route path="operations" element={<AdminOperations />} />
