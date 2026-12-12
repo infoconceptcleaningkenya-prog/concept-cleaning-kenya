@@ -1,5 +1,23 @@
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
 
+export type WebsiteCatalogueRecord = Record<string, unknown> & {
+  id: string | number;
+};
+
+export type WebsiteCatalogue = {
+  services: WebsiteCatalogueRecord[];
+  bundles: WebsiteCatalogueRecord[];
+};
+
+type IntakeResponse = {
+  success?: boolean;
+  duplicate?: boolean;
+  request_id?: string;
+  request_reference?: string;
+  lead_id?: string;
+  error?: string;
+};
+
 export type WebsiteServiceRequestPayload = {
   customer_type: "guest" | "registered";
   name: string;
@@ -17,23 +35,54 @@ export type WebsiteServiceRequestPayload = {
   bundle_offer_id?: string | null;
 };
 
-type IntakeResponse = {
-  success?: boolean;
-  duplicate?: boolean;
-  request_id?: string;
-  request_reference?: string;
-  lead_id?: string;
-  services?: any[];
-  bundles?: any[];
-  error?: string;
-};
-
 const ENDPOINT = SUPABASE_URL.replace(/\/+$/, "") + "/functions/v1/website-service-intake";
 const SUBMISSION_KEY = "concept-website-service-submission";
 let memorySubmission: { signature: string; id: string } | null = null;
 
-const readJson = async (response: Response): Promise<IntakeResponse> =>
-  response.json().catch(() => ({} as IntakeResponse));
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const asIntakeResponse = (value: unknown): IntakeResponse => {
+  if (!isRecord(value)) return {};
+  return {
+    success: typeof value.success === "boolean" ? value.success : undefined,
+    duplicate: typeof value.duplicate === "boolean" ? value.duplicate : undefined,
+    request_id: typeof value.request_id === "string" ? value.request_id : undefined,
+    request_reference: typeof value.request_reference === "string" ? value.request_reference : undefined,
+    lead_id: typeof value.lead_id === "string" ? value.lead_id : undefined,
+    error: typeof value.error === "string" ? value.error : undefined,
+  };
+};
+
+const readJson = async (response: Response): Promise<unknown> => {
+  try {
+    return await response.json();
+  } catch {
+    return null;
+  }
+};
+
+const parseCatalogueRecords = (value: unknown): WebsiteCatalogueRecord[] | null => {
+  if (!Array.isArray(value)) return null;
+  if (!value.every((entry): entry is WebsiteCatalogueRecord =>
+    isRecord(entry) && (typeof entry.id === "string" || typeof entry.id === "number")
+  )) return null;
+  return value;
+};
+
+export const parseWebsiteCatalogue = (value: unknown): WebsiteCatalogue => {
+  if (!isRecord(value)) {
+    throw new Error("The service catalogue returned an invalid response.");
+  }
+
+  const services = parseCatalogueRecords(value.services);
+  const bundles = value.bundles == null ? [] : parseCatalogueRecords(value.bundles);
+  if (!services || !bundles) {
+    throw new Error("The service catalogue returned an invalid response.");
+  }
+
+  return { services, bundles };
+};
 
 const submissionIdFor = (payload: WebsiteServiceRequestPayload) => {
   const signature = JSON.stringify(payload);
@@ -60,22 +109,20 @@ const clearSubmissionId = () => {
   try { sessionStorage.removeItem(SUBMISSION_KEY); } catch { /* storage may be unavailable */ }
 };
 
-export async function fetchWebsiteCatalogue(): Promise<{ services: any[]; bundles: any[] }> {
+export async function fetchWebsiteCatalogue(): Promise<WebsiteCatalogue> {
   const response = await fetch(ENDPOINT, {
     method: "GET",
     headers: { apikey: SUPABASE_PUBLISHABLE_KEY },
   });
   const result = await readJson(response);
   if (!response.ok) {
-    throw new Error(result.error || "We could not load the service catalogue. Please try again.");
+    const error = isRecord(result) && typeof result.error === "string" ? result.error : null;
+    throw new Error(error || "We could not load the service catalogue. Please try again.");
   }
-  if (!Array.isArray(result.services) || (result.bundles != null && !Array.isArray(result.bundles))) {
-    throw new Error("The service catalogue returned an invalid response.");
-  }
-  return { services: result.services, bundles: result.bundles ?? [] };
+  return parseWebsiteCatalogue(result);
 }
 
-export async function fetchWebsiteServices(): Promise<any[]> {
+export async function fetchWebsiteServices(): Promise<WebsiteCatalogueRecord[]> {
   const catalogue = await fetchWebsiteCatalogue();
   return catalogue.services;
 }
@@ -103,12 +150,12 @@ export async function submitWebsiteServiceRequest(payload: WebsiteServiceRequest
     headers,
     body: JSON.stringify({ ...payload, client_submission_id }),
   });
-  const result = await readJson(response);
+  const result = asIntakeResponse(await readJson(response));
 
   if (!response.ok) {
     throw new Error(result.error || "We could not submit your service request. Please try again.");
   }
-  if (!result.success || !result.request_reference) {
+  if (result.success !== true || !result.request_reference) {
     throw new Error(result.error || "The booking service returned an incomplete confirmation.");
   }
 
