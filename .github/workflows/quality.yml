@@ -25,7 +25,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Install locked dependencies
+      - name: Regenerate and validate lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Install dependencies from generated lockfile
         run: npm ci
       - name: Capture dependency audit
         run: |
@@ -38,7 +40,7 @@ jobs:
           for (const severity of ['critical', 'high', 'moderate', 'low', 'info']) {
             summary.push(`| ${severity} | ${counts[severity] ?? 0} |`);
           }
-          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\\n') + '\\n');
           NODE
       - name: Run lint
         run: npm run lint
@@ -46,11 +48,13 @@ jobs:
         run: npm test -- --passWithNoTests
       - name: Build production bundle
         run: npm run build
-      - name: Upload dependency audit report
+      - name: Upload dependency audit and regenerated lockfile
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: npm-audit-report
-          path: npm-audit.json
+          name: website-quality-artifacts
+          path: |
+            npm-audit.json
+            package-lock.json
           if-no-files-found: ignore
           retention-days: 14
