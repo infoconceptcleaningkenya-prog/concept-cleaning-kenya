@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
@@ -11,55 +11,55 @@ import { CartProvider } from "@/contexts/CartContext";
 import { AuthProvider } from "@/hooks/useAuth";
 import PublicLayout from "@/components/PublicLayout";
 import PortalLayout from "@/components/PortalLayout";
-import Index from "./pages/Index";
-import About from "./pages/About";
-import Services from "./pages/Services";
-import ServiceDetail from "./pages/ServiceDetail";
-import CategoryDetail from "./pages/CategoryDetail";
-import Packages from "./pages/Packages";
-import PackageDetail from "./pages/PackageDetail";
-import Portfolio from "./pages/Portfolio";
-import Booking from "./pages/Booking";
-import QuoteRequest from "./pages/QuoteRequest";
-import Contact from "./pages/Contact";
-import Commercial from "./pages/Commercial";
-import PropertyCare from "./pages/PropertyCare";
-import Shop from "./pages/Shop";
-import Blog from "./pages/Blog";
-import BlogPost from "./pages/BlogPost";
-import Auth from "./pages/Auth";
-import PortalDashboard from "./pages/portal/PortalDashboard";
-import PortalBookings from "./pages/portal/PortalBookings";
-import PortalDocuments from "./pages/portal/PortalDocuments";
-import PortalRewards from "./pages/portal/PortalRewards";
-import PortalRefer from "./pages/portal/PortalRefer";
-import PortalProfile from "./pages/portal/PortalProfile";
-import PortalProperties from "./pages/portal/PortalProperties";
-import PortalAssets from "./pages/portal/PortalAssets";
-import NotFound from "./pages/NotFound";
-import ClientSignature from "./pages/ClientSignature";
+const Index = lazy(() => import("./pages/Index"));
+const About = lazy(() => import("./pages/About"));
+const Services = lazy(() => import("./pages/Services"));
+const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
+const CategoryDetail = lazy(() => import("./pages/CategoryDetail"));
+const Packages = lazy(() => import("./pages/Packages"));
+const PackageDetail = lazy(() => import("./pages/PackageDetail"));
+const Portfolio = lazy(() => import("./pages/Portfolio"));
+const Booking = lazy(() => import("./pages/Booking"));
+const QuoteRequest = lazy(() => import("./pages/QuoteRequest"));
+const Contact = lazy(() => import("./pages/Contact"));
+const Commercial = lazy(() => import("./pages/Commercial"));
+const PropertyCare = lazy(() => import("./pages/PropertyCare"));
+const Shop = lazy(() => import("./pages/Shop"));
+const Blog = lazy(() => import("./pages/Blog"));
+const BlogPost = lazy(() => import("./pages/BlogPost"));
+const Auth = lazy(() => import("./pages/Auth"));
+const PortalDashboard = lazy(() => import("./pages/portal/PortalDashboard"));
+const PortalBookings = lazy(() => import("./pages/portal/PortalBookings"));
+const PortalDocuments = lazy(() => import("./pages/portal/PortalDocuments"));
+const PortalRewards = lazy(() => import("./pages/portal/PortalRewards"));
+const PortalRefer = lazy(() => import("./pages/portal/PortalRefer"));
+const PortalProfile = lazy(() => import("./pages/portal/PortalProfile"));
+const PortalProperties = lazy(() => import("./pages/portal/PortalProperties"));
+const PortalAssets = lazy(() => import("./pages/portal/PortalAssets"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const ClientSignature = lazy(() => import("./pages/ClientSignature"));
 
-import Dashboard from "./pages/admin/Dashboard";
-import AdminLayout from "./pages/admin/AdminLayout";
-import AdminBookings from "./pages/admin/AdminBookings";
-import AdminServices from "./pages/admin/AdminServices";
-import AdminPortfolio from "./pages/admin/AdminPortfolio";
-import AdminInvoices from "./pages/admin/AdminInvoices";
-import AdminClients from "./pages/admin/AdminClients";
-import AdminProcurement from "./pages/admin/AdminProcurement";
-import AdminAccounting from "./pages/admin/AdminAccounting";
-import AdminHR from "./pages/admin/AdminHR";
-import AdminSettings from "./pages/admin/AdminSettings";
-import AdminRewards from "./pages/admin/AdminRewards";
-import AdminProducts from "./pages/admin/AdminProducts";
-import AdminOrders from "./pages/admin/AdminOrders";
-import AdminBlog from "./pages/admin/AdminBlog";
-import AdminLeads from "./pages/admin/AdminLeads";
-import AdminLeadDetail from "./pages/admin/AdminLeadDetail";
-import AdminOperations from "./pages/admin/AdminOperations";
-import AdminCrmTasks from "./pages/admin/AdminCrmTasks";
-import AdminCommercial from "./pages/admin/AdminCommercial";
-import AdminFeedback from "./pages/admin/AdminFeedback";
+const Dashboard = lazy(() => import("./pages/admin/Dashboard"));
+const AdminLayout = lazy(() => import("./pages/admin/AdminLayout"));
+const AdminBookings = lazy(() => import("./pages/admin/AdminBookings"));
+const AdminServices = lazy(() => import("./pages/admin/AdminServices"));
+const AdminPortfolio = lazy(() => import("./pages/admin/AdminPortfolio"));
+const AdminInvoices = lazy(() => import("./pages/admin/AdminInvoices"));
+const AdminClients = lazy(() => import("./pages/admin/AdminClients"));
+const AdminProcurement = lazy(() => import("./pages/admin/AdminProcurement"));
+const AdminAccounting = lazy(() => import("./pages/admin/AdminAccounting"));
+const AdminHR = lazy(() => import("./pages/admin/AdminHR"));
+const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
+const AdminRewards = lazy(() => import("./pages/admin/AdminRewards"));
+const AdminProducts = lazy(() => import("./pages/admin/AdminProducts"));
+const AdminOrders = lazy(() => import("./pages/admin/AdminOrders"));
+const AdminBlog = lazy(() => import("./pages/admin/AdminBlog"));
+const AdminLeads = lazy(() => import("./pages/admin/AdminLeads"));
+const AdminLeadDetail = lazy(() => import("./pages/admin/AdminLeadDetail"));
+const AdminOperations = lazy(() => import("./pages/admin/AdminOperations"));
+const AdminCrmTasks = lazy(() => import("./pages/admin/AdminCrmTasks"));
+const AdminCommercial = lazy(() => import("./pages/admin/AdminCommercial"));
+const AdminFeedback = lazy(() => import("./pages/admin/AdminFeedback"));
 
 const queryClient = new QueryClient();
 
@@ -120,6 +120,7 @@ const App = () => (
         <BrowserRouter>
           <WebsiteAnalytics />
           <AnalyticsConsentBanner />
+          <Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center text-sm text-muted-foreground">Loading page…</div>}>
           <Routes>
             {/* Public */}
             <Route element={<PublicLayout />}>
@@ -184,6 +185,7 @@ const App = () => (
 
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </Suspense>
         </BrowserRouter>
         </CartProvider>
         </AuthProvider>
