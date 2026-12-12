@@ -5,24 +5,20 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent } from '@/components/ui/card';
 import { CheckCircle, AlertTriangle, Loader2, RotateCcw, Star } from 'lucide-react';
 import { format } from 'date-fns';
-
-interface BookingData {
-  id: string;
-  client_name: string;
-  client_phone: string;
-  price: number;
-  service_date: string;
-  line_items: any[];
-  location: string;
-}
-
 import { SUPABASE_URL } from "@/integrations/supabase/client";
+import {
+  parseSignatureActionResponse,
+  parseSignatureLookupResponse,
+  readSignatureJson,
+  signatureErrorMessage,
+  type SignatureBookingData,
+} from "@/lib/client-signature-api";
 
 export default function ClientSignature() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') || '';
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [booking, setBooking] = useState<BookingData | null>(null);
+  const [booking, setBooking] = useState<SignatureBookingData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [consent, setConsent] = useState(false);
@@ -64,40 +60,30 @@ export default function ClientSignature() {
           { signal: controller.signal }
         );
 
-        let data: any;
-        try {
-          data = await response.json();
-        } catch {
-          throw new Error('The signature service returned an invalid response. Please try again later.');
-        }
+        const payload = await readSignatureJson(
+          response,
+          'The signature service returned an invalid response. Please try again later.',
+        );
+        const result = parseSignatureLookupResponse(payload);
 
-        if (data?.completed === true) {
+        if (result.completed) {
           window.location.replace('https://www.conceptcleaningservices.co.ke/');
           return;
         }
 
-        if (data?.review_only === true) {
+        if (result.reviewOnly) {
           setSuccess(true);
           return;
         }
 
-        if (!response.ok || data?.error) {
-          throw new Error(data?.error || 'This signature link is invalid or may have expired.');
+        if (!response.ok) {
+          throw new Error('This signature link is invalid or may have expired.');
         }
 
-        const result = data?.booking;
-        if (
-          !result ||
-          typeof result.id !== 'string' ||
-          typeof result.client_name !== 'string'
-        ) {
-          throw new Error('We could not retrieve the booking details for this signature link. Please contact Concept Cleaning Services.');
-        }
-
-        setBooking(result);
-      } catch (err: any) {
-        if (err?.name === 'AbortError') return;
-        setError(err?.message || 'Unable to load the signature request. Please try again later.');
+        setBooking(result.booking);
+      } catch (err: unknown) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setError(signatureErrorMessage(err, 'Unable to load the signature request. Please try again later.'));
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
@@ -188,19 +174,15 @@ export default function ClientSignature() {
         body: JSON.stringify({ token, signature, clientName: booking.client_name }),
       });
 
-      let data: any;
-      try {
-        data = await response.json();
-      } catch {
-        throw new Error('The signature service returned an invalid response. Please try again.');
-      }
-
-      if (!response.ok || data?.error || data?.success !== true) {
-        throw new Error(data?.error || 'Unable to submit your signature. Please try again.');
-      }
+      const payload = await readSignatureJson(
+        response,
+        'The signature service returned an invalid response. Please try again.',
+      );
+      parseSignatureActionResponse(payload, 'Unable to submit your signature. Please try again.');
+      if (!response.ok) throw new Error('Unable to submit your signature. Please try again.');
       setSuccess(true);
-    } catch (err: any) {
-      setError(err?.message || 'Failed to submit your signature. Please try again.');
+    } catch (err: unknown) {
+      setError(signatureErrorMessage(err, 'Failed to submit your signature. Please try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -222,14 +204,16 @@ export default function ClientSignature() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token, skip: true }),
       });
-      const result = await response.json();
-      if (!response.ok || result?.error || result?.success !== true) {
-        throw new Error(result?.error || 'Unable to complete this confirmation session.');
-      }
+      const payload = await readSignatureJson(
+        response,
+        'The feedback service returned an invalid response. Please try again.',
+      );
+      parseSignatureActionResponse(payload, 'Unable to complete this confirmation session.');
+      if (!response.ok) throw new Error('Unable to complete this confirmation session.');
       setReviewSkipped(true);
       window.location.replace('https://www.conceptcleaningservices.co.ke/');
-    } catch (err: any) {
-      setReviewError(err?.message || 'Unable to complete this confirmation session. Please try again.');
+    } catch (err: unknown) {
+      setReviewError(signatureErrorMessage(err, 'Unable to complete this confirmation session. Please try again.'));
     } finally {
       setReviewSubmitting(false);
     }
@@ -256,23 +240,20 @@ export default function ClientSignature() {
         }),
       });
 
-      let result: any;
-      try {
-        result = await response.json();
-      } catch {
-        throw new Error('The feedback service returned an invalid response. Please try again.');
-      }
+      const payload = await readSignatureJson(
+        response,
+        'The feedback service returned an invalid response. Please try again.',
+      );
 
       if (response.status === 409) {
-        throw new Error(result?.error || 'Feedback has already been submitted for this booking.');
+        parseSignatureActionResponse(payload, 'Feedback has already been submitted for this booking.');
       }
-      if (!response.ok || result?.error || result?.success !== true) {
-        throw new Error(result?.error || 'Unable to submit feedback. Please try again.');
-      }
+      parseSignatureActionResponse(payload, 'Unable to submit feedback. Please try again.');
+      if (!response.ok) throw new Error('Unable to submit feedback. Please try again.');
       setReviewSubmitted(true);
       window.location.replace('https://www.conceptcleaningservices.co.ke/');
-    } catch (err: any) {
-      setReviewError(err?.message || 'Unable to submit feedback. Please try again.');
+    } catch (err: unknown) {
+      setReviewError(signatureErrorMessage(err, 'Unable to submit feedback. Please try again.'));
     } finally {
       setReviewSubmitting(false);
     }
@@ -385,12 +366,21 @@ export default function ClientSignature() {
             {lineItems.length > 0 && (
               <div className="border-t pt-2 space-y-1">
                 <p className="text-xs font-medium text-muted-foreground">Services Completed</p>
-                {lineItems.map((item: any, i: number) => (
-                  <div key={i} className="flex justify-between text-sm">
-                    <span>{item.name || item.service_name}</span>
-                    <span>Ksh {Number(item.total || item.unitPrice || 0).toLocaleString()}</span>
-                  </div>
-                ))}
+                {lineItems.map((item, i) => {
+                  const line = item && typeof item === 'object' && !Array.isArray(item)
+                    ? item as Record<string, unknown>
+                    : {};
+                  const name = typeof line.name === 'string'
+                    ? line.name
+                    : typeof line.service_name === 'string' ? line.service_name : 'Cleaning service';
+                  const amount = Number(line.total ?? line.unitPrice ?? 0);
+                  return (
+                    <div key={i} className="flex justify-between text-sm">
+                      <span>{name}</span>
+                      <span>Ksh {amount.toLocaleString()}</span>
+                    </div>
+                  );
+                })}
               </div>
             )}
 
