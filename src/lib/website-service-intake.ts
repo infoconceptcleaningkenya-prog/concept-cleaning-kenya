@@ -54,11 +54,11 @@ const asIntakeResponse = (value: unknown): IntakeResponse => {
   };
 };
 
-const readJson = async (response: Response): Promise<IntakeResponse> => {
+const readJson = async (response: Response): Promise<unknown> => {
   try {
-    return asIntakeResponse(await response.json());
+    return await response.json();
   } catch {
-    return {};
+    return null;
   }
 };
 
@@ -116,7 +116,8 @@ export async function fetchWebsiteCatalogue(): Promise<WebsiteCatalogue> {
   });
   const result = await readJson(response);
   if (!response.ok) {
-    throw new Error(result.error || "We could not load the service catalogue. Please try again.");
+    const error = isRecord(result) && typeof result.error === "string" ? result.error : null;
+    throw new Error(error || "We could not load the service catalogue. Please try again.");
   }
   return parseWebsiteCatalogue(result);
 }
@@ -149,7 +150,7 @@ export async function submitWebsiteServiceRequest(payload: WebsiteServiceRequest
     headers,
     body: JSON.stringify({ ...payload, client_submission_id }),
   });
-  const result = await readJson(response);
+  const result = asIntakeResponse(await readJson(response));
 
   if (!response.ok) {
     throw new Error(result.error || "We could not submit your service request. Please try again.");
