@@ -17,14 +17,13 @@ export default defineConfig(({ mode }) => ({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          const modulePath = id.replace(/\\\\/g, "/");
-          if (!modulePath.includes("/node_modules/")) return;
-          if (/\\/node_modules\\/(react|react-dom|scheduler)\\//.test(modulePath)) return "react-vendor";
-          if (modulePath.includes("/node_modules/@supabase/")) return "supabase-vendor";
-          if (modulePath.includes("/node_modules/@tanstack/")) return "query-vendor";
-          if (modulePath.includes("/node_modules/@radix-ui/")) return "ui-vendor";
-          if (modulePath.includes("/node_modules/lucide-react/")) return "icons-vendor";
-          if (modulePath.includes("/node_modules/date-fns/")) return "date-vendor";
+          if (!id.includes("/node_modules/")) return;
+          if (id.includes("/node_modules/react/") || id.includes("/node_modules/react-dom/") || id.includes("/node_modules/scheduler/")) return "react-vendor";
+          if (id.includes("/node_modules/@supabase/")) return "supabase-vendor";
+          if (id.includes("/node_modules/@tanstack/")) return "query-vendor";
+          if (id.includes("/node_modules/@radix-ui/")) return "ui-vendor";
+          if (id.includes("/node_modules/lucide-react/")) return "icons-vendor";
+          if (id.includes("/node_modules/date-fns/")) return "date-vendor";
         },
       },
     },
