@@ -22,7 +22,8 @@ const acceptedTypes = ["application/pdf", "application/msword", "application/vnd
 export default function Careers() {
   const [vacancies, setVacancies] = useState<Vacancy[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selected, setSelected] = useState<Vacancy | null>(null);
+  const [expandedVacancy, setExpandedVacancy] = useState<Vacancy | null>(null);
+  const [applicationVacancy, setApplicationVacancy] = useState<Vacancy | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [form, setForm] = useState({ applicant_name: "", email: "", phone: "", county: "", experience_years: "", highest_qualification: "", availability_date: "", cover_letter: "" });
@@ -43,7 +44,12 @@ export default function Careers() {
     return () => { active = false; };
   }, []);
 
-  const selectedVacancy = useMemo(() => vacancies.find((v) => v.id === selected?.id) || selected, [vacancies, selected]);
+  const selectedVacancy = useMemo(() => vacancies.find((v) => v.id === applicationVacancy?.id) || applicationVacancy, [vacancies, applicationVacancy]);
+
+  useEffect(() => {
+    if (!applicationVacancy) return;
+    requestAnimationFrame(() => document.getElementById("application-form")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }, [applicationVacancy]);
 
   const apply = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -85,7 +91,7 @@ export default function Careers() {
       setFile(null);
       const input = document.getElementById("career-cv") as HTMLInputElement | null;
       if (input) input.value = "";
-      setSelected(null);
+      setApplicationVacancy(null);
       window.scrollTo({ top: 0, behavior: "smooth" });
       toast.info(`Your application reference is ${data?.application_number || "being generated"}.`, { duration: 9000 });
     } catch (error) {
@@ -134,8 +140,8 @@ export default function Careers() {
                   <h3 className="text-xl font-bold">{job.title}</h3><p className="text-sm text-muted-foreground mt-2 leading-relaxed">{job.summary}</p>
                   <div className="flex flex-wrap gap-x-5 gap-y-2 mt-5 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5" />{job.location}</span><span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5" />{job.openings} {job.openings === 1 ? "opening" : "openings"}</span>{job.closes_at && <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5" />Closes {new Date(job.closes_at).toLocaleDateString("en-KE")}</span>}</div>
                   {job.salary_range && <p className="text-sm font-medium mt-4">{job.salary_range}</p>}
-                  <div className="mt-6 flex flex-wrap gap-3"><Button onClick={() => { setSelected(job); document.getElementById("application-form")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Apply now <ArrowRight className="h-4 w-4 ml-2" /></Button><Button variant="outline" onClick={() => setSelected(selected?.id === job.id ? null : job)}>{selected?.id === job.id ? "Hide details" : "View details"}</Button></div>
-                  {selected?.id === job.id && <div className="mt-6 pt-5 border-t space-y-4 text-sm"><p className="whitespace-pre-line leading-relaxed">{job.description}</p>{job.responsibilities?.length > 0 && <div><h4 className="font-semibold mb-2">Responsibilities</h4><ul className="list-disc pl-5 space-y-1 text-muted-foreground">{job.responsibilities.map((x,i)=><li key={i}>{x}</li>)}</ul></div>}{job.requirements?.length > 0 && <div><h4 className="font-semibold mb-2">Requirements</h4><ul className="list-disc pl-5 space-y-1 text-muted-foreground">{job.requirements.map((x,i)=><li key={i}>{x}</li>)}</ul></div>}{job.benefits?.length > 0 && <div><h4 className="font-semibold mb-2">What we offer</h4><ul className="list-disc pl-5 space-y-1 text-muted-foreground">{job.benefits.map((x,i)=><li key={i}>{x}</li>)}</ul></div>}<p className="text-xs text-muted-foreground">{job.experience_required ? `Experience: ${job.experience_required}. ` : ""}{job.education_required ? `Education: ${job.education_required}.` : ""}</p></div>}
+                  <div className="mt-6 flex flex-wrap gap-3"><Button onClick={() => { setApplicationVacancy(job); }}>Apply now <ArrowRight className="h-4 w-4 ml-2" /></Button><Button variant="outline" onClick={() => setExpandedVacancy(expandedVacancy?.id === job.id ? null : job)}>{expandedVacancy?.id === job.id ? "Hide details" : "View details"}</Button></div>
+                  {expandedVacancy?.id === job.id && <div className="mt-6 pt-5 border-t space-y-4 text-sm"><p className="whitespace-pre-line leading-relaxed">{job.description}</p>{job.responsibilities?.length > 0 && <div><h4 className="font-semibold mb-2">Responsibilities</h4><ul className="list-disc pl-5 space-y-1 text-muted-foreground">{job.responsibilities.map((x,i)=><li key={i}>{x}</li>)}</ul></div>}{job.requirements?.length > 0 && <div><h4 className="font-semibold mb-2">Requirements</h4><ul className="list-disc pl-5 space-y-1 text-muted-foreground">{job.requirements.map((x,i)=><li key={i}>{x}</li>)}</ul></div>}{job.benefits?.length > 0 && <div><h4 className="font-semibold mb-2">What we offer</h4><ul className="list-disc pl-5 space-y-1 text-muted-foreground">{job.benefits.map((x,i)=><li key={i}>{x}</li>)}</ul></div>}<p className="text-xs text-muted-foreground">{job.experience_required ? `Experience: ${job.experience_required}. ` : ""}{job.education_required ? `Education: ${job.education_required}.` : ""}</p></div>}
                 </article>)}
               </div>}
           </div>
