@@ -14,6 +14,7 @@ const navLinks = [
   { to: "/property-care", label: "Property Care" },
   { to: "/shop", label: "Shop" },
   { to: "/about", label: "About" },
+  { to: "/careers", label: "Careers" },
   { to: "/portfolio", label: "Gallery" },
   { to: "/blog", label: "Blog" },
   { to: "/contact", label: "Contact" },
