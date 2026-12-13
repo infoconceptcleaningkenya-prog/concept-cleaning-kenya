@@ -24,6 +24,7 @@ const QuoteRequest = lazy(() => import("./pages/QuoteRequest"));
 const Contact = lazy(() => import("./pages/Contact"));
 const Commercial = lazy(() => import("./pages/Commercial"));
 const PropertyCare = lazy(() => import("./pages/PropertyCare"));
+const Careers = lazy(() => import("./pages/Careers"));
 const Shop = lazy(() => import("./pages/Shop"));
 const Blog = lazy(() => import("./pages/Blog"));
 const BlogPost = lazy(() => import("./pages/BlogPost"));
@@ -138,6 +139,7 @@ const App = () => (
               <Route path="/contact" element={<Contact />} />
               <Route path="/commercial" element={<Commercial />} />
               <Route path="/property-care" element={<PropertyCare />} />
+              <Route path="/careers" element={<Careers />} />
               <Route path="/shop" element={<Shop />} />
               <Route path="/blog" element={<Blog />} />
               <Route path="/blog/:slug" element={<BlogPost />} />
