@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, BriefcaseBusiness, CalendarDays, CheckCircle2, Clock3, FileText, MapPin, UploadCloud, Users } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, CalendarDays, CheckCircle2, FileText, MapPin, UploadCloud, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -159,7 +159,20 @@ export default function Careers() {
                 <div><label className="text-sm font-medium block mb-1.5">Available from</label><Input type="date" value={form.availability_date} onChange={e=>setForm({...form,availability_date:e.target.value})} /></div>
               </div>
               <div><label className="text-sm font-medium block mb-1.5">Cover letter / introduction</label><Textarea rows={5} maxLength={8000} value={form.cover_letter} onChange={e=>setForm({...form,cover_letter:e.target.value})} placeholder="Tell us why you're interested in this role and what you would bring to the team." /></div>
-              <div className="rounded-xl border border-dashed p-4 sm:p-5"><label htmlFor="career-cv" className="flex items-center gap-3 cursor-pointer"><div className="rounded-lg bg-primary/10 p-3"><UploadCloud className="h-5 w-5 text-primary" /></div><div className="min-w-0"><span className="font-semibold text-sm block">Upload your CV / résumé *</span><span className="text-xs text-muted-foreground">PDF, DOC or DOCX · Maximum 10 MB</span></div></label><input id="career-cv" className="block w-full text-sm mt-4 file:mr-3 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-2 file:text-sm" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required onChange={e=>setFile(e.target.files?.[0] || null)} />{file && <p className="text-xs text-muted-foreground mt-2 inline-flex items-center gap-2"><FileText className="h-4 w-4" />{file.name} · {(file.size/1024/1024).toFixed(2)} MB</p>}</div>
+              <div className="rounded-xl border border-dashed border-primary/40 bg-muted/20 p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="rounded-lg bg-primary/10 p-3"><UploadCloud className="h-5 w-5 text-primary" /></div>
+                    <div className="min-w-0"><span className="font-semibold text-sm block">Upload your CV / résumé *</span><span className="text-xs text-muted-foreground">Choose a document from your phone or computer · PDF, DOC or DOCX · Maximum 10 MB</span></div>
+                  </div>
+                  <Button type="button" variant="outline" onClick={() => document.getElementById("career-cv")?.click()}><UploadCloud className="h-4 w-4 mr-2" />{file ? "Change document" : "Choose document"}</Button>
+                </div>
+                <input id="career-cv" className="sr-only" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required onChange={e=>setFile(e.target.files?.[0] || null)} />
+                {file ? <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border bg-background p-3">
+                  <div className="flex items-center gap-2 min-w-0"><FileText className="h-5 w-5 shrink-0 text-primary" /><div className="min-w-0"><p className="text-sm font-medium truncate">{file.name}</p><p className="text-xs text-muted-foreground">{(file.size/1024/1024).toFixed(2)} MB · Ready to upload</p></div></div>
+                  <Button type="button" variant="ghost" size="icon" aria-label="Remove selected CV" onClick={() => { setFile(null); const input = document.getElementById("career-cv") as HTMLInputElement | null; if (input) input.value = ""; }}><X className="h-4 w-4" /></Button>
+                </div> : <p className="mt-3 text-xs text-muted-foreground">No document selected. Select your CV to continue.</p>}
+              </div>
               <p className="text-xs text-muted-foreground">By submitting, you consent to Concept Cleaning Services using the information and documents provided to assess your application. Applicant documents are private and available only to authorized HR personnel.</p>
               <Button type="submit" size="lg" className="w-full" disabled={submitting}>{submitting ? "Submitting application…" : "Submit application"} <ArrowRight className="h-4 w-4 ml-2" /></Button>
             </form>
