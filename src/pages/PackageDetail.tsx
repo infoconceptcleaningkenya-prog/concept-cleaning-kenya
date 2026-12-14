@@ -110,7 +110,7 @@ const PackageDetail = () => {
   const sofaRate = sofaBase / 5;
   const mattressOptions = services
     .filter((s: any) => s.is_active && /mattress cleaning/i.test(s.name) && /\d+x\d+/i.test(s.name))
-    .map((s: any) => ({ size: (s.name.match(/\\d+x\\d+/i) ?? [""])[0].toLowerCase(), price: Number(s.base_price ?? 0), id: s.id }))
+    .map((s: any) => ({ size: (s.name.match(/\d+x\d+/i) ?? [""])[0].toLowerCase(), price: Number(s.price_value ?? 0), id: s.id }))
     .sort((a: any, b: any) => a.size.localeCompare(b.size));
   const selectedMattress = mattressOptions.find((option: any) => option.size === mattressSize) ?? mattressOptions.find((option: any) => option.size === "4x6");
   const bedbugMattress = mattressOptions.find((option: any) => option.size === bedbugMattressSize) ?? mattressOptions.find((option: any) => option.size === "4x6");
@@ -125,7 +125,7 @@ const PackageDetail = () => {
     const match = services.find((service: any) =>
       service.is_active && /carpet cleaning/i.test(String(service.name ?? "")) && sizePattern.test(String(service.name ?? ""))
     );
-    return Number(match?.base_price ?? (size === "4x6" ? carpetUnitPrice : 0));
+    return Number(match?.price_value ?? (size === "4x6" ? carpetUnitPrice : 0));
   };
   const deepCleanPrices: Record<string, number> = {
     "Bedsitter": 2000, "1 Bedroom": 6000, "2 Bedrooms": 7000, "3 Bedrooms": 8000, "4 Bedrooms": 12000, "5+ Bedrooms": 0,
