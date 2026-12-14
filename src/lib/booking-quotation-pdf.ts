@@ -221,6 +221,7 @@ export const downloadBookingQuotationPdf = (quotation: BookingQuotationData) => 
   };
   totalRow(quotation.packageLines?.length ? "Package price" : "Service subtotal", formatKES(quotation.pricing.subtotal));
   totalRow("Transport", formatKES(quotation.pricing.transport));
+  totalRow("VAT (not charged)", formatKES(0));
   if (quotation.pricing.membershipDiscount > 0) totalRow("Membership savings", `−${formatKES(quotation.pricing.membershipDiscount)}`, false, [14, 159, 110]);
   if (quotation.pricing.bundleDiscount > 0) totalRow("Bundle savings", `−${formatKES(quotation.pricing.bundleDiscount)}`, false, [14, 159, 110]);
   if (quotation.pricing.promoDiscount > 0) totalRow("Promotion savings", `−${formatKES(quotation.pricing.promoDiscount)}`, false, [14, 159, 110]);

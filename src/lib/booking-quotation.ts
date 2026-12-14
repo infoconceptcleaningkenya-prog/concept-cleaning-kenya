@@ -59,9 +59,13 @@ export const getBookingSavings = (quotation: BookingQuotationData) => {
 
   return {
     discount,
+    packageSavings,
     freeAddonValue,
     total: discount + freeAddonValue,
-    originalTotal: quotation.pricing.subtotal + quotation.pricing.transport + freeAddonValue + packageSavings,
+    originalTotal: quotation.pricing.subtotal
+      + quotation.pricing.transport
+      + discount
+      + freeAddonValue,
   };
 };
 
