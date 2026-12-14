@@ -20,30 +20,18 @@ type CategoryCard = {
 const slugify = (value: string) => value.trim().toLowerCase()
   .replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-// Each live service category receives a relevant editorial photograph.
-// This deliberately takes precedence over legacy service image_url values,
-// which may be missing, generic, or inconsistent across services.
+// Curated by the actual category name; specialist services never inherit generic home imagery.
 const categoryImage = (name: string) => {
-  const value = name.toLowerCase();
-  // Match specialist services first; never use generic home imagery for them.
-  const photos: Array<[RegExp, string]> = [
-    [/fumig|pest control|cockroach|bedbug|termite|rodent/, "https://fumigacionpanama.com/wp-content/uploads/2025/08/fumigaciones-panama-control-de-plagas-panama.jpg"],
-    [/mattress/, "https://getcarpetcleaningorlando.com/clientuploads/blogs/2026/Dan_Dan_the_Carpet_Man-mattress_cleaning.png"],
-    [/sofa|upholstery|curtain|fabric/, "photo-1555041469-a586c61ea9bc"],
-    [/carpet|rug/, "photo-1600210492486-724fe5c67fb0"],
-    [/car interior|car cleaning|vehicle|auto/, "photo-1503376780353-7e6692767b70"],
-    [/deep clean|spring clean/, "photo-1600607687939-ce8a6c25118c"],
-    [/kitchen/, "photo-1556911220-e15b29be8c8f"],
-    [/bathroom|toilet/, "photo-1620626011761-996317b8d101"],
-    [/office|commercial|workplace/, "photo-1497366754035-f200968a6e72"],
-    [/cabro|paving|outdoor|compound|wall|algae|pressure wash/, "photo-1600585154340-be6161a56a0c"],
-    [/home|house|residential|regular clean|family/, "photo-1600607687920-4e2a09cf159d"],
-  ];
-  const match = photos.find(([pattern]) => pattern.test(value));
-  const selected = match?.[1] ?? "photo-1600607687939-ce8a6c25118c";
-  return selected.startsWith("http")
-    ? selected
-    : `https://images.unsplash.com/${selected}?auto=format&fit=crop&fm=webp&w=720&q=42`;
+  const value = name.trim().toLowerCase();
+  if (/fumig|pest|cockroach|bedbug|termite/.test(value)) return "https://fumigacionpanama.com/wp-content/uploads/2025/08/fumigaciones-panama-control-de-plagas-panama.jpg";
+  if (/mattress/.test(value)) return "https://dolunayyikama.com/assets/service_yatak.png";
+  if (/sofa|upholstery/.test(value)) return "https://efe-temizlik.com.tr/uploads/1775815905868-be54o9.png";
+  if (/carpet|rug/.test(value)) return "https://images.leadconnectorhq.com/image/f_webp/q_80/r_1200/u_https%3A/assets.cdn.filesafe.space/CjrJD2ErR1xIovjCzjTs/media/69af2ec4248bef4d680b3a98.jpg";
+  if (/car interior|vehicle|car cleaning/.test(value)) return "https://www.gtaworks.com/services/shampoo.jpg";
+  if (/post.?construction|move.?in/.test(value)) return "https://www.freshcarecleaning.com/img/construction_cleanup.png";
+  if (/cabro|paving|wall|algae|outdoor/.test(value)) return "https://www.binx.ca/images/optimized/pressure-patio-stones.png";
+  if (/office|commercial/.test(value)) return "https://images.unsplash.com/photo-1781637590564-01c65dbf2039?auto=format&fit=crop&fm=webp&w=900&q=65";
+  return "https://images.unsplash.com/photo-1758272421516-9593de0fb5bf?auto=format&fit=crop&fm=webp&w=900&q=65";
 };
 
 const Services = () => {
