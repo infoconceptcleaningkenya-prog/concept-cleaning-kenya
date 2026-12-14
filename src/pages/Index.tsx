@@ -159,7 +159,7 @@ const Index = () => {
         title="Premium Cleaning Services Nairobi | Homes, Offices & Cars — Concept"
         description="Nairobi's premium cleaning company. Sofa, carpet, mattress, office & residential cleaning, pest management and interior car detailing across Nairobi, Kiambu, Machakos & Kajiado."
         keywords="premium cleaning services Nairobi, luxury cleaning Nairobi, sofa cleaning Nairobi, carpet cleaning Nairobi, office cleaning Nairobi, car detailing Nairobi, Kiambu, Machakos, Kajiado"
-        canonical="https://concept-cleaning-kenya.lovable.app"
+        canonical="https://www.conceptcleaningservices.co.ke/"
       />
 
       {/* HERO */}
