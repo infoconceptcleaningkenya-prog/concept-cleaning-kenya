@@ -12,6 +12,7 @@ export const downloadBookingQuotationPdf = (quotation: BookingQuotationData) => 
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 17;
   const savings = getBookingSavings(quotation);
+  const hasUnpricedComplimentary = Boolean(quotation.packageLines?.some((line) => line.complimentary && !(Number(line.normalUnitValue) > 0)));
   let y = 58;
 
   const addHeader = () => {
@@ -127,7 +128,8 @@ export const downloadBookingQuotationPdf = (quotation: BookingQuotationData) => 
       doc.setFontSize(7.6);
       doc.setTextColor(...INK);
       doc.text(String(line.quantity), 111, y, { align: "right" });
-      doc.text(formatKES(Math.max(0, Number(line.normalUnitValue) || 0) * line.quantity), 153, y, { align: "right" });
+      const normalUnitValue = Math.max(0, Number(line.normalUnitValue) || 0);
+      doc.text(line.complimentary && normalUnitValue <= 0 ? "VALUE PENDING" : formatKES(normalUnitValue * line.quantity), 153, y, { align: "right" });
       doc.setFont("helvetica", "bold");
       doc.setTextColor(line.complimentary ? 14 : INK[0], line.complimentary ? 159 : INK[1], line.complimentary ? 110 : INK[2]);
       doc.text(line.complimentary ? "FREE · KES 0" : formatKES(Math.max(0, Number(line.packageUnitPrice) || 0) * line.quantity), pageWidth - margin - 2, y, { align: "right" });
@@ -228,7 +230,7 @@ export const downloadBookingQuotationPdf = (quotation: BookingQuotationData) => 
   if (savings.packageSavings > 0) totalRow("Package discount", `−${formatKES(savings.packageSavings)}`, false, [14, 159, 110]);
   if (savings.freeAddonValue > 0) totalRow("Complimentary service value", `−${formatKES(savings.freeAddonValue)}`, false, [14, 159, 110]);
   totalRow("Standard value", formatKES(savings.originalTotal));
-  totalRow(`YOU SAVE · ${savings.total > 0 ? "GREAT VALUE" : ""}`, formatKES(savings.total), true, [14, 159, 110]);
+  totalRow(hasUnpricedComplimentary ? "YOU SAVE · VERIFIED MINIMUM" : `YOU SAVE · ${savings.total > 0 ? "GREAT VALUE" : ""}`, formatKES(savings.total), true, [14, 159, 110]);
   doc.setFillColor(...NAVY);
   doc.roundedRect(pageWidth - 91, y, 74, 15, 2, 2, "F");
   doc.setFont("helvetica", "bold");
@@ -238,6 +240,16 @@ export const downloadBookingQuotationPdf = (quotation: BookingQuotationData) => 
   doc.setFontSize(11);
   doc.text(formatKES(quotation.pricing.total), pageWidth - margin - 2, y + 10, { align: "right" });
   y += 22;
+
+  if (hasUnpricedComplimentary) {
+    ensureSpace(14);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.5);
+    doc.setTextColor(...MUTED);
+    const valuationNote = doc.splitTextToSize("Some complimentary items do not yet have a verified standalone value. The savings shown is the minimum confirmed amount and excludes those pending values.", pageWidth - margin * 2) as string[];
+    doc.text(valuationNote, margin, y);
+    y += valuationNote.length * 4 + 3;
+  }
 
   if (quotation.notes) {
     ensureSpace(18);
