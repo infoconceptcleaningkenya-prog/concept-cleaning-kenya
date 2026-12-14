@@ -33,7 +33,7 @@ const GoogleMark = () => (
 
 const STEPS = [
   { id: 1, label: "Property" },
-  { id: 2, label: "Services" },
+  { id: 2, label: "Your Selection" },
   { id: 3, label: "Assets" },
   { id: 4, label: "Suggestions" },
   { id: 5, label: "Date & Time" },
@@ -370,13 +370,16 @@ const Booking = () => {
 
   const canProceed = () => {
     if (step === 1) return user ? !!propertyId || addingProperty && newProperty.name : !!guestInfo.name && !!guestInfo.phone && !!guestInfo.address;
-    if (step === 2) return selectedServices.length > 0 || mattressSelections.length > 0;
+    if (step === 2) return !!selectedPackage || selectedServices.length > 0 || mattressSelections.length > 0;
     if (step === 5) return !!date && !!timeSlot;
     return true;
   };
 
   const next = async () => {
-    if (!canProceed()) { toast.error("Please complete this step"); return; }
+    if (!canProceed()) {
+      if (step === 2) { toast.error("Please choose a package or service first."); return; }
+      toast.error("Please complete this step"); return;
+    }
     // If adding a new property inline, save it now
     if (step === 1 && user && addingProperty && newProperty.name) {
       const { data, error } = await (supabase as any).from("customer_properties")
@@ -406,7 +409,7 @@ const Booking = () => {
         throw new Error("Please provide your name, phone number and service location.");
       }
       if (!selectedPackage && !serviceLines.length) {
-        throw new Error("Please select at least one service.");
+        throw new Error("Please choose a package or service before submitting your request.");
       }
       if (selectedPackage && !(selectedPackage.items ?? []).length) {
         throw new Error("This package is missing its active service breakdown. Please refresh the offers page or contact our team.");
@@ -761,102 +764,89 @@ const Booking = () => {
                   </div>
                 )}
 
-                {/* STEP 2 - Services */}
+                {/* STEP 2 - Existing selection and service-specific details */}
                 {step === 2 && (
                   <div className="space-y-5">
                     <div>
-                      <h2 className="font-display text-2xl font-bold text-primary">Your cleaning service</h2>
-                      <p className="text-sm text-muted-foreground">
-                        {selectedServices.length > 0
-                          ? "Your requested service is already selected. You can add other services if needed."
-                          : "Choose the service you would like us to provide."}
-                      </p>
+                      <h2 className="font-display text-2xl font-bold text-primary">Your selection</h2>
+                      <p className="text-sm text-muted-foreground">We have carried your chosen package or services into this booking. No need to select them again.</p>
                     </div>
                     {loadingCatalog ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {[1,2,3,4].map(i => <div key={i} className="h-20 rounded-xl bg-muted animate-pulse" />)}
-                      </div>
+                      <div className="space-y-3">{[1,2,3].map(i => <div key={i} className="h-16 rounded-xl bg-muted animate-pulse" />)}</div>
                     ) : (
                       <>
-                        {selectedServices.length > 0 && (
-                          <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4 space-y-3">
-                            <div>
-                              <p className="text-xs font-semibold uppercase tracking-wider text-primary">Already selected</p>
-                              <p className="text-xs text-muted-foreground mt-1">{selectedPackage ? "These services are required by your selected package. You can add extra services, but the included package items remain in place." : "These services came from your previous selection."}</p>
+                        {selectedPackage && (
+                          <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4 space-y-2">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-primary">Selected package</p>
+                            <div className="flex justify-between gap-3">
+                              <p className="font-semibold">{selectedPackage.title}</p>
+                              <p className="font-semibold whitespace-nowrap">{formatKES(Number(selectedPackage.price_value ?? 0))}</p>
                             </div>
+                            {(selectedPackage.items ?? []).map((item: any, index: number) => (
+                              <div key={item.id ?? index} className="flex justify-between gap-3 text-sm">
+                                <span>{item.item_label || item.service_name || "Included service"} × {item.quantity ?? 1}</span>
+                                <span className={item.complimentary ? "font-semibold text-emerald-700" : "text-muted-foreground"}>
+                                  {item.complimentary ? "COMPLIMENTARY · KES 0" : "Included"}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {selectedServices.length > 0 && (
+                          <div className="rounded-2xl border border-border p-4 space-y-3">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                              {selectedPackage ? "Package services and any selected extras" : "Services selected"}
+                            </p>
                             {selectedServices.map(id => {
-                              const selected = services.find(s => s.id === id);
+                              const selected = services.find(service => String(service.id) === String(id));
                               if (!selected) return null;
                               const requiredQuantity = requiredPackageQuantity(id);
                               return (
-                                <div key={id} className="flex items-center justify-between gap-3 rounded-xl bg-background border border-border p-3">
+                                <div key={id} className="flex items-center justify-between gap-3 border-b border-border last:border-0 pb-2 last:pb-0">
                                   <div className="min-w-0">
-                                    <p className="font-semibold text-sm">{selected.name}</p>
-                                    <p className="text-xs text-muted-foreground">From {formatKES(Number(selected.price_value))}</p>
-                                    <button type="button" className="text-xs font-medium text-primary underline underline-offset-2 mt-1" onClick={() => setServiceDetails(selected)}>See details</button>
+                                    <p className="font-medium text-sm">{selected.name}</p>
+                                    <p className="text-xs text-muted-foreground">{requiredQuantity > 0 ? "Included in your package" : "Added service"}</p>
                                   </div>
                                   <div className="flex items-center gap-2 shrink-0">
-                                    <div className="flex items-center gap-1.5 rounded-full border border-border px-1.5 py-1">
-                                      <button type="button" aria-label={`Decrease quantity for ${selected.name}`} className="w-6 h-6 rounded-full hover:bg-muted" onClick={() => setServiceQty(q => ({ ...q, [id]: Math.max(requiredQuantity || 1, (q[id] ?? 1) - 1) }))}>−</button>
-                                      <span className="text-xs font-semibold w-4 text-center">{serviceQty[id] ?? 1}</span>
-                                      <button type="button" aria-label={`Increase quantity for ${selected.name}`} className="w-6 h-6 rounded-full hover:bg-muted" onClick={() => setServiceQty(q => ({ ...q, [id]: (q[id] ?? 1) + 1 }))}>+</button>
-                                    </div>
-                                    {requiredQuantity > 0 ? <span className="text-[11px] font-semibold text-primary">Package item</span> : <button type="button" aria-label={`Remove ${selected.name}`} className="text-xs text-muted-foreground hover:text-destructive underline" onClick={() => toggleService(id)}>Remove</button>}
+                                    <span className="text-xs text-muted-foreground">Qty</span>
+                                    <span className="font-semibold text-sm">{Math.max(requiredQuantity, serviceQty[id] ?? 1)}</span>
                                   </div>
                                 </div>
                               );
                             })}
                           </div>
                         )}
-                        {sofaServices.length > 0 && (
+                        {!selectedPackage && selectedServices.length === 0 && mattressSelections.length === 0 && (
+                          <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+                            No service selection was received. Please return to the services or packages page and choose what you need before continuing.
+                            <Button type="button" variant="outline" className="mt-3 w-full" onClick={() => navigate("/services")}>Choose services</Button>
+                          </div>
+                        )}
+                        {selectedServices.some(id => sofaServices.some(service => service.id === id)) && (
                           <section className="rounded-2xl border border-border p-4 space-y-3">
                             <div>
-                              <p className="font-semibold text-sm">Sofa & upholstery cleaning</p>
-                              <p className="text-xs text-muted-foreground">KES 700 per seat for both fabric and leather. Choose the upholstery type, then add the sofa sizes and quantities.</p>
+                              <p className="font-semibold text-sm">Sofa upholstery details</p>
+                              <p className="text-xs text-muted-foreground">Confirm the material for the sofa service already in your selection.</p>
                             </div>
                             <div className="grid grid-cols-2 gap-2">
-                              {(["Fabric", "Leather"] as const).map((type) => (
-                                <button key={type} type="button" onClick={() => setSofaUpholstery(type)} className={cn("rounded-xl border px-3 py-2 text-sm font-medium transition", sofaUpholstery === type ? "border-primary bg-primary/5 text-primary" : "border-border hover:border-primary/40")}>
-                                  {type}
-                                </button>
+                              {(["Fabric", "Leather"] as const).map(type => (
+                                <button key={type} type="button" onClick={() => setSofaUpholstery(type)} className={cn("rounded-xl border px-3 py-2 text-sm font-medium transition", sofaUpholstery === type ? "border-primary bg-primary/5 text-primary" : "border-border hover:border-primary/40")}>{type}</button>
                               ))}
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                              {sofaServices.map((sofa) => {
-                                const selected = selectedServices.includes(sofa.id);
-                                const price = Number(sofa.price_value ?? sofa.base_price ?? 0);
-                                return (
-                                  <div key={sofa.id} className={cn("rounded-xl border p-3 flex items-center gap-3", selected ? "border-primary bg-primary/5" : "border-border")}>
-                                    <div className="min-w-0 flex-1">
-                                      <p className="font-semibold text-sm">{sofa.name}</p>
-                                      <p className="text-xs text-muted-foreground">{formatKES(price)} each</p>
-                                    </div>
-                                    {selected ? (
-                                      <div className="flex items-center gap-2 shrink-0">
-                                        <div className="flex items-center gap-1 rounded-full border border-border px-1 py-1">
-                                          <button type="button" aria-label={`Decrease ${sofa.name} quantity`} className="w-6 h-6 rounded-full hover:bg-muted" onClick={() => setServiceQty(q => ({ ...q, [sofa.id]: Math.max(1, (q[sofa.id] ?? 1) - 1) }))}>−</button>
-                                          <span className="text-xs font-semibold w-4 text-center">{serviceQty[sofa.id] ?? 1}</span>
-                                          <button type="button" aria-label={`Increase ${sofa.name} quantity`} className="w-6 h-6 rounded-full hover:bg-muted" onClick={() => setServiceQty(q => ({ ...q, [sofa.id]: (q[sofa.id] ?? 1) + 1 }))}>+</button>
-                                        </div>
-                                        <button type="button" className="text-xs text-muted-foreground underline" onClick={() => toggleService(sofa.id)}>Remove</button>
-                                      </div>
-                                    ) : (
-                                      <Button type="button" size="sm" onClick={() => toggleService(sofa.id)}><Plus className="w-4 h-4 mr-1" /> Add</Button>
-                                    )}
-                                  </div>
-                                );
-                              })}
                             </div>
                           </section>
                         )}
-                        {mattressServices.length > 0 && (
+                        {(selectedServices.some(id => mattressServices.some(service => service.id === id)) ||
+                          (selectedPackage?.items ?? []).some((item: any) => /mattress/i.test(String(item.item_label ?? item.service_name ?? "")))) && (
                           <section className="rounded-2xl border border-border p-4 space-y-3">
-                            <div><p className="font-semibold text-sm">Mattress cleaning</p><p className="text-xs text-muted-foreground">Enter the mattress dimensions and quantity. Standard dimensions are priced automatically; other dimensions receive a custom quotation.</p></div>
+                            <div>
+                              <p className="font-semibold text-sm">Mattress dimensions and quantities</p>
+                              <p className="text-xs text-muted-foreground">Add the dimensions for the mattress service already included in your selection. Standard sizes are priced automatically; custom sizes are quoted.</p>
+                            </div>
                             <div className="space-y-3">
                               {mattressEntries.map((entry, index) => (
                                 <div key={index} className="grid grid-cols-[minmax(0,1fr)_92px_auto] gap-2 items-end">
-                                  <div><label className="text-xs font-medium text-muted-foreground mb-1.5 block">Mattress dimensions</label><Input value={entry.size} onChange={(event) => setMattressEntries(current => current.map((item, i) => i === index ? { ...item, size: event.target.value } : item))} placeholder="Enter size, e.g. 4x6" aria-label={"Mattress dimensions " + (index + 1)} /></div>
-                                  <div><label className="text-xs font-medium text-muted-foreground mb-1.5 block">Quantity</label><Input type="number" min={1} max={100} value={entry.quantity} onChange={(event) => setMattressEntries(current => current.map((item, i) => i === index ? { ...item, quantity: Math.max(1, Math.min(100, Number(event.target.value) || 1)) } : item))} aria-label={"Mattress quantity " + (index + 1)} /></div>
+                                  <div><label className="text-xs font-medium text-muted-foreground mb-1.5 block">Mattress dimensions</label><Input value={entry.size} onChange={event => setMattressEntries(current => current.map((item, i) => i === index ? { ...item, size: event.target.value } : item))} placeholder="Enter size, e.g. 4x6" aria-label={"Mattress dimensions " + (index + 1)} /></div>
+                                  <div><label className="text-xs font-medium text-muted-foreground mb-1.5 block">Quantity</label><Input type="number" min={1} max={100} value={entry.quantity} onChange={event => setMattressEntries(current => current.map((item, i) => i === index ? { ...item, quantity: Math.max(1, Math.min(100, Number(event.target.value) || 1)) } : item))} aria-label={"Mattress quantity " + (index + 1)} /></div>
                                   {mattressEntries.length > 1 && <Button type="button" variant="ghost" size="icon" aria-label="Remove mattress entry" onClick={() => setMattressEntries(current => current.filter((_, i) => i !== index))}>×</Button>}
                                 </div>
                               ))}
@@ -864,31 +854,8 @@ const Booking = () => {
                             <Button type="button" variant="outline" size="sm" onClick={() => setMattressEntries(current => [...current, { size: "", quantity: 1 }])}><Plus className="w-4 h-4 mr-1" /> Add another mattress size</Button>
                           </section>
                         )}
-                        <div className="space-y-3">
-                          <div>
-                            <p className="text-sm font-semibold">{selectedServices.length > 0 ? "Add another service (optional)" : "Choose a service"}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {selectedServices.length > 0 ? "You do not need to select your original service again." : "Select the service you want us to provide."}
-                            </p>
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            {services.filter(s => !selectedServices.includes(s.id) && !mattressServices.some(m => m.id === s.id) && !sofaServices.some(sofa => sofa.id === s.id)).map(s => (
-                              <div key={s.id} className="rounded-2xl border-2 border-border p-4 transition hover:border-primary/40 hover:bg-primary/5">
-                                <div className="flex items-center justify-between gap-3">
-                                  <div className="min-w-0">
-                                    <p className="font-semibold text-sm">{s.name}</p>
-                                    <p className="text-xs text-muted-foreground">
-                                      {s.price_type === "custom" ? "Get a quote" : s.price_type === "per_sqm" ? `KES ${Number(s.price_value).toLocaleString()}/sqm` : `From ${formatKES(Number(s.price_value))}`}
-                                    </p>
-                                    <button type="button" className="text-xs font-medium text-primary underline underline-offset-2 mt-1" onClick={() => setServiceDetails(s)}>See details</button>
-                                  </div>
-                                  <Button type="button" size="sm" onClick={() => toggleService(s.id)}>
-                                    <Plus className="w-4 h-4 mr-1" /> Add
-                                  </Button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
+                        <div className="rounded-xl bg-muted/40 p-3 text-xs text-muted-foreground">
+                          Need to change your selection? Go back to the packages or services page. This step is only for confirming your selection and entering details needed to price the services correctly.
                         </div>
                       </>
                     )}
@@ -901,14 +868,10 @@ const Booking = () => {
                       <>
                         <DialogHeader>
                           <DialogTitle className="text-xl font-bold text-primary">{serviceDetails.name}</DialogTitle>
-                          <DialogDescription>
-                            {serviceDetails.description || "Contact our team for more information about this service."}
-                          </DialogDescription>
+                          <DialogDescription>{serviceDetails.description || "Contact our team for more information about this service."}</DialogDescription>
                         </DialogHeader>
                         <div className="space-y-3">
-                          {serviceDetails.image_url && (
-                            <img src={serviceDetails.image_url} alt={serviceDetails.name} className="w-full max-h-56 object-cover rounded-xl" />
-                          )}
+                          {serviceDetails.image_url && <img src={serviceDetails.image_url} alt={serviceDetails.name} className="w-full max-h-56 object-cover rounded-xl" />}
                           <div className="rounded-xl bg-muted/50 p-3">
                             <p className="text-xs text-muted-foreground">Indicative price</p>
                             <p className="font-semibold text-primary">{serviceDetails.price_type === "custom" ? "Get a quote" : serviceDetails.price_type === "per_sqm" ? `KES ${Number(serviceDetails.price_value).toLocaleString()}/sqm` : `From ${formatKES(Number(serviceDetails.price_value))}`}</p>
