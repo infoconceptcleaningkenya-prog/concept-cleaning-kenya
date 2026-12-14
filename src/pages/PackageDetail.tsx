@@ -214,9 +214,10 @@ const PackageDetail = () => {
   };
 
 
-  const buildBookingUrl = () => {
+  const buildBookingUrl = (intent: "booking" | "quotation" = "booking") => {
     const params = new URLSearchParams();
     params.set("package", String(bundle.id));
+    if (intent === "quotation") params.set("intent", "quotation");
     const quantitiesByService = new Map<string, number>();
     items.forEach((item: any) => {
       if (!item.serviceId) return;
@@ -398,6 +399,9 @@ const PackageDetail = () => {
                 {freeLines.map((line: any, index: number) => <div key={line.label + index} className="flex justify-between gap-3 text-xs"><span className="text-emerald-200">{line.label} · <span className="line-through text-white/45">{line.amount > 0 ? `KES ${money(line.amount)}` : "value to confirm"}</span> · FREE</span><strong className="text-emerald-200">KES 0</strong></div>)}
               </div>
               <Button asChild className="w-full h-12 bg-emerald-500 hover:bg-emerald-600 text-white font-bold">
+                <Link to={buildBookingUrl("quotation")}>Generate detailed quotation</Link>
+              </Button>
+              <Button asChild variant="outline" className="w-full h-11 border-white/25 bg-white/5 text-white hover:bg-white/10">
                 <Link to={buildBookingUrl()}>Continue to Booking</Link>
               </Button>
               <Button asChild variant="outline" className="w-full h-11 border-white/25 bg-white/5 text-white hover:bg-white/10">

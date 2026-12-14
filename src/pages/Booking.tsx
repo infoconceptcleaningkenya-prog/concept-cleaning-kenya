@@ -262,6 +262,17 @@ const Booking = () => {
           description: item.size_label || undefined,
         }))
       : [],
+    packageName: selectedPackage?.title,
+    packageLines: selectedPackage
+      ? (selectedPackage.items ?? []).map((item: any) => ({
+          name: item.item_label || item.service_name || "Package service",
+          description: [item.size_label, item.description].filter(Boolean).join(" · ") || undefined,
+          quantity: Math.max(1, Number(item.quantity ?? 1)),
+          normalUnitValue: Math.max(0, Number(item.reference_unit_value ?? (item.complimentary ? 0 : item.individual_price ?? 0))),
+          packageUnitPrice: item.complimentary ? 0 : Math.max(0, Number(item.individual_price ?? 0)),
+          complimentary: Boolean(item.complimentary),
+        }))
+      : undefined,
     packageSavings: selectedPackage
       ? Math.max(0,
           (selectedPackage.items ?? []).reduce((sum: number, item: any) => sum +

@@ -13,6 +13,15 @@ export interface BookingFreeAddon {
   regularPrice?: number | null;
 }
 
+export interface BookingPackageLine {
+  name: string;
+  description?: string | null;
+  quantity: number;
+  normalUnitValue: number;
+  packageUnitPrice: number;
+  complimentary: boolean;
+}
+
 export interface BookingQuotationData {
   bookingNumber: string;
   clientName: string;
@@ -24,6 +33,8 @@ export interface BookingQuotationData {
   notes?: string | null;
   serviceLines: BookingQuoteLine[];
   freeAddons: BookingFreeAddon[];
+  packageName?: string;
+  packageLines?: BookingPackageLine[];
   packageSavings?: number;
   pricing: {
     subtotal: number;
@@ -101,7 +112,21 @@ export const buildBookingWhatsAppMessage = (quotation: BookingQuotationData) => 
     `Payment: ${quotation.paymentMethod}`,
     "",
     "🧹 *SERVICE BOOKED*",
-    primary ? serviceLine(primary) : "No service details available.",
+    quotation.packageLines?.length
+      ? [
+          `PACKAGE: *${quotation.packageName || primary?.name || "Selected package"}*`,
+          ...quotation.packageLines.map((line) => {
+            const description = cleanDescription(line.description);
+            const normalValue = Math.max(0, Number(line.normalUnitValue) || 0) * line.quantity;
+            const packageCharge = Math.max(0, Number(line.packageUnitPrice) || 0) * line.quantity;
+            return [
+              `• ${line.name}${line.quantity > 1 ? ` × ${line.quantity}` : ""}${line.complimentary ? " — FREE" : ""}`,
+              description ? `  ${description}` : null,
+              `  Normal value: ${formatKES(normalValue)} · Package charge: ${formatKES(packageCharge)}`,
+            ].filter(Boolean).join("\\n");
+          }),
+        ].join("\\n")
+      : primary ? serviceLine(primary) : "No service details available.",
     ...(addedServices.length ? ["", "➕ *ADDED SERVICES*", ...addedServices.map(serviceLine)] : []),
     "",
     "🎁 *FREE ADD-ONS*",

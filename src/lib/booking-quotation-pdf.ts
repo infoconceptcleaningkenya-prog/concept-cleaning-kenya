@@ -23,8 +23,8 @@ export const downloadBookingQuotationPdf = (quotation: BookingQuotationData) => 
     doc.text("CONCEPT CLEANING SERVICES", margin, 16);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
-    doc.text("Professional cleaning & car detailing · Kenya", margin, 22);
-    doc.text("+254 796 563 741 · concept-cleaning-kenya.lovable.app", margin, 28);
+    doc.text("Professional cleaning, fumigation & property care · Kenya", margin, 22);
+    doc.text("+254 796 563 741 · www.conceptcleaningservices.co.ke", margin, 28);
     doc.setTextColor(...GOLD);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(12);
@@ -93,48 +93,93 @@ export const downloadBookingQuotationPdf = (quotation: BookingQuotationData) => 
   if (detailPairs.at(-1)?.[2] === leftX) y += 10;
   y += 2;
 
-  addSectionTitle("Services & selected extras");
-  doc.setFillColor(244, 246, 248);
-  doc.rect(margin, y - 1, pageWidth - margin * 2, 7, "F");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(7.5);
-  doc.setTextColor(...MUTED);
-  doc.text("SERVICE / DESCRIPTION", margin + 2, y + 3.5);
-  doc.text("QTY", 130, y + 3.5, { align: "right" });
-  doc.text("UNIT", 161, y + 3.5, { align: "right" });
-  doc.text("AMOUNT", pageWidth - margin - 2, y + 3.5, { align: "right" });
-  y += 11;
+  if (quotation.packageLines?.length) {
+    addSectionTitle(`Package inclusions — ${quotation.packageName || quotation.serviceLines[0]?.name || "Selected package"}`);
+    doc.setFillColor(244, 246, 248);
+    doc.rect(margin, y - 1, pageWidth - margin * 2, 7, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.2);
+    doc.setTextColor(...MUTED);
+    doc.text("SERVICE / DESCRIPTION", margin + 2, y + 3.5);
+    doc.text("QTY", 111, y + 3.5, { align: "right" });
+    doc.text("NORMAL VALUE", 153, y + 3.5, { align: "right" });
+    doc.text("PACKAGE CHARGE", pageWidth - margin - 2, y + 3.5, { align: "right" });
+    y += 11;
 
-  for (const [index, line] of quotation.serviceLines.entries()) {
-    const description = line.description?.replace(/\s+/g, " ").trim();
-    const titleLines = doc.splitTextToSize(`${index + 1}. ${line.name}`, 100) as string[];
-    const descriptionLines = description ? doc.splitTextToSize(description, 100) as string[] : [];
-    const rowHeight = Math.max(8, titleLines.length * 4 + descriptionLines.length * 3.5 + 2);
-    ensureSpace(rowHeight + 3);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8.5);
-    doc.setTextColor(...INK);
-    doc.text(titleLines, margin + 2, y);
-    if (descriptionLines.length) {
+    for (const [index, line] of quotation.packageLines.entries()) {
+      const description = line.description?.replace(/\\s+/g, " ").trim();
+      const label = `${index + 1}. ${line.name}${line.complimentary ? " · FREE COMPLIMENTARY" : ""}`;
+      const titleLines = doc.splitTextToSize(label, 88) as string[];
+      const descriptionLines = description ? doc.splitTextToSize(description, 88) as string[] : [];
+      const rowHeight = Math.max(8, titleLines.length * 4 + descriptionLines.length * 3.5 + 2);
+      ensureSpace(rowHeight + 3);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8.2);
+      doc.setTextColor(...(line.complimentary ? [14, 159, 110] : INK));
+      doc.text(titleLines, margin + 2, y);
+      if (descriptionLines.length) {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.2);
+        doc.setTextColor(...MUTED);
+        doc.text(descriptionLines, margin + 2, y + titleLines.length * 4);
+      }
       doc.setFont("helvetica", "normal");
-      doc.setFontSize(7.5);
-      doc.setTextColor(...MUTED);
-      doc.text(descriptionLines, margin + 2, y + titleLines.length * 4);
+      doc.setFontSize(7.6);
+      doc.setTextColor(...INK);
+      doc.text(String(line.quantity), 111, y, { align: "right" });
+      doc.text(formatKES(Math.max(0, Number(line.normalUnitValue) || 0) * line.quantity), 153, y, { align: "right" });
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(...(line.complimentary ? [14, 159, 110] : INK));
+      doc.text(line.complimentary ? "FREE · KES 0" : formatKES(Math.max(0, Number(line.packageUnitPrice) || 0) * line.quantity), pageWidth - margin - 2, y, { align: "right" });
+      y += rowHeight;
+      doc.setDrawColor(230, 233, 236);
+      doc.line(margin, y, pageWidth - margin, y);
+      y += 4;
     }
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.setTextColor(...INK);
-    doc.text(String(line.quantity), 130, y, { align: "right" });
-    doc.text(formatKES(line.unitPrice), 161, y, { align: "right" });
+  } else {
+    addSectionTitle("Services & selected extras");
+    doc.setFillColor(244, 246, 248);
+    doc.rect(margin, y - 1, pageWidth - margin * 2, 7, "F");
     doc.setFont("helvetica", "bold");
-    doc.text(formatKES(line.unitPrice * line.quantity), pageWidth - margin - 2, y, { align: "right" });
-    y += rowHeight;
-    doc.setDrawColor(230, 233, 236);
-    doc.line(margin, y, pageWidth - margin, y);
-    y += 4;
+    doc.setFontSize(7.5);
+    doc.setTextColor(...MUTED);
+    doc.text("SERVICE / DESCRIPTION", margin + 2, y + 3.5);
+    doc.text("QTY", 130, y + 3.5, { align: "right" });
+    doc.text("UNIT", 161, y + 3.5, { align: "right" });
+    doc.text("AMOUNT", pageWidth - margin - 2, y + 3.5, { align: "right" });
+    y += 11;
+
+    for (const [index, line] of quotation.serviceLines.entries()) {
+      const description = line.description?.replace(/\\s+/g, " ").trim();
+      const titleLines = doc.splitTextToSize(`${index + 1}. ${line.name}`, 100) as string[];
+      const descriptionLines = description ? doc.splitTextToSize(description, 100) as string[] : [];
+      const rowHeight = Math.max(8, titleLines.length * 4 + descriptionLines.length * 3.5 + 2);
+      ensureSpace(rowHeight + 3);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8.5);
+      doc.setTextColor(...INK);
+      doc.text(titleLines, margin + 2, y);
+      if (descriptionLines.length) {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.5);
+        doc.setTextColor(...MUTED);
+        doc.text(descriptionLines, margin + 2, y + titleLines.length * 4);
+      }
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(...INK);
+      doc.text(String(line.quantity), 130, y, { align: "right" });
+      doc.text(formatKES(line.unitPrice), 161, y, { align: "right" });
+      doc.setFont("helvetica", "bold");
+      doc.text(formatKES(line.unitPrice * line.quantity), pageWidth - margin - 2, y, { align: "right" });
+      y += rowHeight;
+      doc.setDrawColor(230, 233, 236);
+      doc.line(margin, y, pageWidth - margin, y);
+      y += 4;
+    }
   }
 
-  if (quotation.freeAddons.length) {
+  if (quotation.freeAddons.length && !quotation.packageLines?.length) {
     ensureSpace(18 + quotation.freeAddons.length * 9);
     y += 2;
     addSectionTitle("Complimentary add-ons");
@@ -174,12 +219,13 @@ export const downloadBookingQuotationPdf = (quotation: BookingQuotationData) => 
     doc.text(value, pageWidth - margin, y, { align: "right" });
     y += bold ? 7 : 5.5;
   };
-  totalRow("Service subtotal", formatKES(quotation.pricing.subtotal));
+  totalRow(quotation.packageLines?.length ? "Package price" : "Service subtotal", formatKES(quotation.pricing.subtotal));
   totalRow("Transport", formatKES(quotation.pricing.transport));
   if (quotation.pricing.membershipDiscount > 0) totalRow("Membership savings", `−${formatKES(quotation.pricing.membershipDiscount)}`, false, [14, 159, 110]);
   if (quotation.pricing.bundleDiscount > 0) totalRow("Bundle savings", `−${formatKES(quotation.pricing.bundleDiscount)}`, false, [14, 159, 110]);
   if (quotation.pricing.promoDiscount > 0) totalRow("Promotion savings", `−${formatKES(quotation.pricing.promoDiscount)}`, false, [14, 159, 110]);
-  if (savings.freeAddonValue > 0) totalRow("Free add-on value", `−${formatKES(savings.freeAddonValue)}`, false, [14, 159, 110]);
+  if (savings.packageSavings > 0) totalRow("Package discount", `−${formatKES(savings.packageSavings)}`, false, [14, 159, 110]);
+  if (savings.freeAddonValue > 0) totalRow("Complimentary service value", `−${formatKES(savings.freeAddonValue)}`, false, [14, 159, 110]);
   totalRow("Standard value", formatKES(savings.originalTotal));
   totalRow(`YOU SAVE · ${savings.total > 0 ? "GREAT VALUE" : ""}`, formatKES(savings.total), true, [14, 159, 110]);
   doc.setFillColor(...NAVY);
