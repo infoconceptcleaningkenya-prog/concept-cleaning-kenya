@@ -56,13 +56,16 @@ const QuoteRequest = () => {
   const title = selectedBundle?.title || selectedService?.name || serviceName || "Selected service";
   const validSelection = Boolean(selectedBundle || selectedService);
 
+  const requestedQuantities = useMemo(() => new Map(params.getAll("serviceQty").map((entry) => { const split = entry.lastIndexOf(":"); return [entry.slice(0, split), Math.max(1, Number(entry.slice(split + 1)) || 1)] as const; }).filter(([id]) => Boolean(id))), [params]);
+
   const packageLines = useMemo(() => {
     if (!selectedBundle) return [];
     return (selectedBundle.items ?? []).map((item: any, index: number) => {
       const label = item.item_label || item.service_name || item.service?.name
         || services.find((service) => String(service.id) === String(item.service_id ?? item.serviceId))?.name
         || `Included service ${index + 1}`;
-      const quantity = Math.max(1, Number(item.quantity ?? 1));
+      const serviceId = String(item.service_id ?? item.serviceId ?? item.service?.id ?? services.find((service) => String(service.name ?? "").trim().toLowerCase() === String(label).trim().toLowerCase())?.id ?? "");
+      const quantity = Math.max(1, Number(requestedQuantities.get(serviceId) ?? item.quantity ?? 1));
       const relationship = String(item.relationship ?? item.service_relationship ?? "").toLowerCase();
       const complimentary = relationship === "included" || Boolean(item.is_complimentary ?? item.complimentary ?? item.is_free ?? item.free)
         || /\b(complimentary|free)\b/i.test(String(label));
@@ -70,7 +73,7 @@ const QuoteRequest = () => {
       const charge = complimentary ? 0 : Math.max(0, Number(item.individual_price ?? 0));
       return { label, quantity, complimentary, normalValue: normalUnitValue * quantity, charge: charge * quantity, description: item.description || item.size_label || "" };
     });
-  }, [selectedBundle, services]);
+  }, [selectedBundle, services, requestedQuantities]);
 
   const packagePrice = Number(selectedBundle?.price_value ?? 0);
   const normalValue = packageLines.reduce((sum, line) => sum + line.normalValue, 0);
