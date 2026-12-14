@@ -15,24 +15,26 @@ interface PackageCardProps {
 // packages do not all inherit the same generic cleaning photograph.
 const packageImage = (service: any) => {
   const text = `${service.name ?? ""} ${service.description ?? ""}`.toLowerCase();
+  // Specific service matches must run before broad words such as "family" or "home".
   const photos: Array<[RegExp, string]> = [
-    [/essential.*family|family.*fresh|family home/, "photo-1600607687939-ce8a6c25118c"],
-    [/office|commercial|workplace|washroom/, "photo-1497366754035-f200968a6e72"],
-    [/pest|fumig|cockroach|bedbug|termite|rodent|sanitis/, "photo-1581578731548-c64695cc6952"],
-    [/car interior|vehicle|auto detailing|car detailing/, "photo-1503376780353-7e6692767b70"],
-    [/carpet|rug/, "photo-1600210492486-724fe5c67fb0"],
+    [/fumig|pest control|cockroach|bedbug|termite|rodent/, "https://fumigacionpanama.com/wp-content/uploads/2025/08/fumigaciones-panama-control-de-plagas-panama.jpg"],
+    [/mattress/, "https://getcarpetcleaningorlando.com/clientuploads/blogs/2026/Dan_Dan_the_Carpet_Man-mattress_cleaning.png"],
     [/sofa|upholstery|curtain|fabric|chair/, "photo-1555041469-a586c61ea9bc"],
-    [/mattress|bedroom|sleep/, "photo-1616486338812-3dadae4b4ace"],
+    [/carpet|rug/, "photo-1600210492486-724fe5c67fb0"],
+    [/car interior|vehicle|auto detailing|car detailing/, "photo-1503376780353-7e6692767b70"],
+    [/office|commercial|workplace|washroom/, "photo-1497366754035-f200968a6e72"],
     [/kitchen|cooker|fridge/, "photo-1556911220-e15b29be8c8f"],
     [/bathroom|toilet|hygiene/, "photo-1620626011761-996317b8d101"],
     [/cabro|paving|outdoor|compound|garden|perimeter/, "photo-1600585154340-be6161a56a0c"],
     [/airbnb|guest|move.?in|move.?out|handover|rental/, "photo-1600607687920-4e2a09cf159d"],
     [/deep clean|spring clean|intensive/, "photo-1600607687939-ce8a6c25118c"],
-    [/home|house|family|residential/, "photo-1600607687920-4e2a09cf159d"],
+    [/essential.*family|family.*fresh|family home|home|house|family|residential/, "photo-1600607687920-4e2a09cf159d"],
   ];
   const match = photos.find(([pattern]) => pattern.test(text));
-  const photo = match?.[1] ?? "photo-1600607687939-ce8a6c25118c";
-  return `https://images.unsplash.com/${photo}?auto=format&fit=crop&fm=webp&w=640&q=40`;
+  const selected = match?.[1] ?? "photo-1600607687939-ce8a6c25118c";
+  return selected.startsWith("http")
+    ? selected
+    : `https://images.unsplash.com/${selected}?auto=format&fit=crop&fm=webp&w=640&q=40`;
 };
 
 const PackageCard = ({ service, discount = 0, applyDiscount }: PackageCardProps) => {
