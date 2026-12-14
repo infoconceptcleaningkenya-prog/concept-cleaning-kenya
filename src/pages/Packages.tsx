@@ -73,7 +73,7 @@ const Packages = () => {
     <div>
       <PageHead
         title="Cleaning Packages in Nairobi | Concept Cleaning Services"
-        description="Explore Concept Cleaning's home cleaning packages, included services and starting prices across Nairobi and surrounding areas."
+        description="Explore premium cleaning packages in Nairobi, compare included services and request a tailored quote for your property."
         keywords="cleaning packages Nairobi, home cleaning packages Kenya, professional cleaning packages"
         canonical="https://www.conceptcleaningservices.co.ke/packages"
       />
@@ -121,6 +121,27 @@ const Packages = () => {
               </div>
             </div>
           )}
+        </div>
+      </section>
+
+      <section className="section-padding bg-muted/30">
+        <div className="max-w-5xl mx-auto space-y-10">
+          <div className="max-w-3xl">
+            <p className="text-primary text-sm font-semibold uppercase tracking-[0.16em] mb-3">A considered way to care for your space</p>
+            <h2 className="text-2xl sm:text-3xl font-bold mb-4">Choose a cleaning package that brings the right services together</h2>
+            <p className="text-muted-foreground leading-relaxed">Concept Cleaning packages bring selected cleaning services together in one convenient option. They are designed for homeowners and property teams who want to plan more than one cleaning task at a time, understand what is included and request one coordinated quotation. Browse the available packages above, open a package to review its inclusions, and choose the option that best matches your space.</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div><h3 className="text-xl font-semibold mb-3">What should I check before choosing?</h3><p className="text-muted-foreground leading-relaxed">Review the listed services and quantities in each package, then consider the size and condition of the property, the items that need attention and any access arrangements. If you are unsure which combination is suitable, contact our team and describe the work you have in mind. We can help you identify a suitable package or advise whether a separate service quotation is more appropriate.</p></div>
+            <div><h3 className="text-xl font-semibold mb-3">How is the final quotation confirmed?</h3><p className="text-muted-foreground leading-relaxed">Package prices are starting points where indicated. The final quotation can depend on the property size, selected options, quantities and the actual scope of work. Review the package details and submit a quotation request with accurate information so the team can confirm the applicable price before you book. No booking should be treated as confirmed until the details have been agreed.</p></div>
+            <div><h3 className="text-xl font-semibold mb-3">Can I add another service?</h3><p className="text-muted-foreground leading-relaxed">If you need work that is not listed as part of a package, check the complementary services shown on the package details page or browse our <a href="/services" className="text-primary underline underline-offset-4">cleaning services</a>. Additional work can be discussed as part of your quotation, subject to availability and confirmation by our team.</p></div>
+            <div><h3 className="text-xl font-semibold mb-3">Where do you provide package services?</h3><p className="text-muted-foreground leading-relaxed">Concept Cleaning serves Nairobi and selected areas in Kiambu, Kajiado and Machakos counties. Availability can vary by service and location. Include your estate or area when requesting a quote so the team can confirm coverage and scheduling.</p></div>
+          </div>
+          <div className="rounded-2xl border border-border bg-background p-6 sm:p-8">
+            <h2 className="text-xl sm:text-2xl font-bold mb-3">Need help selecting a package?</h2>
+            <p className="text-muted-foreground leading-relaxed mb-5">Tell us what you would like cleaned, the size of your property and your preferred timing. We will help you review the available options and prepare a quotation based on the work required.</p>
+            <div className="flex flex-wrap gap-3"><a href="/contact" className="inline-flex items-center justify-center rounded-md bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground">Request a quotation</a><a href="/services" className="inline-flex items-center justify-center rounded-md border border-border px-5 py-3 text-sm font-semibold">Browse services</a></div>
+          </div>
         </div>
       </section>
     </div>
