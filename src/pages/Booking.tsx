@@ -1118,8 +1118,10 @@ const Booking = () => {
                                 <span>{item.item_label || item.service_name || "Included service"} × {item.quantity ?? 1}</span>
                                 <span className={item.complimentary ? "font-semibold text-emerald-700" : "text-muted-foreground"}>
                                   {item.complimentary
-                                    ? `KES 0 · saved KES ${formatKES(Number(item.reference_unit_value ?? 0) * Number(item.quantity ?? 1))}`
-                                    : `KES ${formatKES(Number(item.individual_price ?? 0) * Number(item.quantity ?? 1))}`}
+                                    ? `KES 0 · normal value KES ${formatKES(Number(item.reference_unit_value ?? 0) * Number(item.quantity ?? 1))}`
+                                    : Number(item.reference_unit_value ?? item.individual_price ?? 0) > Number(item.individual_price ?? 0)
+                                      ? `KES ${formatKES(Number(item.individual_price ?? 0) * Number(item.quantity ?? 1))} · normal value KES ${formatKES(Number(item.reference_unit_value) * Number(item.quantity ?? 1))}`
+                                      : `KES ${formatKES(Number(item.individual_price ?? 0) * Number(item.quantity ?? 1))}`}
                                 </span>
                               </div>
                             ))}
