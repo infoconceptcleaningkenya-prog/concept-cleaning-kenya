@@ -21,7 +21,7 @@ const packageImage = (service: any) => {
     [/grand exterior|exterior.*refresh/, "https://www.binx.ca/images/optimized/pressure-patio-stones.png"],
     [/grand move-in|move-in fresh start|post.?construction/, "https://www.freshcarecleaning.com/img/construction_cleanup.png"],
     [/fresh living|signature living/, "https://efe-temizlik.com.tr/uploads/1775815905868-be54o9.png"],
-    [/complete family care|family fresh home|family wellness home/, "https://images.unsplash.com/photo-1758272421516-9593de0fb5bf?auto=format&fit=crop&fm=webp&w=900&q=65"],
+    [/complete family care|family fresh home|family wellness home|family wellness home/, "https://images.unsplash.com/photo-1758272421516-9593de0fb5bf?auto=format&fit=crop&fm=webp&w=900&q=65"],
     [/mattress|bedroom/, "https://dolunayyikama.com/assets/service_yatak.png"],
     [/fumig|pest control|cockroach|bedbug|termite|rodent/, "https://fumigacionpanama.com/wp-content/uploads/2025/08/fumigaciones-panama-control-de-plagas-panama.jpg"],
     [/sofa|upholstery|curtain|fabric|chair/, "https://efe-temizlik.com.tr/uploads/1775815905868-be54o9.png"],
@@ -36,6 +36,8 @@ const packageImage = (service: any) => {
   return match?.[1] ?? "https://images.unsplash.com/photo-1758272421516-9593de0fb5bf?auto=format&fit=crop&fm=webp&w=900&q=65";
 };
 
+const PACKAGE_IMAGE_FALLBACK = "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=80";
+
 const PackageCard = ({ service, discount = 0, applyDiscount }: PackageCardProps) => {
   const price = Number(service.price_value ?? 0);
   const hasPrice = Number.isFinite(price) && price > 0;
@@ -47,7 +49,7 @@ const PackageCard = ({ service, discount = 0, applyDiscount }: PackageCardProps)
     <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
       className="overflow-hidden rounded-2xl bg-cream border border-gold/40 hover:border-terracotta/60 shadow-card hover:shadow-soft transition-all flex flex-col">
       <div className="relative h-44 sm:h-52 bg-muted overflow-hidden">
-        <img src={packageImage(service)} alt={`${service.name} package photography`} loading="lazy" decoding="async" width="640" height="420" className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
+        <img src={packageImage(service)} alt={`${service.name} package photography`} loading="lazy" decoding="async" width="640" height="420" onError={(event) => { const image = event.currentTarget; if (image.dataset.fallbackApplied !== "true") { image.dataset.fallbackApplied = "true"; image.src = PACKAGE_IMAGE_FALLBACK; } else { image.style.visibility = "hidden"; } }} className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent pointer-events-none" />
       </div>
       <div className="p-6 flex flex-col flex-1">
