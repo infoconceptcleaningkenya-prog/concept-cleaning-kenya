@@ -132,7 +132,7 @@ const PropertyCare = () => {
         title="Property Care Management Nairobi | Concept Cleaning Services"
         description="Property care for apartments, estates, rentals, Airbnb properties, landlords, property managers and developers across Nairobi and surrounding areas. Request a custom quotation."
         keywords="property care management Nairobi, apartment cleaning, estate common area cleaning, Airbnb turnover cleaning, rental property preparation, property inspections, post construction cleaning"
-        canonical="https://concept-cleaning-kenya.lovable.app/property-care"
+        canonical="https://www.conceptcleaningservices.co.ke/property-care"
       />
 
       <section className="relative overflow-hidden bg-navy-deep text-white pt-32 pb-20 sm:pt-40 sm:pb-28">
