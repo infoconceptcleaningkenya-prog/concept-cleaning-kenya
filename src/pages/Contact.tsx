@@ -22,7 +22,7 @@ const Contact = () => {
         title="Contact Cleaning Services in Nairobi | Book Professional Cleaning"
         description="Get in touch with Concept Cleaning Services. Professional cleaning in Nairobi, Kiambu, Kajiado and Machakos. Call, WhatsApp or fill out our contact form."
         keywords="contact cleaning services Nairobi, book cleaning Nairobi, cleaning company phone"
-        canonical="https://concept-cleaning-kenya.lovable.app/contact"
+        canonical="https://www.conceptcleaningservices.co.ke/contact"
       />
 
       <section className="section-padding bg-foreground text-background pt-24 sm:pt-32">
