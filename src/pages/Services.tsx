@@ -25,22 +25,25 @@ const slugify = (value: string) => value.trim().toLowerCase()
 // which may be missing, generic, or inconsistent across services.
 const categoryImage = (name: string) => {
   const value = name.toLowerCase();
+  // Match specialist services first; never use generic home imagery for them.
   const photos: Array<[RegExp, string]> = [
+    [/fumig|pest control|cockroach|bedbug|termite|rodent/, "https://fumigacionpanama.com/wp-content/uploads/2025/08/fumigaciones-panama-control-de-plagas-panama.jpg"],
+    [/mattress/, "https://getcarpetcleaningorlando.com/clientuploads/blogs/2026/Dan_Dan_the_Carpet_Man-mattress_cleaning.png"],
     [/sofa|upholstery|curtain|fabric/, "photo-1555041469-a586c61ea9bc"],
-    [/mattress|bedroom|bed linen/, "photo-1616486338812-3dadae4b4ace"],
     [/carpet|rug/, "photo-1600210492486-724fe5c67fb0"],
-    [/fumig|pest|cockroach|bedbug|termite/, "photo-1581578731548-c64695cc6952"],
     [/car interior|car cleaning|vehicle|auto/, "photo-1503376780353-7e6692767b70"],
     [/deep clean|spring clean/, "photo-1600607687939-ce8a6c25118c"],
     [/kitchen/, "photo-1556911220-e15b29be8c8f"],
     [/bathroom|toilet/, "photo-1620626011761-996317b8d101"],
     [/office|commercial|workplace/, "photo-1497366754035-f200968a6e72"],
     [/cabro|paving|outdoor|compound|wall|algae|pressure wash/, "photo-1600585154340-be6161a56a0c"],
-    [/home|house|residential|regular clean/, "photo-1600607687920-4e2a09cf159d"],
+    [/home|house|residential|regular clean|family/, "photo-1600607687920-4e2a09cf159d"],
   ];
   const match = photos.find(([pattern]) => pattern.test(value));
-  const photo = match?.[1] ?? "photo-1600607687939-ce8a6c25118c";
-  return `https://images.unsplash.com/${photo}?auto=format&fit=crop&fm=webp&w=720&q=42`;
+  const selected = match?.[1] ?? "photo-1600607687939-ce8a6c25118c";
+  return selected.startsWith("http")
+    ? selected
+    : `https://images.unsplash.com/${selected}?auto=format&fit=crop&fm=webp&w=720&q=42`;
 };
 
 const Services = () => {
