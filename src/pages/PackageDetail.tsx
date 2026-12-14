@@ -126,6 +126,13 @@ const PackageDetail = () => {
     { size: "6x9", label: "6 × 9 ft" },
     { size: "large", label: "Large / other size" },
   ];
+  const carpetPriceForSize = (size: string) => {
+    const sizePattern = size === "large" ? /large|other/i : new RegExp(size.replace("x", "\\s*[x×]\\s*"), "i");
+    const match = services.find((service: any) =>
+      service.is_active && /carpet cleaning/i.test(String(service.name ?? "")) && sizePattern.test(String(service.name ?? ""))
+    );
+    return Number(match?.base_price ?? (size === "4x6" ? carpetUnitPrice : 0));
+  };
   const deepCleanPrices: Record<string, number> = {
     "Bedsitter": 2000, "1 Bedroom": 6000, "2 Bedrooms": 7000, "3 Bedrooms": 8000, "4 Bedrooms": 12000, "5+ Bedrooms": 0,
   };
@@ -155,10 +162,10 @@ const PackageDetail = () => {
               amount: (quantities[item.key] ?? item.quantity) * item.unitPrice,
             })).filter((line: any) => line.quantity > 0);
   const freeLines = isComfortPackage
-    ? [{ label: "Carpet cleaning", detail: `${freeCarpets} complimentary carpet(s), ${carpetOptions.find((o) => o.size === carpetSize)?.label}`, quantity: freeCarpets, unitPrice: carpetUnitPrice, amount: freeCarpets * carpetUnitPrice }]
+    ? [{ label: "Carpet cleaning", detail: `${freeCarpets} complimentary carpet(s), ${carpetOptions.find((o) => o.size === carpetSize)?.label}`, quantity: freeCarpets, unitPrice: carpetPriceForSize(carpetSize), amount: freeCarpets * carpetPriceForSize(carpetSize) }]
     : isCompleteHomeRefresh
       ? [
-          { label: "Carpet cleaning", detail: `1 complimentary carpet, ${carpetOptions.find((o) => o.size === homeCarpetSize)?.label}`, quantity: 1, unitPrice: carpetUnitPrice, amount: carpetUnitPrice },
+          { label: "Carpet cleaning", detail: `1 complimentary carpet, ${carpetOptions.find((o) => o.size === homeCarpetSize)?.label}`, quantity: 1, unitPrice: carpetPriceForSize(homeCarpetSize), amount: carpetPriceForSize(homeCarpetSize) },
           { label: "Cockroach fumigation", detail: `1 complimentary treatment for the ${propertySize.toLowerCase()} property`, quantity: 1, unitPrice: cockroachUnitPrice, amount: cockroachUnitPrice },
         ]
       : isBedbugPackage
@@ -282,7 +289,7 @@ const PackageDetail = () => {
                         <label className="block"><span className="block text-xs text-slate-500 mb-1">Carpet size</span><select className={fieldClass} value={carpetSize} onChange={(e) => setCarpetSize(e.target.value)}>{carpetOptions.map((option) => <option key={option.size} value={option.size}>{option.label}</option>)}</select></label>
                         <div><p className="text-xs text-slate-500 mb-1">Free carpets (maximum 2)</p><QuantityControl value={freeCarpets} min={1} max={2} onChange={setFreeCarpets} /></div>
                       </div>
-                      <p className="mt-3 text-sm font-semibold text-emerald-700">Normal value: {carpetUnitPrice > 0 ? `KES ${money(freeCarpets * carpetUnitPrice)}` : "Price to be confirmed"} · Package charge: KES 0</p>
+                      <p className="mt-3 text-sm font-semibold text-emerald-700">Normal value: {carpetPriceForSize(carpetSize) > 0 ? `KES ${money(freeCarpets * carpetPriceForSize(carpetSize))}` : "Price to be confirmed"} · Package charge: KES 0</p>
                     </div>
                   </div>
                 </motion.div>
