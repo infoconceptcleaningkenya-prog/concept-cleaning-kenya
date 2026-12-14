@@ -56,11 +56,11 @@ const PackageCard = ({ service, discount = 0, applyDiscount }: PackageCardProps)
           {hasPrice ? <><span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{isStarting ? "Starting from" : "Package price"}</span><p className="text-2xl font-bold text-terracotta-dark">KES {discountedPrice.toLocaleString("en-KE")}</p></> : <><span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tailored to your requirements</span><p className="text-lg font-bold text-terracotta-dark">Request a quotation</p></>}
           {discount > 0 && hasPrice && <span className="text-xs text-muted-foreground line-through">KES {price.toLocaleString("en-KE")}</span>}
         </div>
-        {hasPrice && Number(service.savings_value ?? 0) > 0 && <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">Normal value · KES {Number(service.normal_value ?? 0).toLocaleString("en-KE")}</p>
+        {hasPrice && <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">{service.has_unpriced_complimentary ? "Verified normal value" : "Normal value"} · KES {Number(service.normal_value ?? 0).toLocaleString("en-KE")}</p>
           <p className="mt-1 text-sm font-extrabold text-emerald-800">YOU SAVE KES {(Number(service.savings_value ?? 0) + Math.max(0, price - discountedPrice)).toLocaleString("en-KE")}</p>
+          {service.has_unpriced_complimentary && <p className="mt-1 text-[11px] leading-5 text-emerald-800">Additional complimentary extras are included at KES 0; their standalone value is not included in this figure yet.</p>}
         </div>}
-        {hasPrice && Number(service.savings_value ?? 0) <= 0 && service.has_unpriced_complimentary && <p className="mb-4 text-xs font-semibold text-emerald-800">Complimentary extras included · value review pending</p>}
         {reward && <div className="mb-4 p-3 rounded-xl bg-accent/50"><p className="text-xs font-semibold text-muted-foreground uppercase mb-1.5">🎁 Free rewards</p><ul className="space-y-1">{reward.items.map((item) => <li key={item} className="text-sm flex items-center gap-1.5"><Gift className="w-3.5 h-3.5 text-primary shrink-0" />{item}</li>)}</ul></div>}
         <Button asChild className="w-full mt-auto"><Link to={`/packages/${service.id}`}>See Package Details</Link></Button>
       </div>
