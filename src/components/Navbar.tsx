@@ -43,10 +43,7 @@ const Navbar = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 sm:h-20">
           <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center relative overflow-hidden">
-              <span className="font-display text-gold text-lg font-bold">C</span>
-              <span className="absolute inset-0 rounded-full ring-1 ring-gold/40" />
-            </div>
+            <img src="/icon-192.png" alt="Concept Cleaning Services" className="w-10 h-10 rounded-full bg-white object-contain p-0.5" />
             <div className="flex flex-col leading-none">
               <span className="font-display font-bold text-[15px] text-primary tracking-tight">Concept</span>
               <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Cleaning Co.</span>
