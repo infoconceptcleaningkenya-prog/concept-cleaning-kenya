@@ -115,7 +115,7 @@ export const downloadBookingQuotationPdf = (quotation: BookingQuotationData) => 
       ensureSpace(rowHeight + 3);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(8.2);
-      doc.setTextColor(...(line.complimentary ? [14, 159, 110] : INK));
+      doc.setTextColor(line.complimentary ? 14 : INK[0], line.complimentary ? 159 : INK[1], line.complimentary ? 110 : INK[2]);
       doc.text(titleLines, margin + 2, y);
       if (descriptionLines.length) {
         doc.setFont("helvetica", "normal");
@@ -129,7 +129,7 @@ export const downloadBookingQuotationPdf = (quotation: BookingQuotationData) => 
       doc.text(String(line.quantity), 111, y, { align: "right" });
       doc.text(formatKES(Math.max(0, Number(line.normalUnitValue) || 0) * line.quantity), 153, y, { align: "right" });
       doc.setFont("helvetica", "bold");
-      doc.setTextColor(...(line.complimentary ? [14, 159, 110] : INK));
+      doc.setTextColor(line.complimentary ? 14 : INK[0], line.complimentary ? 159 : INK[1], line.complimentary ? 110 : INK[2]);
       doc.text(line.complimentary ? "FREE · KES 0" : formatKES(Math.max(0, Number(line.packageUnitPrice) || 0) * line.quantity), pageWidth - margin - 2, y, { align: "right" });
       y += rowHeight;
       doc.setDrawColor(230, 233, 236);
