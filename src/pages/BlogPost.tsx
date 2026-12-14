@@ -51,7 +51,7 @@ const BlogPost = () => {
         title={post.meta_title || `${post.title} | Concept Cleaning Blog`}
         description={post.meta_description || post.excerpt || post.title}
         keywords={post.keywords}
-        canonical={`https://concept-cleaning-kenya.lovable.app/blog/${post.slug}`}
+        canonical={`https://www.conceptcleaningservices.co.ke/blog/${post.slug}`}
       />
 
       <article className="section-padding pt-24 sm:pt-32">
