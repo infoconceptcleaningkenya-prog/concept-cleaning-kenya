@@ -11,6 +11,17 @@ const money = (value: number) => Math.round(value).toLocaleString("en-KE");
 const packageSlug = (bundle: any) => String(bundle.offer_key ?? bundle.title).trim().toLowerCase()
   .replace(/_/g, "-").replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
 
+const PACKAGE_IMAGE_FALLBACK = "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=80";
+const handlePackageImageError = (event: React.SyntheticEvent<HTMLImageElement>) => {
+  const image = event.currentTarget;
+  if (image.dataset.fallbackApplied !== "true") {
+    image.dataset.fallbackApplied = "true";
+    image.src = PACKAGE_IMAGE_FALLBACK;
+  } else {
+    image.style.visibility = "hidden";
+  }
+};
+
 const fieldClass = "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10";
 const imageFor = (label: string) => {
   const value = label.toLowerCase();
@@ -280,7 +291,7 @@ const PackageDetail = () => {
               <div className="space-y-5">
                 <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
                   <div className="grid grid-cols-1 sm:grid-cols-[220px_1fr]">
-                    <img src={imageFor("sofa cleaning")} alt="Premium sofa upholstery cleaning" className="h-48 sm:h-full w-full object-cover" />
+                    <img src={imageFor("sofa cleaning")} onError={handlePackageImageError} alt="Premium sofa upholstery cleaning" className="h-48 sm:h-full w-full object-cover" />
                     <div className="p-5 sm:p-6">
                       <div className="flex flex-wrap items-center justify-between gap-2 mb-2"><span className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Paid service · 01</span><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">KES {money(sofaRate)} per seat</span></div>
                       <h3 className="text-xl font-bold text-slate-900 mb-2">Professional sofa cleaning</h3>
@@ -295,7 +306,7 @@ const PackageDetail = () => {
 
                 <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
                   <div className="grid grid-cols-1 sm:grid-cols-[220px_1fr]">
-                    <img src={imageFor("mattress cleaning")} alt="Professional mattress cleaning" className="h-48 sm:h-full w-full object-cover" />
+                    <img src={imageFor("mattress cleaning")} onError={handlePackageImageError} alt="Professional mattress cleaning" className="h-48 sm:h-full w-full object-cover" />
                     <div className="p-5 sm:p-6">
                       <div className="flex flex-wrap items-center justify-between gap-2 mb-2"><span className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Paid service · 02</span><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">Size-based pricing</span></div>
                       <h3 className="text-xl font-bold text-slate-900 mb-2">Professional mattress cleaning</h3>
@@ -311,7 +322,7 @@ const PackageDetail = () => {
 
                 <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="overflow-hidden rounded-3xl border border-emerald-200 bg-white shadow-sm">
                   <div className="grid grid-cols-1 sm:grid-cols-[220px_1fr]">
-                    <img src={imageFor("carpet cleaning")} alt="Complimentary carpet cleaning" className="h-48 sm:h-full w-full object-cover" />
+                    <img src={imageFor("carpet cleaning")} onError={handlePackageImageError} alt="Complimentary carpet cleaning" className="h-48 sm:h-full w-full object-cover" />
                     <div className="p-5 sm:p-6">
                       <div className="flex flex-wrap items-center justify-between gap-2 mb-2"><span className="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-700">Complimentary service · 03</span><span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">FREE · Up to 2 carpets</span></div>
                       <h3 className="text-xl font-bold text-slate-900 mb-2">Complimentary carpet cleaning</h3>
@@ -355,7 +366,7 @@ const PackageDetail = () => {
                 {items.map((item: any, index: number) => (
                   <div key={item.key} className={`overflow-hidden rounded-3xl border bg-white shadow-sm ${item.complimentary ? "border-emerald-200" : "border-slate-200"}`}>
                     <div className="grid grid-cols-1 sm:grid-cols-[180px_1fr]">
-                      <img src={item.image || imageFor(item.label)} alt={item.label} className="h-40 sm:h-full w-full object-cover" />
+                      <img src={item.image || imageFor(item.label)} onError={handlePackageImageError} alt={item.label} className="h-40 sm:h-full w-full object-cover" />
                       <div className="p-5 sm:p-6">
                         <div className="flex flex-wrap items-center gap-2 mb-2"><span className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">Service · {String(index + 1).padStart(2, "0")}</span>{item.complimentary && <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">COMPLIMENTARY · FREE</span>}</div>
                         <h3 className="text-lg font-bold text-slate-900 mb-2">{item.label}</h3>
