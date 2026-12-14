@@ -34,9 +34,7 @@ const PortalLayout = () => {
       <header className="bg-primary text-primary-foreground">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-full bg-gold/20 flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-gold" />
-            </div>
+            <img src="/icon-192.png" alt="Concept Cleaning Services" className="w-9 h-9 rounded-full bg-white object-contain p-0.5" />
             <div className="leading-none">
               <p className="font-display font-bold text-sm">Concept</p>
               <p className="text-[10px] uppercase tracking-[0.18em] text-gold/80">Member Portal</p>
