@@ -12,6 +12,7 @@ import PageHead from "@/components/PageHead";
 import BlogCard from "@/components/BlogCard";
 import PackageCard from "@/components/PackageCard";
 import { fetchWebsiteCatalogue } from "@/lib/website-service-intake";
+import { getPackageValueSummary } from "@/lib/package-value";
 import InstallApp from "@/components/InstallApp";
 
 const fadeUp = {
@@ -134,11 +135,15 @@ const Index = () => {
             const quantity = Number(item.quantity ?? 1);
             return (quantity > 1 ? quantity + " × " : "") + label + size;
           });
+          const valueSummary = getPackageValueSummary(bundle);
           return {
             id: bundle.id,
             name: bundle.title,
             price_value: Number(bundle.price_value ?? 0),
             price_mode: bundle.price_mode,
+            normal_value: valueSummary.normalValue,
+            savings_value: valueSummary.savings,
+            has_unpriced_complimentary: valueSummary.hasUnpricedComplimentary,
             description: [bundle.description, bundle.terms ? "Terms: " + bundle.terms : "", includedItems.length ? "Includes: " + includedItems.join(", ") : ""].filter(Boolean).join("\n"),
           };
         });
