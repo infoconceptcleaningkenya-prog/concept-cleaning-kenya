@@ -6,6 +6,7 @@ import PageHead from "@/components/PageHead";
 import PackageCard from "@/components/PackageCard";
 import { useDiscount } from "@/hooks/useDiscount";
 import { fetchWebsiteCatalogue } from "@/lib/website-service-intake";
+import { getPackageValueSummary } from "@/lib/package-value";
 
 type Offer = {
   id: string;
@@ -40,6 +41,7 @@ const Offers = () => {
               Boolean(item.is_complimentary ?? item.complimentary ?? item.is_free ?? item.free);
             return `${isFree ? "Complimentary: " : ""}${quantity > 1 ? `${quantity} × ` : ""}${label}${size}`;
           });
+          const valueSummary = getPackageValueSummary(bundle);
           return {
             id: slugFor(bundle),
             name: bundle.title,
@@ -47,6 +49,9 @@ const Offers = () => {
               .filter(Boolean).join("\n"),
             price_value: Number(bundle.price_value ?? 0),
             price_mode: bundle.price_mode,
+            normal_value: valueSummary.normalValue,
+            savings_value: valueSummary.savings,
+            has_unpriced_complimentary: valueSummary.hasUnpricedComplimentary,
           };
         });
         setOffers(rows);

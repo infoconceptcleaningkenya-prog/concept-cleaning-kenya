@@ -258,7 +258,8 @@ const Booking = () => {
       ? (selectedPackage.items ?? []).filter((item: any) => item.complimentary).map((item: any) => ({
           name: item.item_label || item.service_name || "Complimentary service",
           quantity: Number(item.quantity ?? 1),
-          unitPrice: 0,
+          regularPrice: Number(item.reference_unit_value ?? 0) * Number(item.quantity ?? 1),
+          description: item.size_label || undefined,
         }))
       : [],
     pricing,
@@ -1107,10 +1108,16 @@ const Booking = () => {
                               <div key={item.id ?? index} className="flex justify-between gap-3">
                                 <span>{item.item_label || item.service_name || "Included service"} × {item.quantity ?? 1}</span>
                                 <span className={item.complimentary ? "font-semibold text-emerald-700" : "text-muted-foreground"}>
-                                  {item.complimentary ? "COMPLIMENTARY · KES 0" : "Included"}
+                                  {item.complimentary
+                                    ? `KES 0 · saved KES ${formatKES(Number(item.reference_unit_value ?? 0) * Number(item.quantity ?? 1))}`
+                                    : `KES ${formatKES(Number(item.individual_price ?? 0) * Number(item.quantity ?? 1))}`}
                                 </span>
                               </div>
                             ))}
+                            <div className="mt-3 border-t border-border pt-3 flex justify-between font-bold text-emerald-700">
+                              <span>Package savings</span>
+                              <span>KES {formatKES((selectedPackage.items ?? []).reduce((sum: number, item: any) => sum + Number(item.reference_unit_value ?? 0) * Number(item.quantity ?? 1), 0))}</span>
+                            </div>
                             {serviceLines.filter((line) => !(selectedPackage.items ?? []).some((item: any) =>
                               String(item.service_name ?? "").trim().toLowerCase() === String(line.name ?? "").trim().toLowerCase()
                             )).map((line) => (

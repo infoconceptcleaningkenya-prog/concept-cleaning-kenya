@@ -4,6 +4,7 @@ import PageHead from "@/components/PageHead";
 import PackageCard from "@/components/PackageCard";
 import { useDiscount } from "@/hooks/useDiscount";
 import { fetchWebsiteCatalogue } from "@/lib/website-service-intake";
+import { getPackageValueSummary } from "@/lib/package-value";
 
 type WebsitePackage = {
   id: string;
@@ -41,6 +42,7 @@ const Packages = () => {
           const packageSlug = String(bundle.offer_key ?? bundle.title).trim().toLowerCase()
             .replace(/_/g, "-").replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
 
+          const valueSummary = getPackageValueSummary(bundle);
           return {
             id: packageSlug,
             offerId: bundle.id,
@@ -48,6 +50,9 @@ const Packages = () => {
             description,
             price_value: Number(bundle.price_value ?? 0),
             price_mode: bundle.price_mode,
+            normal_value: valueSummary.normalValue,
+            savings_value: valueSummary.savings,
+            has_unpriced_complimentary: valueSummary.hasUnpricedComplimentary,
           };
         });
         setPackages(rows);
