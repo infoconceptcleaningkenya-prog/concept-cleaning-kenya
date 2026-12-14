@@ -14,11 +14,14 @@ const packageSlug = (bundle: any) => String(bundle.offer_key ?? bundle.title).tr
 const fieldClass = "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10";
 const imageFor = (label: string) => {
   const value = label.toLowerCase();
-  if (/sofa|upholstery/.test(value)) return "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=900&q=75";
-  if (/mattress|bed/.test(value)) return "https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=900&q=75";
-  if (/carpet|rug/.test(value)) return "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=75";
-  if (/pest|fumig|cockroach|bedbug/.test(value)) return "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=75";
-  return "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=900&q=75";
+  if (/fumig|pest|cockroach|bedbug|termite|rodent/.test(value)) return "https://fumigacionpanama.com/wp-content/uploads/2025/08/fumigaciones-panama-control-de-plagas-panama.jpg";
+  if (/mattress/.test(value)) return "https://dolunayyikama.com/assets/service_yatak.png";
+  if (/sofa|upholstery|curtain|fabric/.test(value)) return "https://efe-temizlik.com.tr/uploads/1775815905868-be54o9.png";
+  if (/carpet|rug/.test(value)) return "https://images.leadconnectorhq.com/image/f_webp/q_80/r_1200/u_https%3A/assets.cdn.filesafe.space/CjrJD2ErR1xIovjCzjTs/media/69af2ec4248bef4d680b3a98.jpg";
+  if (/car interior|vehicle|auto/.test(value)) return "https://www.gtaworks.com/services/shampoo.jpg";
+  if (/post.?construction|move.?in|move.?out|handover/.test(value)) return "https://www.freshcarecleaning.com/img/construction_cleanup.png";
+  if (/cabro|paving|outdoor|compound/.test(value)) return "https://www.binx.ca/images/optimized/pressure-patio-stones.png";
+  return "https://images.unsplash.com/photo-1758272421516-9593de0fb5bf?auto=format&fit=crop&fm=webp&w=900&q=65";
 };
 
 const QuantityControl = ({ value, onChange, min = 0, max = 99 }: { value: number; onChange: (value: number) => void; min?: number; max?: number }) => (

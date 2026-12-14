@@ -1,13 +1,37 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import PageHead from "@/components/PageHead";
 
 const slugify = (value: string) => value.trim().toLowerCase()
   .replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const categoryCoverImage = (name: string) => {
+  const value = name.trim().toLowerCase();
+  if (/fumig|pest|cockroach|bedbug|termite/.test(value)) return "https://fumigacionpanama.com/wp-content/uploads/2025/08/fumigaciones-panama-control-de-plagas-panama.jpg";
+  if (/mattress/.test(value)) return "https://dolunayyikama.com/assets/service_yatak.png";
+  if (/sofa|upholstery/.test(value)) return "https://efe-temizlik.com.tr/uploads/1775815905868-be54o9.png";
+  if (/carpet|rug/.test(value)) return "https://images.leadconnectorhq.com/image/f_webp/q_80/r_1200/u_https%3A/assets.cdn.filesafe.space/CjrJD2ErR1xIovjCzjTs/media/69af2ec4248bef4d680b3a98.jpg";
+  if (/car interior|vehicle|car cleaning/.test(value)) return "https://www.gtaworks.com/services/shampoo.jpg";
+  if (/post.?construction|move.?in/.test(value)) return "https://www.freshcarecleaning.com/img/construction_cleanup.png";
+  if (/cabro|paving|wall|algae|outdoor/.test(value)) return "https://www.binx.ca/images/optimized/pressure-patio-stones.png";
+  if (/office|commercial/.test(value)) return "https://images.unsplash.com/photo-1781637590564-01c65dbf2039?auto=format&fit=crop&fm=webp&w=900&q=65";
+  return "https://images.unsplash.com/photo-1758272421516-9593de0fb5bf?auto=format&fit=crop&fm=webp&w=900&q=65";
+};
+const serviceCardImage = (service: any, categoryName: string) => {
+  const value = `${service.name ?? ""} ${categoryName}`.toLowerCase();
+  if (/fumig|pest|cockroach|bedbug|termite/.test(value)) return "https://fumigacionpanama.com/wp-content/uploads/2025/08/fumigaciones-panama-control-de-plagas-panama.jpg";
+  if (/mattress/.test(value)) return "https://dolunayyikama.com/assets/service_yatak.png";
+  if (/sofa|upholstery|curtain/.test(value)) return "https://efe-temizlik.com.tr/uploads/1775815905868-be54o9.png";
+  if (/carpet|rug/.test(value)) return "https://images.leadconnectorhq.com/image/f_webp/q_80/r_1200/u_https%3A/assets.cdn.filesafe.space/CjrJD2ErR1xIovjCzjTs/media/69af2ec4248bef4d680b3a98.jpg";
+  if (/car interior|vehicle/.test(value)) return "https://www.gtaworks.com/services/shampoo.jpg";
+  if (/post.?construction|move.?in/.test(value)) return "https://www.freshcarecleaning.com/img/construction_cleanup.png";
+  if (/cabro|paving|wall|algae/.test(value)) return "https://www.binx.ca/images/optimized/pressure-patio-stones.png";
+  if (/office|commercial/.test(value)) return "https://images.unsplash.com/photo-1781637590564-01c65dbf2039?auto=format&fit=crop&fm=webp&w=900&q=65";
+  return "https://images.unsplash.com/photo-1758272421516-9593de0fb5bf?auto=format&fit=crop&fm=webp&w=900&q=65";
+};
 
 const formatPrice = (service: any) => {
   const model = service.pricing_model ?? service.price_type;
@@ -66,7 +90,7 @@ const CategoryDetail = () => {
   const pageTitle = category?.name ? `${category.name} in Nairobi | Concept Cleaning Services` : "Cleaning Services | Concept Cleaning Services";
   const pageDescription = category?.description?.trim() ||
     `Explore professional ${category?.name?.toLowerCase() || "cleaning"} services from Concept Cleaning Services across Nairobi and surrounding areas. View available services and request a booking or quotation.`;
-  const coverImage = useMemo(() => services.find((service) => service.image_url)?.image_url, [services]);
+  const coverImage = useMemo(() => category ? categoryCoverImage(category.name) : undefined, [category]);
 
   if (loading) return <div className="min-h-[60vh] flex items-center justify-center"><p className="text-muted-foreground">Loading services...</p></div>;
   if (error) return <div className="section-padding text-center"><p className="text-muted-foreground">{error}</p><Button asChild className="mt-5"><Link to="/services">Back to all services</Link></Button></div>;
@@ -118,7 +142,7 @@ const CategoryDetail = () => {
               {services.map((service, index) => (
                 <motion.article key={service.id} custom={index} initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: index * 0.04 }} className="rounded-2xl overflow-hidden bg-card border border-border hover:shadow-lg transition-shadow flex flex-col">
                   <Link to={`/services/${service.slug || service.id}`} className="block aspect-[16/10] bg-muted overflow-hidden">
-                    {service.image_url ? <img src={service.image_url} alt={service.name} loading="lazy" className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" /> : <div className="w-full h-full flex items-center justify-center"><Sparkles className="w-10 h-10 text-muted-foreground/50" /></div>}
+                    <img src={serviceCardImage(service, category.name)} alt={`${service.name} professional cleaning in progress`} loading="lazy" decoding="async" className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
                   </Link>
                   <div className="p-5 flex flex-col flex-1">
                     <h3 className="font-bold text-lg mb-2">{service.name}</h3>

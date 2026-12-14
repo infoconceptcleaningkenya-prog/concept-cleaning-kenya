@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowRight, Search, Sparkles, X } from "lucide-react";
+import { ArrowRight, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,12 +13,26 @@ type CategoryCard = {
   description: string | null;
   slug: string;
   count: number;
-  image_url: string | null;
+  image_url: string;
   searchText: string;
 };
 
 const slugify = (value: string) => value.trim().toLowerCase()
   .replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+// Curated by the actual category name; specialist services never inherit generic home imagery.
+const categoryImage = (name: string) => {
+  const value = name.trim().toLowerCase();
+  if (/fumig|pest|cockroach|bedbug|termite/.test(value)) return "https://fumigacionpanama.com/wp-content/uploads/2025/08/fumigaciones-panama-control-de-plagas-panama.jpg";
+  if (/mattress/.test(value)) return "https://dolunayyikama.com/assets/service_yatak.png";
+  if (/sofa|upholstery/.test(value)) return "https://efe-temizlik.com.tr/uploads/1775815905868-be54o9.png";
+  if (/carpet|rug/.test(value)) return "https://images.leadconnectorhq.com/image/f_webp/q_80/r_1200/u_https%3A/assets.cdn.filesafe.space/CjrJD2ErR1xIovjCzjTs/media/69af2ec4248bef4d680b3a98.jpg";
+  if (/car interior|vehicle|car cleaning/.test(value)) return "https://www.gtaworks.com/services/shampoo.jpg";
+  if (/post.?construction|move.?in/.test(value)) return "https://www.freshcarecleaning.com/img/construction_cleanup.png";
+  if (/cabro|paving|wall|algae|outdoor/.test(value)) return "https://www.binx.ca/images/optimized/pressure-patio-stones.png";
+  if (/office|commercial/.test(value)) return "https://images.unsplash.com/photo-1781637590564-01c65dbf2039?auto=format&fit=crop&fm=webp&w=900&q=65";
+  return "https://images.unsplash.com/photo-1758272421516-9593de0fb5bf?auto=format&fit=crop&fm=webp&w=900&q=65";
+};
 
 const Services = () => {
   const [categories, setCategories] = useState<CategoryCard[]>([]);
@@ -33,7 +47,7 @@ const Services = () => {
         const db = supabase as any;
         const [{ data: categoryRows, error: categoryError }, { data: serviceRows, error: serviceError }] = await Promise.all([
           db.from("service_categories").select("id,name,description,sort_order,is_active").eq("is_active", true).order("sort_order"),
-          db.from("services").select("id,name,description,keywords,category_id,category,image_url,is_active").eq("is_active", true),
+          db.from("services").select("id,name,description,keywords,category_id,category,is_active").eq("is_active", true),
         ]);
         if (categoryError) throw categoryError;
         if (serviceError) throw serviceError;
@@ -47,7 +61,7 @@ const Services = () => {
             description: category.description,
             slug: slugify(category.name ?? ""),
             count: related.length,
-            image_url: related.find((service: any) => service.image_url)?.image_url ?? null,
+            image_url: categoryImage(String(category.name ?? "")),
             searchText: [category.name, category.description, ...related.flatMap((service: any) => [service.name, service.description, service.keywords])].filter(Boolean).join(" ").toLowerCase(),
           };
         }).filter((category: CategoryCard) => category.name && category.count > 0 && category.name.toLowerCase() !== "package");
@@ -123,7 +137,7 @@ const Services = () => {
               {visibleCategories.map((category, index) => (
                 <motion.article key={category.id} custom={index} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: index * 0.05 }} className="group rounded-2xl overflow-hidden border border-border bg-card hover:shadow-xl transition-all">
                   <Link to={`/services/category/${category.slug}`} className="block relative aspect-[16/10] bg-muted overflow-hidden">
-                    {category.image_url ? <img src={category.image_url} alt={category.name} loading="lazy" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" /> : <div className="w-full h-full flex items-center justify-center"><Sparkles className="w-12 h-12 text-muted-foreground/40" /></div>}
+                    <img src={category.image_url} alt={`${category.name} professional cleaning service`} loading="lazy" decoding="async" width="720" height="450" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
                     <span className="absolute bottom-3 left-3 rounded-full bg-background/90 text-foreground px-3 py-1 text-xs font-semibold">{category.count} {category.count === 1 ? "service" : "services"}</span>
                   </Link>
                   <div className="p-5">

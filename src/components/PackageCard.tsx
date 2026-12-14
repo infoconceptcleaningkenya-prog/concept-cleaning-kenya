@@ -10,26 +10,30 @@ interface PackageCardProps {
   applyDiscount?: (v: number) => number;
 }
 
+// Choose the package's main promise rather than incidental words in its description.
 const packageImage = (service: any) => {
-  const text = `${service.name ?? ""} ${service.description ?? ""}`.toLowerCase();
-  const image = /office|commercial|workplace|washroom/.test(text)
-    ? "photo-1497366754035-f200968a6e72"
-    : /pest|fumig|cockroach|bedbug|protection|sanitis/.test(text)
-      ? "photo-1581578731548-c64695cc6952"
-      : /carpet|rug|sofa|upholstery|curtain|fabric|chair/.test(text)
-        ? "photo-1555041469-a586c61ea9bc"
-        : /bedroom|mattress|sleep|bed\\b/.test(text)
-          ? "photo-1616486338812-3dadae4b4ace"
-          : /kitchen|cooker|fridge/.test(text)
-            ? "photo-1556911220-e15b29be8c8f"
-            : /bathroom|toilet|hygiene/.test(text)
-              ? "photo-1620626011761-996317b8d101"
-              : /estate|villa|grand|exterior|property/.test(text)
-                ? "photo-1600585154340-be6161a56a0c"
-                : /airbnb|guest|move-in|move-out|landlord/.test(text)
-                  ? "photo-1600607687939-ce8a6c25118c"
-                  : "photo-1600607687920-4e2a09cf159d";
-  return `https://images.unsplash.com/${image}?auto=format&fit=crop&w=480&h=280&q=55`;
+  const name = String(service.name ?? "").toLowerCase();
+  const text = `${name} ${String(service.description ?? "").toLowerCase()}`;
+  const images: Array<[RegExp, string]> = [
+    [/bedroom freshness|executive bedroom retreat/, "https://dolunayyikama.com/assets/service_yatak.png"],
+    [/home & hygiene|hygiene bundle/, "https://fumigacionpanama.com/wp-content/uploads/2025/08/fumigaciones-panama-control-de-plagas-panama.jpg"],
+    [/luxury carpet|carpet & upholstery revival/, "https://images.leadconnectorhq.com/image/f_webp/q_80/r_1200/u_https%3A/assets.cdn.filesafe.space/CjrJD2ErR1xIovjCzjTs/media/69af2ec4248bef4d680b3a98.jpg"],
+    [/grand exterior|exterior.*refresh/, "https://www.binx.ca/images/optimized/pressure-patio-stones.png"],
+    [/grand move-in|move-in fresh start|post.?construction/, "https://www.freshcarecleaning.com/img/construction_cleanup.png"],
+    [/fresh living|signature living/, "https://efe-temizlik.com.tr/uploads/1775815905868-be54o9.png"],
+    [/complete family care|family fresh home|family wellness home/, "https://images.unsplash.com/photo-1758272421516-9593de0fb5bf?auto=format&fit=crop&fm=webp&w=900&q=65"],
+    [/mattress|bedroom/, "https://dolunayyikama.com/assets/service_yatak.png"],
+    [/fumig|pest control|cockroach|bedbug|termite|rodent/, "https://fumigacionpanama.com/wp-content/uploads/2025/08/fumigaciones-panama-control-de-plagas-panama.jpg"],
+    [/sofa|upholstery|curtain|fabric|chair/, "https://efe-temizlik.com.tr/uploads/1775815905868-be54o9.png"],
+    [/carpet|rug/, "https://images.leadconnectorhq.com/image/f_webp/q_80/r_1200/u_https%3A/assets.cdn.filesafe.space/CjrJD2ErR1xIovjCzjTs/media/69af2ec4248bef4d680b3a98.jpg"],
+    [/car interior|vehicle|auto detailing|car detailing/, "https://www.gtaworks.com/services/shampoo.jpg"],
+    [/post.?construction|move.?in|move.?out|handover|rental/, "https://www.freshcarecleaning.com/img/construction_cleanup.png"],
+    [/office|commercial|workplace/, "https://images.unsplash.com/photo-1781637590564-01c65dbf2039?auto=format&fit=crop&fm=webp&w=900&q=65"],
+    [/cabro|paving|outdoor|compound|garden|perimeter/, "https://www.binx.ca/images/optimized/pressure-patio-stones.png"],
+    [/deep clean|spring clean|intensive|general clean|home|house|family|residential/, "https://images.unsplash.com/photo-1758272421516-9593de0fb5bf?auto=format&fit=crop&fm=webp&w=900&q=65"],
+  ];
+  const match = images.find(([pattern]) => pattern.test(name)) ?? images.find(([pattern]) => pattern.test(text));
+  return match?.[1] ?? "https://images.unsplash.com/photo-1758272421516-9593de0fb5bf?auto=format&fit=crop&fm=webp&w=900&q=65";
 };
 
 const PackageCard = ({ service, discount = 0, applyDiscount }: PackageCardProps) => {
@@ -43,7 +47,7 @@ const PackageCard = ({ service, discount = 0, applyDiscount }: PackageCardProps)
     <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
       className="overflow-hidden rounded-2xl bg-cream border border-gold/40 hover:border-terracotta/60 shadow-card hover:shadow-soft transition-all flex flex-col">
       <div className="relative h-44 sm:h-52 bg-muted overflow-hidden">
-        <img src={packageImage(service)} alt={`${service.name} professional cleaning package`} loading="lazy" decoding="async" width="480" height="280" className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
+        <img src={packageImage(service)} alt={`${service.name} package photography`} loading="lazy" decoding="async" width="640" height="420" className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent pointer-events-none" />
       </div>
       <div className="p-6 flex flex-col flex-1">
