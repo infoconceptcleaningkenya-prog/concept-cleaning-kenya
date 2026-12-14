@@ -213,6 +213,33 @@ const PackageDetail = () => {
     ].join("\n");
   };
 
+
+  const buildBookingUrl = () => {
+    const params = new URLSearchParams();
+    params.set("package", String(bundle.id));
+    const quantitiesByService = new Map<string, number>();
+    items.forEach((item: any) => {
+      if (!item.serviceId) return;
+      const serviceId = String(item.serviceId);
+      const quantity = Math.max(item.quantity, Number(quantities[item.key] ?? item.quantity));
+      quantitiesByService.set(serviceId, (quantitiesByService.get(serviceId) ?? 0) + quantity);
+    });
+    quantitiesByService.forEach((quantity, serviceId) => {
+      params.append("serviceQty", `${serviceId}:${quantity}`);
+    });
+    const packageNotes = [
+      `Package selected: ${bundle.title}`,
+      paidLines.length ? `Paid package items: ${paidLines.map((line: any) => `${line.label} — ${line.detail}`).join("; ")}` : null,
+      freeLines.length ? `Complimentary package items (package charge KES 0): ${freeLines.map((line: any) => `${line.label} — ${line.detail}`).join("; ")}` : null,
+      isCustomSpecialPackage ? `Property size: ${propertySize}` : null,
+      isCompleteHomeRefresh ? `Sofa seats: ${homeSofaSeats}; complimentary carpet size: ${homeCarpetSize}` : null,
+      isBedbugPackage ? `Complimentary mattress size: ${bedbugMattressSize}` : null,
+      isComfortPackage ? `Sofa seats: ${sofaSeats}; mattress size: ${mattressSize}; mattress quantity: ${mattressQty}; complimentary carpets: ${freeCarpets}; carpet size: ${carpetSize}` : null,
+    ].filter(Boolean).join("\n");
+    if (packageNotes) params.set("packageNotes", packageNotes);
+    return `/booking?${params.toString()}`;
+  };
+
   if (loading) return <div className="min-h-[60vh] flex items-center justify-center gap-3"><Loader2 className="w-5 h-5 animate-spin" /> Loading package details...</div>;
   if (error || !bundle) return <div className="min-h-[60vh] max-w-3xl mx-auto px-4 py-20 text-center"><p className="text-muted-foreground mb-5">{error || "Package not found."}</p><Button asChild><Link to="/packages">Back to Packages</Link></Button></div>;
 
@@ -334,7 +361,7 @@ const PackageDetail = () => {
                         {isCompleteHomeRefresh && /sofa/i.test(item.label) && <p className="text-xs text-slate-600 mb-3">Selected sofa size: <strong>{homeSofaSeats} seats</strong></p>}
                         {isCompleteHomeRefresh && /carpet/i.test(item.label) && <p className="text-xs text-emerald-700 mb-3">Complimentary carpet size: <strong>{homeCarpetSize}</strong></p>}
                         {isBedbugPackage && /mattress/i.test(item.label) && <p className="text-xs text-emerald-700 mb-3">Complimentary mattress size: <strong>{bedbugMattressSize}</strong></p>}
-                        <div className="flex flex-wrap items-center justify-between gap-3">{!isCustomSpecialPackage && <div><p className="text-xs text-slate-500 mb-1">Quantity</p><QuantityControl value={quantities[item.key] ?? item.quantity} min={item.complimentary ? 0 : 1} onChange={(value) => setQuantities((current) => ({ ...current, [item.key]: value }))} /></div>}<div className={`text-right font-bold ${item.complimentary ? "text-emerald-700" : "text-slate-900"}`}>{item.complimentary ? <><p className="text-xs font-medium text-slate-500 line-through">Normal value: {item.unitPrice > 0 ? `KES ${money((quantities[item.key] ?? item.quantity) * item.unitPrice)}` : "Price to be confirmed"}</p><p>PACKAGE CHARGE: KES 0 · FREE</p></> : item.unitPrice > 0 ? <p>KES {money(item.unitPrice)} each · KES {money((quantities[item.key] ?? item.quantity) * item.unitPrice)} total</p> : <p>Price unavailable</p>}</div></div>
+                        <div className="flex flex-wrap items-center justify-between gap-3">{!isCustomSpecialPackage && <div><p className="text-xs text-slate-500 mb-1">Quantity</p><QuantityControl value={quantities[item.key] ?? item.quantity} min={item.quantity} onChange={(value) => setQuantities((current) => ({ ...current, [item.key]: value }))} /></div>}<div className={`text-right font-bold ${item.complimentary ? "text-emerald-700" : "text-slate-900"}`}>{item.complimentary ? <><p className="text-xs font-medium text-slate-500 line-through">Normal value: {item.unitPrice > 0 ? `KES ${money((quantities[item.key] ?? item.quantity) * item.unitPrice)}` : "Price to be confirmed"}</p><p>PACKAGE CHARGE: KES 0 · FREE</p></> : item.unitPrice > 0 ? <p>KES {money(item.unitPrice)} each · KES {money((quantities[item.key] ?? item.quantity) * item.unitPrice)} total</p> : <p>Price unavailable</p>}</div></div>
                       </div>
                     </div>
                   </div>
@@ -364,9 +391,12 @@ const PackageDetail = () => {
                 {freeLines.map((line: any, index: number) => <div key={line.label + index} className="flex justify-between gap-3 text-xs"><span className="text-emerald-200">{line.label} · <span className="line-through text-white/45">{line.amount > 0 ? `KES ${money(line.amount)}` : "value to confirm"}</span> · FREE</span><strong className="text-emerald-200">KES 0</strong></div>)}
               </div>
               <Button asChild className="w-full h-12 bg-emerald-500 hover:bg-emerald-600 text-white font-bold">
-                <a href={whatsappLink(whatsappMessage())} target="_blank" rel="noopener noreferrer"><MessageCircle className="w-4 h-4 mr-2" /> Get My Quote on WhatsApp</a>
+                <Link to={buildBookingUrl()}>Continue to Booking</Link>
               </Button>
-              <p className="text-[11px] text-center text-white/55 leading-5 mt-3">Your selections, quantities, free add-ons and questions will be included in the message.</p>
+              <Button asChild variant="outline" className="w-full h-11 border-white/25 bg-white/5 text-white hover:bg-white/10">
+                <a href={whatsappLink(whatsappMessage())} target="_blank" rel="noopener noreferrer"><MessageCircle className="w-4 h-4 mr-2" /> Ask on WhatsApp</a>
+              </Button>
+              <p className="text-[11px] text-center text-white/55 leading-5 mt-3">Your package, required services, selected quantities and complimentary items will carry into the booking form.</p>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-5">
               <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 mb-2"><Gift className="h-4 w-4 text-emerald-600" /> Complimentary services</h3>

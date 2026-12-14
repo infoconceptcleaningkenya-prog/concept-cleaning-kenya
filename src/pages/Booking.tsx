@@ -90,7 +90,7 @@ const Booking = () => {
   const [date, setDate] = useState<Date>();
   const [timeSlot, setTimeSlot] = useState<string>("");
   const [paymentMethod, setPaymentMethod] = useState<string>("pay-after");
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(() => searchParams.get("packageNotes") ?? "");
   const [sofaUpholstery, setSofaUpholstery] = useState<"Fabric" | "Leather">("Fabric");
   const [mattressEntries, setMattressEntries] = useState<Array<{ size: string; quantity: number }>>([{ size: "", quantity: 1 }]);
   const [submitting, setSubmitting] = useState(false);
@@ -127,8 +127,9 @@ const Booking = () => {
         ]);
         const catalog = catalogue.services ?? [];
         const requestedPackageId = searchParams.get("package");
+        const selectedBundle = catalogue.bundles?.find((bundle: any) => String(bundle.id) === requestedPackageId) ?? null;
         setServices(catalog);
-        setSelectedPackage(catalogue.bundles?.find((bundle: any) => String(bundle.id) === requestedPackageId) ?? null);
+        setSelectedPackage(selectedBundle);
         setProperties(prop.data ?? []);
         setAssets(ast.data ?? []);
 
@@ -140,17 +141,27 @@ const Booking = () => {
             return [entry.slice(0, separator), Math.max(1, Number(entry.slice(separator + 1)) || 1)] as const;
           }).filter(([id]) => Boolean(id)),
         );
+        const packageQuantities = new Map<string, number>();
+        (selectedBundle?.items ?? []).forEach((item: any) => {
+          const serviceId = item.service_id ?? item.serviceId ?? item.service?.id;
+          if (!serviceId) return;
+          const id = String(serviceId);
+          packageQuantities.set(id, (packageQuantities.get(id) ?? 0) + Math.max(1, Number(item.quantity ?? 1)));
+        });
         const matchedIds = requestedIds.filter(id => catalog.some((s: any) => s.id === id));
         const normalizedNames = requestedNames.map(name => name.trim().toLocaleLowerCase()).filter(Boolean);
         const matchedNames = normalizedNames
           .map(name => catalog.find((s: any) => String(s.name ?? "").trim().toLocaleLowerCase() === name)?.id)
           .filter((id): id is string => Boolean(id));
-        const preselectedIds = [...new Set([...matchedIds, ...matchedNames])];
+        const preselectedIds = [...new Set([...packageQuantities.keys(), ...matchedIds, ...matchedNames])];
         if (preselectedIds.length > 0) {
           setSelectedServices(current => [...new Set([...current, ...preselectedIds])]);
           setServiceQty(current => ({
             ...current,
-            ...Object.fromEntries(preselectedIds.map(id => [id, requestedQuantities.get(id) ?? current[id] ?? 1])),
+            ...Object.fromEntries(preselectedIds.map(id => [
+              id,
+              Math.max(packageQuantities.get(id) ?? 1, requestedQuantities.get(id) ?? current[id] ?? 1),
+            ])),
           }));
         }
       } catch (error: any) {
@@ -238,12 +249,18 @@ const Booking = () => {
     serviceLines: selectedPackage
       ? [{
           name: selectedPackage.title,
-          description: "Package inclusions: " + serviceLines.map((line) => line.name + (line.quantity > 1 ? " × " + line.quantity : "")).join(", "),
+          description: "Package inclusions: " + (selectedPackage.items ?? []).map((item: any) => (item.item_label || item.service_name || "Service") + (Number(item.quantity ?? 1) > 1 ? " × " + item.quantity : "") + (item.complimentary ? " (COMPLIMENTARY · KES 0)" : "")).join(", "),
           quantity: 1,
           unitPrice: Number(selectedPackage.price_value ?? 0),
         }]
       : serviceLines,
-    freeAddons: [],
+    freeAddons: selectedPackage
+      ? (selectedPackage.items ?? []).filter((item: any) => item.complimentary).map((item: any) => ({
+          name: item.item_label || item.service_name || "Complimentary service",
+          quantity: Number(item.quantity ?? 1),
+          unitPrice: 0,
+        }))
+      : [],
     pricing,
   });
 
@@ -313,6 +330,14 @@ const Booking = () => {
     setSelectedAssetIds(s => s.includes(id) ? s.filter(x => x !== id) : [...s, id]);
   };
 
+  const requiredPackageQuantity = (serviceId: string) =>
+    (selectedPackage?.items ?? []).reduce((total: number, item: any) => {
+      const itemServiceId = item.service_id ?? item.serviceId ?? item.service?.id;
+      return String(itemServiceId ?? "") === String(serviceId)
+        ? total + Math.max(1, Number(item.quantity ?? 1))
+        : total;
+    }, 0);
+
   const applyRec = (rec: any) => {
     setAppliedRecs(r => r.includes(rec.id) ? r : [...r, rec.id]);
     if (rec.action?.startsWith("add-service:")) {
@@ -359,8 +384,11 @@ const Booking = () => {
       if (!clientName?.trim() || !clientPhone?.trim() || !clientAddr?.trim()) {
         throw new Error("Please provide your name, phone number and service location.");
       }
-      if (!serviceLines.length) {
+      if (!selectedPackage && !serviceLines.length) {
         throw new Error("Please select at least one service.");
+      }
+      if (selectedPackage && !(selectedPackage.items ?? []).length) {
+        throw new Error("This package is missing its active service breakdown. Please refresh the offers page or contact our team.");
       }
 
       const selectedAssets = propertyAssets
@@ -394,10 +422,28 @@ const Booking = () => {
           notes || null,
         ].filter(Boolean).join("\n") || null,
         selected_assets: selectedAssets,
-        items: [
-          ...selectedServices.filter((serviceId) => !mattressServices.some((mattress) => mattress.id === serviceId)).map((serviceId) => ({ service_id: serviceId, quantity: Math.max(1, Math.min(100, Number(serviceQty[serviceId] ?? 1))) })),
-          ...mattressSelections.map((item) => ({ service_id: item.id, quantity: item.quantity })),
-        ],
+        items: (() => {
+          const quantitiesByService = new Map<string, number>();
+          (selectedPackage?.items ?? []).forEach((item: any) => {
+            const serviceId = item.service_id ?? item.serviceId ?? item.service?.id;
+            if (!serviceId) return;
+            const id = String(serviceId);
+            quantitiesByService.set(id, (quantitiesByService.get(id) ?? 0) + Math.max(1, Number(item.quantity ?? 1)));
+          });
+          selectedServices.forEach((serviceId) => {
+            const required = requiredPackageQuantity(serviceId);
+            const selectedQuantity = Math.max(required, Number(serviceQty[serviceId] ?? 1));
+            quantitiesByService.set(serviceId, Math.max(quantitiesByService.get(serviceId) ?? 0, selectedQuantity));
+          });
+          mattressSelections.forEach((item) => {
+            quantitiesByService.set(item.id, (quantitiesByService.get(item.id) ?? 0) + item.quantity);
+          });
+          return Array.from(quantitiesByService, ([service_id, quantity]) => ({
+            service_id,
+            quantity: Math.max(1, Math.min(100, Number(quantity) || 1)),
+          }));
+        })(),
+        ...(selectedPackage ? { bundle_offer_id: selectedPackage.id } : {}),
       });
 
       if (!result.request_reference) {
@@ -715,11 +761,12 @@ const Booking = () => {
                           <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4 space-y-3">
                             <div>
                               <p className="text-xs font-semibold uppercase tracking-wider text-primary">Already selected</p>
-                              <p className="text-xs text-muted-foreground mt-1">These services came from your previous selection.</p>
+                              <p className="text-xs text-muted-foreground mt-1">{selectedPackage ? "These services are required by your selected package. You can add extra services, but the included package items remain in place." : "These services came from your previous selection."}</p>
                             </div>
                             {selectedServices.map(id => {
                               const selected = services.find(s => s.id === id);
                               if (!selected) return null;
+                              const requiredQuantity = requiredPackageQuantity(id);
                               return (
                                 <div key={id} className="flex items-center justify-between gap-3 rounded-xl bg-background border border-border p-3">
                                   <div className="min-w-0">
@@ -729,11 +776,11 @@ const Booking = () => {
                                   </div>
                                   <div className="flex items-center gap-2 shrink-0">
                                     <div className="flex items-center gap-1.5 rounded-full border border-border px-1.5 py-1">
-                                      <button type="button" aria-label={`Decrease quantity for ${selected.name}`} className="w-6 h-6 rounded-full hover:bg-muted" onClick={() => setServiceQty(q => ({ ...q, [id]: Math.max(1, (q[id] ?? 1) - 1) }))}>−</button>
+                                      <button type="button" aria-label={`Decrease quantity for ${selected.name}`} className="w-6 h-6 rounded-full hover:bg-muted" onClick={() => setServiceQty(q => ({ ...q, [id]: Math.max(requiredQuantity || 1, (q[id] ?? 1) - 1) }))}>−</button>
                                       <span className="text-xs font-semibold w-4 text-center">{serviceQty[id] ?? 1}</span>
                                       <button type="button" aria-label={`Increase quantity for ${selected.name}`} className="w-6 h-6 rounded-full hover:bg-muted" onClick={() => setServiceQty(q => ({ ...q, [id]: (q[id] ?? 1) + 1 }))}>+</button>
                                     </div>
-                                    <button type="button" aria-label={`Remove ${selected.name}`} className="text-xs text-muted-foreground hover:text-destructive underline" onClick={() => toggleService(id)}>Remove</button>
+                                    {requiredQuantity > 0 ? <span className="text-[11px] font-semibold text-primary">Package item</span> : <button type="button" aria-label={`Remove ${selected.name}`} className="text-xs text-muted-foreground hover:text-destructive underline" onClick={() => toggleService(id)}>Remove</button>}
                                   </div>
                                 </div>
                               );
@@ -1053,7 +1100,24 @@ const Booking = () => {
                       </div>
                       <div className="rounded-xl border border-border p-4">
                         <p className="text-xs uppercase text-muted-foreground mb-1">Services</p>
-                        {serviceLines.map(s => (
+                        {selectedPackage ? (
+                          <>
+                            <p className="mb-2 font-semibold">{selectedPackage.title} · {formatKES(Number(selectedPackage.price_value ?? 0))} starting price</p>
+                            {(selectedPackage.items ?? []).map((item: any, index: number) => (
+                              <div key={item.id ?? index} className="flex justify-between gap-3">
+                                <span>{item.item_label || item.service_name || "Included service"} × {item.quantity ?? 1}</span>
+                                <span className={item.complimentary ? "font-semibold text-emerald-700" : "text-muted-foreground"}>
+                                  {item.complimentary ? "COMPLIMENTARY · KES 0" : "Included"}
+                                </span>
+                              </div>
+                            ))}
+                            {serviceLines.filter((line) => !(selectedPackage.items ?? []).some((item: any) =>
+                              String(item.service_name ?? "").trim().toLowerCase() === String(line.name ?? "").trim().toLowerCase()
+                            )).map((line) => (
+                              <div key={line.name} className="flex justify-between"><span>Additional: {line.name} × {line.quantity}</span><span>{formatKES(line.unitPrice * line.quantity)}</span></div>
+                            ))}
+                          </>
+                        ) : serviceLines.map(s => (
                           <div key={s.name} className="flex justify-between"><span>{s.name} × {s.quantity}</span><span>{formatKES(s.unitPrice * s.quantity)}</span></div>
                         ))}
                       </div>
@@ -1108,7 +1172,7 @@ const Booking = () => {
                 </div>
               </div>
 
-              {serviceLines.length === 0 ? (
+              {serviceLines.length === 0 && !selectedPackage ? (
                 <div className="py-8 text-center text-primary-foreground/60 text-sm">Select services to see pricing.</div>
               ) : (
                 <>
@@ -1119,7 +1183,14 @@ const Booking = () => {
                           <span className="text-primary-foreground/80">{selectedPackage.title}</span>
                           <span>{formatKES(Number(selectedPackage.price_value ?? 0))}</span>
                         </div>
-                        <p className="text-[11px] text-primary-foreground/60 mt-2">Includes {serviceLines.map((line) => line.name).join(", ")}</p>
+                        <div className="mt-2 space-y-1">
+                          {(selectedPackage.items ?? []).map((item: any, index: number) => (
+                            <p key={item.id ?? index} className="text-[11px] text-primary-foreground/70">
+                              {item.item_label || item.service_name || "Included service"} × {item.quantity ?? 1}
+                              {item.complimentary ? <span className="ml-1 font-semibold text-emerald-300">· COMPLIMENTARY · KES 0</span> : <span className="ml-1 text-white/55">· Included in package</span>}
+                            </p>
+                          ))}
+                        </div>
                       </div>
                     ) : serviceLines.map(l => (
                       <div key={l.name} className="flex justify-between text-sm">
