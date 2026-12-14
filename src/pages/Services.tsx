@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowRight, Search, Sparkles, X } from "lucide-react";
+import { ArrowRight, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,12 +13,35 @@ type CategoryCard = {
   description: string | null;
   slug: string;
   count: number;
-  image_url: string | null;
+  image_url: string;
   searchText: string;
 };
 
 const slugify = (value: string) => value.trim().toLowerCase()
   .replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+// Each live service category receives a relevant editorial photograph.
+// This deliberately takes precedence over legacy service image_url values,
+// which may be missing, generic, or inconsistent across services.
+const categoryImage = (name: string) => {
+  const value = name.toLowerCase();
+  const photos: Array<[RegExp, string]> = [
+    [/sofa|upholstery|curtain|fabric/, "photo-1555041469-a586c61ea9bc"],
+    [/mattress|bedroom|bed linen/, "photo-1616486338812-3dadae4b4ace"],
+    [/carpet|rug/, "photo-1600210492486-724fe5c67fb0"],
+    [/fumig|pest|cockroach|bedbug|termite/, "photo-1581578731548-c64695cc6952"],
+    [/car interior|car cleaning|vehicle|auto/, "photo-1503376780353-7e6692767b70"],
+    [/deep clean|spring clean/, "photo-1600607687939-ce8a6c25118c"],
+    [/kitchen/, "photo-1556911220-e15b29be8c8f"],
+    [/bathroom|toilet/, "photo-1620626011761-996317b8d101"],
+    [/office|commercial|workplace/, "photo-1497366754035-f200968a6e72"],
+    [/cabro|paving|outdoor|compound|wall|algae|pressure wash/, "photo-1600585154340-be6161a56a0c"],
+    [/home|house|residential|regular clean/, "photo-1600607687920-4e2a09cf159d"],
+  ];
+  const match = photos.find(([pattern]) => pattern.test(value));
+  const photo = match?.[1] ?? "photo-1600607687939-ce8a6c25118c";
+  return `https://images.unsplash.com/${photo}?auto=format&fit=crop&fm=webp&w=720&q=42`;
+};
 
 const Services = () => {
   const [categories, setCategories] = useState<CategoryCard[]>([]);
@@ -33,7 +56,7 @@ const Services = () => {
         const db = supabase as any;
         const [{ data: categoryRows, error: categoryError }, { data: serviceRows, error: serviceError }] = await Promise.all([
           db.from("service_categories").select("id,name,description,sort_order,is_active").eq("is_active", true).order("sort_order"),
-          db.from("services").select("id,name,description,keywords,category_id,category,image_url,is_active").eq("is_active", true),
+          db.from("services").select("id,name,description,keywords,category_id,category,is_active").eq("is_active", true),
         ]);
         if (categoryError) throw categoryError;
         if (serviceError) throw serviceError;
@@ -47,7 +70,7 @@ const Services = () => {
             description: category.description,
             slug: slugify(category.name ?? ""),
             count: related.length,
-            image_url: related.find((service: any) => service.image_url)?.image_url ?? null,
+            image_url: categoryImage(String(category.name ?? "")),
             searchText: [category.name, category.description, ...related.flatMap((service: any) => [service.name, service.description, service.keywords])].filter(Boolean).join(" ").toLowerCase(),
           };
         }).filter((category: CategoryCard) => category.name && category.count > 0 && category.name.toLowerCase() !== "package");
@@ -123,7 +146,7 @@ const Services = () => {
               {visibleCategories.map((category, index) => (
                 <motion.article key={category.id} custom={index} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: index * 0.05 }} className="group rounded-2xl overflow-hidden border border-border bg-card hover:shadow-xl transition-all">
                   <Link to={`/services/category/${category.slug}`} className="block relative aspect-[16/10] bg-muted overflow-hidden">
-                    {category.image_url ? <img src={category.image_url} alt={category.name} loading="lazy" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" /> : <div className="w-full h-full flex items-center justify-center"><Sparkles className="w-12 h-12 text-muted-foreground/40" /></div>}
+                    <img src={category.image_url} alt={`${category.name} professional cleaning service`} loading="lazy" decoding="async" width="720" height="450" className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
                     <span className="absolute bottom-3 left-3 rounded-full bg-background/90 text-foreground px-3 py-1 text-xs font-semibold">{category.count} {category.count === 1 ? "service" : "services"}</span>
                   </Link>
                   <div className="p-5">
