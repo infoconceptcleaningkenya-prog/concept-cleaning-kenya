@@ -129,6 +129,12 @@ const PackageDetail = () => {
   const deepCleanPrices: Record<string, number> = {
     "Bedsitter": 2000, "1 Bedroom": 6000, "2 Bedrooms": 7000, "3 Bedrooms": 8000, "4 Bedrooms": 12000, "5+ Bedrooms": 0,
   };
+  const cataloguePrice = (pattern: RegExp) => Number(services.find((service: any) =>
+    service.is_active && pattern.test(String(service.name ?? ""))
+  )?.base_price ?? 0);
+  const carpetUnitPrice = cataloguePrice(/carpet cleaning.*4x6|4x6.*carpet cleaning/i);
+  const cockroachUnitPrice = cataloguePrice(/cockroach/i);
+  const vacuumUnitPrice = cataloguePrice(/vacuum(?:ing| cleaning)/i);
   const paidLines = isComfortPackage
     ? [
         { label: "Sofa cleaning", detail: `${sofaSeats} seats × KES ${money(sofaRate)} per seat`, quantity: sofaSeats, amount: sofaSeats * sofaRate },
@@ -149,20 +155,23 @@ const PackageDetail = () => {
               amount: (quantities[item.key] ?? item.quantity) * item.unitPrice,
             })).filter((line: any) => line.quantity > 0);
   const freeLines = isComfortPackage
-    ? [{ label: "Carpet cleaning", detail: `${freeCarpets} complimentary carpet(s), ${carpetOptions.find((o) => o.size === carpetSize)?.label}`, quantity: freeCarpets }]
+    ? [{ label: "Carpet cleaning", detail: `${freeCarpets} complimentary carpet(s), ${carpetOptions.find((o) => o.size === carpetSize)?.label}`, quantity: freeCarpets, unitPrice: carpetUnitPrice, amount: freeCarpets * carpetUnitPrice }]
     : isCompleteHomeRefresh
       ? [
-          { label: "Carpet cleaning", detail: `1 complimentary carpet, ${carpetOptions.find((o) => o.size === homeCarpetSize)?.label}`, quantity: 1 },
-          { label: "Cockroach fumigation", detail: `1 complimentary treatment for the ${propertySize.toLowerCase()} property`, quantity: 1 },
+          { label: "Carpet cleaning", detail: `1 complimentary carpet, ${carpetOptions.find((o) => o.size === homeCarpetSize)?.label}`, quantity: 1, unitPrice: carpetUnitPrice, amount: carpetUnitPrice },
+          { label: "Cockroach fumigation", detail: `1 complimentary treatment for the ${propertySize.toLowerCase()} property`, quantity: 1, unitPrice: cockroachUnitPrice, amount: cockroachUnitPrice },
         ]
       : isBedbugPackage
-        ? [{ label: "Mattress cleaning", detail: `1 complimentary ${bedbugMattressSize} mattress`, quantity: 1 }]
+        ? [{ label: "Mattress cleaning", detail: `1 complimentary ${bedbugMattressSize} mattress`, quantity: 1, unitPrice: Number(mattressOptions.find((option: any) => option.size === bedbugMattressSize)?.price ?? 0), amount: Number(mattressOptions.find((option: any) => option.size === bedbugMattressSize)?.price ?? 0) }]
         : isCockroachPackage
-          ? [{ label: "House vacuuming", detail: `Complimentary vacuuming for the agreed ${propertySize.toLowerCase()} property scope`, quantity: 1 }]
-          : items.filter((item: any) => item.complimentary).map((item: any) => ({
-              label: item.label, detail: item.size ? `${quantities[item.key] ?? item.quantity} × ${item.size}` : `Quantity: ${quantities[item.key] ?? item.quantity}`,
-              quantity: quantities[item.key] ?? item.quantity,
-            })).filter((line: any) => line.quantity > 0);
+          ? [{ label: "House vacuuming", detail: `Complimentary vacuuming for the agreed ${propertySize.toLowerCase()} property scope`, quantity: 1, unitPrice: vacuumUnitPrice, amount: vacuumUnitPrice }]
+          : items.filter((item: any) => item.complimentary).map((item: any) => {
+              const quantity = quantities[item.key] ?? item.quantity;
+              return {
+                label: item.label, detail: item.size ? `${quantity} × ${item.size}` : `Quantity: ${quantity}`,
+                quantity, unitPrice: item.unitPrice, amount: quantity * item.unitPrice,
+              };
+            }).filter((line: any) => line.quantity > 0);
 
   const calculatedTotal = paidLines.reduce((sum: number, line: any) => sum + Number(line.amount ?? 0), 0);
   const startingPrice = Number(bundle?.price_value ?? 0);
@@ -186,7 +195,7 @@ const PackageDetail = () => {
       `Paid quantity total: ${paidQuantity}`,
       "",
       "COMPLIMENTARY SERVICES (FREE)",
-      ...(freeLines.length ? freeLines.map((line: any) => `• ${line.label}: ${line.detail} — FREE`) : ["• No complimentary services selected"]),
+      ...(freeLines.length ? freeLines.map((line: any) => `• ${line.label}: ${line.detail} — Normal value: ${line.amount > 0 ? `KES ${money(line.amount)}` : "to be confirmed"}; package charge: KES 0 (FREE)`) : ["• No complimentary services selected"]),
       `Complimentary service types: ${freeLines.length}`,
       `Complimentary quantity total: ${freeQuantity}`,
       "",
@@ -273,7 +282,7 @@ const PackageDetail = () => {
                         <label className="block"><span className="block text-xs text-slate-500 mb-1">Carpet size</span><select className={fieldClass} value={carpetSize} onChange={(e) => setCarpetSize(e.target.value)}>{carpetOptions.map((option) => <option key={option.size} value={option.size}>{option.label}</option>)}</select></label>
                         <div><p className="text-xs text-slate-500 mb-1">Free carpets (maximum 2)</p><QuantityControl value={freeCarpets} min={1} max={2} onChange={setFreeCarpets} /></div>
                       </div>
-                      <p className="mt-3 text-sm font-semibold text-emerald-700">Complimentary value · KES 0 charged</p>
+                      <p className="mt-3 text-sm font-semibold text-emerald-700">Normal value: {carpetUnitPrice > 0 ? `KES ${money(freeCarpets * carpetUnitPrice)}` : "Price to be confirmed"} · Package charge: KES 0</p>
                     </div>
                   </div>
                 </motion.div>
@@ -318,7 +327,7 @@ const PackageDetail = () => {
                         {isCompleteHomeRefresh && /sofa/i.test(item.label) && <p className="text-xs text-slate-600 mb-3">Selected sofa size: <strong>{homeSofaSeats} seats</strong></p>}
                         {isCompleteHomeRefresh && /carpet/i.test(item.label) && <p className="text-xs text-emerald-700 mb-3">Complimentary carpet size: <strong>{homeCarpetSize}</strong></p>}
                         {isBedbugPackage && /mattress/i.test(item.label) && <p className="text-xs text-emerald-700 mb-3">Complimentary mattress size: <strong>{bedbugMattressSize}</strong></p>}
-                        <div className="flex flex-wrap items-center justify-between gap-3">{!isCustomSpecialPackage && <div><p className="text-xs text-slate-500 mb-1">Quantity</p><QuantityControl value={quantities[item.key] ?? item.quantity} min={item.complimentary ? 0 : 1} onChange={(value) => setQuantities((current) => ({ ...current, [item.key]: value }))} /></div>}<p className={`font-bold ${item.complimentary ? "text-emerald-700" : "text-slate-900"}`}>{item.complimentary ? "FREE · KES 0" : item.unitPrice > 0 ? `KES ${money(item.unitPrice)} each · KES ${money((quantities[item.key] ?? item.quantity) * item.unitPrice)} total` : "Price unavailable"}</p></div>
+                        <div className="flex flex-wrap items-center justify-between gap-3">{!isCustomSpecialPackage && <div><p className="text-xs text-slate-500 mb-1">Quantity</p><QuantityControl value={quantities[item.key] ?? item.quantity} min={item.complimentary ? 0 : 1} onChange={(value) => setQuantities((current) => ({ ...current, [item.key]: value }))} /></div>}<div className={`text-right font-bold ${item.complimentary ? "text-emerald-700" : "text-slate-900"}`}>{item.complimentary ? <><p className="text-xs font-medium text-slate-500 line-through">Normal value: {item.unitPrice > 0 ? `KES ${money((quantities[item.key] ?? item.quantity) * item.unitPrice)}` : "Price to be confirmed"}</p><p>PACKAGE CHARGE: KES 0 · FREE</p></> : item.unitPrice > 0 ? <p>KES {money(item.unitPrice)} each · KES {money((quantities[item.key] ?? item.quantity) * item.unitPrice)} total</p> : <p>Price unavailable</p>}</div></div>
                       </div>
                     </div>
                   </div>
@@ -345,7 +354,7 @@ const PackageDetail = () => {
               </div>
               <div className="rounded-xl bg-white/10 p-4 mb-5 space-y-2">
                 {paidLines.map((line: any, index: number) => <div key={line.label + index} className="flex justify-between gap-3 text-xs"><span className="text-white/75">{line.label}</span><strong className="text-right">{line.amount ? `KES ${money(line.amount)}` : "To quote"}</strong></div>)}
-                {freeLines.map((line: any, index: number) => <div key={line.label + index} className="flex justify-between gap-3 text-xs"><span className="text-emerald-200">{line.label} · FREE</span><strong className="text-emerald-200">KES 0</strong></div>)}
+                {freeLines.map((line: any, index: number) => <div key={line.label + index} className="flex justify-between gap-3 text-xs"><span className="text-emerald-200">{line.label} · <span className="line-through text-white/45">{line.amount > 0 ? `KES ${money(line.amount)}` : "value to confirm"}</span> · FREE</span><strong className="text-emerald-200">KES 0</strong></div>)}
               </div>
               <Button asChild className="w-full h-12 bg-emerald-500 hover:bg-emerald-600 text-white font-bold">
                 <a href={whatsappLink(whatsappMessage())} target="_blank" rel="noopener noreferrer"><MessageCircle className="w-4 h-4 mr-2" /> Get My Quote on WhatsApp</a>
