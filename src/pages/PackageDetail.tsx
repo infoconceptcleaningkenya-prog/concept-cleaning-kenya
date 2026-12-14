@@ -238,7 +238,7 @@ const PackageDetail = () => {
       isComfortPackage ? `Sofa seats: ${sofaSeats}; mattress size: ${mattressSize}; mattress quantity: ${mattressQty}; complimentary carpets: ${freeCarpets}; carpet size: ${carpetSize}` : null,
     ].filter(Boolean).join("\n");
     if (packageNotes) params.set("packageNotes", packageNotes);
-    return `/booking?${params.toString()}`;
+    return `${intent === "quotation" ? "/quote" : "/booking"}?${params.toString()}`;
   };
 
   if (loading) return <div className="min-h-[60vh] flex items-center justify-center gap-3"><Loader2 className="w-5 h-5 animate-spin" /> Loading package details...</div>;
