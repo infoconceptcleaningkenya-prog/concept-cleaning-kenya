@@ -180,7 +180,7 @@ const PackageDetail = () => {
   const displayTotal = items.length > 0 || isComfortPackage || isCompleteHomeRefresh ? calculatedTotal : startingPrice;
   const complimentaryValue = freeLines.reduce((sum: number, line: any) => sum + Math.max(0, Number(line.amount ?? 0)), 0);
   const normalPackageValue = items.length
-    ? items.reduce((sum: number, item: any) => sum + Math.max(0, Number(item.reference_unit_value ?? (item.complimentary ? 0 : item.unitPrice ?? 0))) * Number(quantities[item.key] ?? item.quantity), 0)
+    ? items.reduce((sum: number, item: any) => sum + Math.max(0, Number(item.reference_unit_value ?? item.unitPrice ?? 0)) * Number(quantities[item.key] ?? item.quantity), 0)
     : displayTotal + complimentaryValue;
   const packageSavings = Math.max(0, normalPackageValue - displayTotal);
   const hasUnpricedComplimentary = freeLines.some((line: any) => Number(line.amount ?? 0) <= 0);
