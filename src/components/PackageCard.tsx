@@ -10,26 +10,29 @@ interface PackageCardProps {
   applyDiscount?: (v: number) => number;
 }
 
+// Curated, real interior and professional-cleaning photography from Unsplash.
+// The image is selected from the package name and description so unrelated
+// packages do not all inherit the same generic cleaning photograph.
 const packageImage = (service: any) => {
   const text = `${service.name ?? ""} ${service.description ?? ""}`.toLowerCase();
-  const image = /office|commercial|workplace|washroom/.test(text)
-    ? "photo-1497366754035-f200968a6e72"
-    : /pest|fumig|cockroach|bedbug|protection|sanitis/.test(text)
-      ? "photo-1581578731548-c64695cc6952"
-      : /carpet|rug|sofa|upholstery|curtain|fabric|chair/.test(text)
-        ? "photo-1555041469-a586c61ea9bc"
-        : /bedroom|mattress|sleep|bed\\b/.test(text)
-          ? "photo-1616486338812-3dadae4b4ace"
-          : /kitchen|cooker|fridge/.test(text)
-            ? "photo-1556911220-e15b29be8c8f"
-            : /bathroom|toilet|hygiene/.test(text)
-              ? "photo-1620626011761-996317b8d101"
-              : /estate|villa|grand|exterior|property/.test(text)
-                ? "photo-1600585154340-be6161a56a0c"
-                : /airbnb|guest|move-in|move-out|landlord/.test(text)
-                  ? "photo-1600607687939-ce8a6c25118c"
-                  : "photo-1600607687920-4e2a09cf159d";
-  return `https://images.unsplash.com/${image}?auto=format&fit=crop&w=480&h=280&q=55`;
+  const photos: Array<[RegExp, string]> = [
+    [/essential.*family|family.*fresh|family home/, "photo-1600607687939-ce8a6c25118c"],
+    [/office|commercial|workplace|washroom/, "photo-1497366754035-f200968a6e72"],
+    [/pest|fumig|cockroach|bedbug|termite|rodent|sanitis/, "photo-1581578731548-c64695cc6952"],
+    [/car interior|vehicle|auto detailing|car detailing/, "photo-1503376780353-7e6692767b70"],
+    [/carpet|rug/, "photo-1600210492486-724fe5c67fb0"],
+    [/sofa|upholstery|curtain|fabric|chair/, "photo-1555041469-a586c61ea9bc"],
+    [/mattress|bedroom|sleep/, "photo-1616486338812-3dadae4b4ace"],
+    [/kitchen|cooker|fridge/, "photo-1556911220-e15b29be8c8f"],
+    [/bathroom|toilet|hygiene/, "photo-1620626011761-996317b8d101"],
+    [/cabro|paving|outdoor|compound|garden|perimeter/, "photo-1600585154340-be6161a56a0c"],
+    [/airbnb|guest|move.?in|move.?out|handover|rental/, "photo-1600607687920-4e2a09cf159d"],
+    [/deep clean|spring clean|intensive/, "photo-1600607687939-ce8a6c25118c"],
+    [/home|house|family|residential/, "photo-1600607687920-4e2a09cf159d"],
+  ];
+  const match = photos.find(([pattern]) => pattern.test(text));
+  const photo = match?.[1] ?? "photo-1600607687939-ce8a6c25118c";
+  return `https://images.unsplash.com/${photo}?auto=format&fit=crop&fm=webp&w=640&q=40`;
 };
 
 const PackageCard = ({ service, discount = 0, applyDiscount }: PackageCardProps) => {
@@ -43,7 +46,7 @@ const PackageCard = ({ service, discount = 0, applyDiscount }: PackageCardProps)
     <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
       className="overflow-hidden rounded-2xl bg-cream border border-gold/40 hover:border-terracotta/60 shadow-card hover:shadow-soft transition-all flex flex-col">
       <div className="relative h-44 sm:h-52 bg-muted overflow-hidden">
-        <img src={packageImage(service)} alt={`${service.name} professional cleaning package`} loading="lazy" decoding="async" width="480" height="280" className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
+        <img src={packageImage(service)} alt={`${service.name} package — professionally maintained home and interiors`} loading="lazy" decoding="async" width="640" height="420" className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/25 to-transparent pointer-events-none" />
       </div>
       <div className="p-6 flex flex-col flex-1">
