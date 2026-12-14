@@ -179,7 +179,9 @@ const PackageDetail = () => {
   const showLivePrice = bundle?.price_mode === "starting_from" && startingPrice > 0;
   const displayTotal = items.length > 0 || isComfortPackage || isCompleteHomeRefresh ? calculatedTotal : startingPrice;
   const complimentaryValue = freeLines.reduce((sum: number, line: any) => sum + Math.max(0, Number(line.amount ?? 0)), 0);
-  const normalPackageValue = displayTotal + complimentaryValue;
+  const normalPackageValue = items.length
+    ? items.reduce((sum: number, item: any) => sum + Math.max(0, Number(item.reference_unit_value ?? (item.complimentary ? 0 : item.unitPrice ?? 0))) * Number(quantities[item.key] ?? item.quantity), 0)
+    : displayTotal + complimentaryValue;
   const packageSavings = Math.max(0, normalPackageValue - displayTotal);
   const hasUnpricedComplimentary = freeLines.some((line: any) => Number(line.amount ?? 0) <= 0);
   const hasUnknownPrice = paidLines.some((line: any) => !Number.isFinite(line.amount) || line.amount <= 0);

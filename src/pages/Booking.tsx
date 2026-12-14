@@ -262,6 +262,15 @@ const Booking = () => {
           description: item.size_label || undefined,
         }))
       : [],
+    packageSavings: selectedPackage
+      ? Math.max(0,
+          (selectedPackage.items ?? []).reduce((sum: number, item: any) => sum +
+            Number(item.reference_unit_value ?? (item.complimentary ? 0 : item.individual_price ?? 0)) * Number(item.quantity ?? 1), 0)
+          - Number(selectedPackage.price_value ?? 0)
+          - (selectedPackage.items ?? []).filter((item: any) => item.complimentary).reduce((sum: number, item: any) =>
+            sum + Number(item.reference_unit_value ?? 0) * Number(item.quantity ?? 1), 0)
+        )
+      : 0,
     pricing,
   });
 
@@ -1116,7 +1125,7 @@ const Booking = () => {
                             ))}
                             <div className="mt-3 border-t border-border pt-3 flex justify-between font-bold text-emerald-700">
                               <span>Package savings</span>
-                              <span>KES {formatKES((selectedPackage.items ?? []).reduce((sum: number, item: any) => sum + Number(item.reference_unit_value ?? 0) * Number(item.quantity ?? 1), 0))}</span>
+                              <span>KES {formatKES(Math.max(0, (selectedPackage.items ?? []).reduce((sum: number, item: any) => sum + Number(item.reference_unit_value ?? (item.complimentary ? 0 : item.individual_price ?? 0)) * Number(item.quantity ?? 1), 0) - Number(selectedPackage.price_value ?? 0)))}</span>
                             </div>
                             {serviceLines.filter((line) => !(selectedPackage.items ?? []).some((item: any) =>
                               String(item.service_name ?? "").trim().toLowerCase() === String(line.name ?? "").trim().toLowerCase()

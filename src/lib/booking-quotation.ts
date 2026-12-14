@@ -24,6 +24,7 @@ export interface BookingQuotationData {
   notes?: string | null;
   serviceLines: BookingQuoteLine[];
   freeAddons: BookingFreeAddon[];
+  packageSavings?: number;
   pricing: {
     subtotal: number;
     membershipDiscount: number;
@@ -35,9 +36,11 @@ export interface BookingQuotationData {
 }
 
 export const getBookingSavings = (quotation: BookingQuotationData) => {
+  const packageSavings = Math.max(0, Number(quotation.packageSavings) || 0);
   const discount = quotation.pricing.membershipDiscount
     + quotation.pricing.promoDiscount
-    + quotation.pricing.bundleDiscount;
+    + quotation.pricing.bundleDiscount
+    + packageSavings;
   const freeAddonValue = quotation.freeAddons.reduce(
     (sum, addon) => sum + Math.max(0, Number(addon.regularPrice) || 0),
     0,
@@ -47,7 +50,7 @@ export const getBookingSavings = (quotation: BookingQuotationData) => {
     discount,
     freeAddonValue,
     total: discount + freeAddonValue,
-    originalTotal: quotation.pricing.subtotal + quotation.pricing.transport + freeAddonValue,
+    originalTotal: quotation.pricing.subtotal + quotation.pricing.transport + freeAddonValue + packageSavings,
   };
 };
 
@@ -73,6 +76,8 @@ export const buildBookingWhatsAppMessage = (quotation: BookingQuotationData) => 
       ? `• Bundle discount: −${formatKES(quotation.pricing.bundleDiscount)}` : null,
     quotation.pricing.promoDiscount > 0
       ? `• Promotion discount: −${formatKES(quotation.pricing.promoDiscount)}` : null,
+    savings.packageSavings > 0
+      ? `• Package value saving: −${formatKES(savings.packageSavings)}` : null,
   ].filter(Boolean);
 
   const addons = quotation.freeAddons.length
