@@ -29,7 +29,7 @@ const Blog = () => {
         title="Cleaning Tips & News | Concept Cleaning Services Blog"
         description="Read the latest cleaning tips, guides, and news from Concept Cleaning Services Nairobi. Expert advice on sofa, carpet, home, and car cleaning."
         keywords="cleaning blog Nairobi, cleaning tips Kenya, sofa cleaning guide, home cleaning advice"
-        canonical="https://concept-cleaning-kenya.lovable.app/blog"
+        canonical="https://www.conceptcleaningservices.co.ke/blog"
       />
 
       <section className="section-padding pt-24 sm:pt-32 bg-muted/30">
