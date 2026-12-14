@@ -8,9 +8,7 @@ const Footer = () => (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
         <div>
           <div className="flex items-center gap-2.5 mb-5">
-            <div className="w-10 h-10 rounded-full bg-white/5 border border-gold/30 flex items-center justify-center">
-              <span className="font-display text-gold text-lg font-bold">C</span>
-            </div>
+            <img src="/icon-192.png" alt="Concept Cleaning Services" className="w-10 h-10 rounded-full bg-white object-contain p-0.5" />
             <div className="flex flex-col leading-none">
               <span className="font-display font-bold text-base text-white">Concept</span>
               <span className="text-[10px] uppercase tracking-[0.18em] text-gold/80">Cleaning Co.</span>
