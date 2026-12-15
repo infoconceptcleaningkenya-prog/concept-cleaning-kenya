@@ -1106,6 +1106,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_website_quotation: {
+        Args: {
+          p_client_name: string
+          p_client_phone: string
+          p_client_location: string
+          p_service_name: string
+          p_price: number
+          p_subtotal: number
+          p_discount_amount: number
+          p_line_items: Json
+        }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
