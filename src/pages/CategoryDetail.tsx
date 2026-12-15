@@ -168,7 +168,7 @@ const CategoryDetail = () => {
   };
 
   return (
-    <div>
+    <div data-prerender-ready="true">
       <PageHead title={pageTitle} description={pageDescription} canonical={canonical} keywords={`${category.name}, cleaning services Nairobi, professional cleaning Kenya`} />
       <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       <section className="relative section-padding bg-foreground text-background pt-24 sm:pt-32 overflow-hidden">

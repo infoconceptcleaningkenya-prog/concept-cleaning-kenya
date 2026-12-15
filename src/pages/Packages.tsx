@@ -70,7 +70,7 @@ const Packages = () => {
   }, []);
 
   return (
-    <div>
+    <div data-prerender-ready={!loading && !loadError ? "true" : undefined}>
       <PageHead
         title="Cleaning Packages in Nairobi | Concept Cleaning Services"
         description="Explore premium cleaning packages in Nairobi, compare included services and request a tailored quote for your property."

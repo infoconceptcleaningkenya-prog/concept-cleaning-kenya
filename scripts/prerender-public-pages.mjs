@@ -8,6 +8,12 @@ import { chromium as playwrightChromium } from "@playwright/test";
 const seedRoutes = ["/", "/about", "/services", "/packages", "/offers", "/portfolio", "/contact", "/commercial", "/property-care", "/careers", "/shop", "/blog"];
 const allowedRoute = /^\/(?:packages|blog)\/[a-z0-9-]+\/?$|^\/services\/(?:category\/)?[a-z0-9-]+\/?$/i;
 const maxRoutes = 150;
+const sitemapXml = await readFile("dist/sitemap.xml", "utf8").catch(() => "");
+const sitemapRoutes = [...sitemapXml.matchAll(/<loc>(.*?)<\\/loc>/g)]
+  .map(([, value]) => {
+    try { return new URL(value).pathname; } catch { return null; }
+  })
+  .filter((pathname) => pathname && allowedRoute.test(pathname));
 const baseUrl = "http://127.0.0.1:4173";
 const appShellHtml = await readFile("dist/index.html", "utf8");
 await writeFile("dist/app-shell.html", appShellHtml, "utf8");
@@ -27,8 +33,8 @@ try {
     : { headless: true };
   browser = await playwrightChromium.launch(launchOptions);
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-  const routes = new Set(seedRoutes);
-  const pending = [...seedRoutes];
+  const routes = new Set([...seedRoutes, ...sitemapRoutes]);
+  const pending = [...routes];
   const processed = new Set();
 
   while (pending.length) {
@@ -41,6 +47,9 @@ try {
     await page.locator("#root").waitFor({ state: "attached", timeout: 15000 });
     await page.waitForFunction(() => { const root = document.querySelector("#root"); return !!root && root.children.length > 0; }, { timeout: 30000 });
     await page.waitForTimeout(1200);
+    if (route === "/services" || route.startsWith("/services/") || route === "/packages") {
+      await page.locator('[data-prerender-ready="true"]').waitFor({ state: "attached", timeout: 30000 });
+    }
 
     const discovered = await page.locator("a[href]").evaluateAll((anchors) => anchors
       .map((anchor) => {
@@ -58,7 +67,11 @@ try {
 
     const pageTitle = await page.title();
     const h1 = await page.locator("main h1").first().textContent().catch(() => null);
+    const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
     if (!pageTitle || !h1?.trim()) throw new Error(`Missing route-specific title or H1 on ${route}`);
+    if (!canonical || !canonical.startsWith("https://www.conceptcleaningservices.co.ke/")) {
+      throw new Error(`Missing or incorrect production canonical on ${route}: ${canonical ?? "none"}`);
+    }
 
     const html = (await page.content())
       // Remove Meta Pixel scripts injected by the prerender browser. The original

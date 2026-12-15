@@ -164,7 +164,7 @@ const ServiceDetail = () => {
         <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       </Helmet>
 
-      <div>
+      <div data-prerender-ready="true">
         <section className="section-padding bg-foreground text-background pt-24 sm:pt-32">
           <div className="max-w-7xl mx-auto">
             <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl">

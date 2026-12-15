@@ -83,7 +83,7 @@ const Services = () => {
     : categories;
 
   return (
-    <div>
+    <div data-prerender-ready={!loading && !loadError ? "true" : undefined}>
       <PageHead
         title="Cleaning Services in Nairobi | Concept Cleaning Services"
         description="Explore Concept Cleaning Services by category. Find professional home, upholstery, carpet, mattress, car interior, deep cleaning and pest control services across Nairobi and surrounding areas."
