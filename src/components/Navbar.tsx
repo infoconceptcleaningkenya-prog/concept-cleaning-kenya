@@ -113,7 +113,7 @@ const Navbar = () => {
       {isOpen && (
         <div
           id="mobile-navigation-menu"
-          className="2xl:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto bg-[#071426] border-t border-white/15 shadow-2xl"
+          className="2xl:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto bg-white border-t border-slate-200 shadow-2xl"
         >
           <button
             type="button"
@@ -121,9 +121,9 @@ const Navbar = () => {
             onTouchStart={handleSwipeStart}
             onTouchEnd={handleSwipeEnd}
             aria-label="Swipe up or tap to close navigation menu"
-            className="w-full flex flex-col items-center justify-center gap-1 py-2 text-white/75 hover:text-white"
+            className="w-full flex flex-col items-center justify-center gap-1 py-2 text-slate-500 hover:text-slate-900"
           >
-            <span className="h-1 w-12 rounded-full bg-white/45" />
+            <span className="h-1 w-12 rounded-full bg-slate-300" />
             <span className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-widest"><ChevronUp className="w-3 h-3" /> Swipe up to close</span>
           </button>
           <div className="px-4 sm:px-6 pb-4 space-y-1">
@@ -133,16 +133,16 @@ const Navbar = () => {
                 to={link.to}
                 onClick={() => setIsOpen(false)}
                 className={`block px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${
-                  location.pathname === link.to ? "bg-gold/15 text-gold" : "text-white/90 hover:text-white hover:bg-white/10"
+                  location.pathname === link.to ? "bg-gold/15 text-amber-800" : "text-slate-800 hover:text-slate-950 hover:bg-slate-100"
                 }`}
               >
                 {link.label}
               </Link>
             ))}
-            <div className="pt-3 mt-2 border-t border-white/15 space-y-2">
+            <div className="pt-3 mt-2 border-t border-slate-200 space-y-2">
               <InstallApp />
               {user ? (
-                <Button asChild variant="outline" className="w-full rounded-full border-white/40 text-white hover:bg-white/10">
+                <Button asChild variant="outline" className="w-full rounded-full border-slate-300 text-slate-800 hover:bg-slate-100">
                   <Link to="/portal" onClick={() => setIsOpen(false)}><User className="w-4 h-4 mr-1.5" />My Portal</Link>
                 </Button>
               ) : (
