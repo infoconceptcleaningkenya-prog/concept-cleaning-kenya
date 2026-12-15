@@ -37,7 +37,7 @@ const Navbar = () => {
   return (
     <nav
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        scrolled ? "glass shadow-card" : "bg-background/95 backdrop-blur-md border-b border-border/60 shadow-sm"
+        scrolled ? "glass shadow-card" : "bg-gradient-to-b from-navy-deep/85 via-navy-deep/45 to-transparent"
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -45,8 +45,8 @@ const Navbar = () => {
           <Link to="/" className="flex items-center gap-2.5 group">
             <img src="/icon-192.png" alt="Concept Cleaning Services" className="w-10 h-10 rounded-full bg-white object-contain p-0.5" />
             <div className="flex flex-col leading-none">
-              <span className="font-display font-bold text-[15px] text-primary tracking-tight">Concept</span>
-              <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Cleaning Co.</span>
+              <span className="font-display font-bold text-[15px] text-white tracking-tight">Concept</span>
+              <span className="text-[10px] uppercase tracking-[0.18em] text-white/75">Cleaning Co.</span>
             </div>
           </Link>
 
@@ -57,8 +57,8 @@ const Navbar = () => {
                 to={link.to}
                 className={`relative px-4 py-2 text-sm font-medium transition-colors ${
                   location.pathname === link.to
-                    ? "text-primary"
-                    : "text-muted-foreground hover:text-primary"
+                    ? "text-gold"
+                    : "text-white/85 hover:text-gold"
                 }`}
               >
                 {link.label}
@@ -88,7 +88,7 @@ const Navbar = () => {
 
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className="xl:hidden p-2 rounded-full hover:bg-muted text-primary"
+            className="xl:hidden p-2 rounded-full hover:bg-white/10 text-white"
             aria-label="Toggle menu"
           >
             {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
