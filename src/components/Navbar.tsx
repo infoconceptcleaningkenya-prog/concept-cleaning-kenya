@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Menu, X, User } from "lucide-react";
+import { Menu, X, User, ChevronUp } from "lucide-react";
 import InstallApp from "@/components/InstallApp";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
@@ -22,6 +22,7 @@ const navLinks = [
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const swipeStartY = useRef<number | null>(null);
   const location = useLocation();
   const { user } = useAuth();
 
@@ -35,6 +36,18 @@ const Navbar = () => {
   useEffect(() => {
     setIsOpen(false);
   }, [location.pathname]);
+
+  const handleSwipeStart = (event: React.TouchEvent<HTMLButtonElement>) => {
+    swipeStartY.current = event.touches[0]?.clientY ?? null;
+  };
+
+  const handleSwipeEnd = (event: React.TouchEvent<HTMLButtonElement>) => {
+    const endY = event.changedTouches[0]?.clientY;
+    if (swipeStartY.current !== null && endY !== undefined && swipeStartY.current - endY > 24) {
+      setIsOpen(false);
+    }
+    swipeStartY.current = null;
+  };
 
   return (
     <nav
@@ -58,9 +71,7 @@ const Navbar = () => {
                 key={link.to}
                 to={link.to}
                 className={`relative whitespace-nowrap px-1.5 py-2 text-xs font-medium transition-colors ${
-                  location.pathname === link.to
-                    ? "text-gold"
-                    : "text-white/90 hover:text-gold"
+                  location.pathname === link.to ? "text-gold" : "text-white/90 hover:text-gold"
                 }`}
               >
                 {link.label}
@@ -102,18 +113,27 @@ const Navbar = () => {
       {isOpen && (
         <div
           id="mobile-navigation-menu"
-          className="2xl:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto bg-navy-deep/98 backdrop-blur-xl border-t border-white/15 shadow-2xl"
+          className="2xl:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto bg-[#071426] border-t border-white/15 shadow-2xl"
         >
-          <div className="px-4 sm:px-6 py-4 space-y-1">
+          <button
+            type="button"
+            onClick={() => setIsOpen(false)}
+            onTouchStart={handleSwipeStart}
+            onTouchEnd={handleSwipeEnd}
+            aria-label="Swipe up or tap to close navigation menu"
+            className="w-full flex flex-col items-center justify-center gap-1 py-2 text-white/75 hover:text-white"
+          >
+            <span className="h-1 w-12 rounded-full bg-white/45" />
+            <span className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-widest"><ChevronUp className="w-3 h-3" /> Swipe up to close</span>
+          </button>
+          <div className="px-4 sm:px-6 pb-4 space-y-1">
             {navLinks.map((link) => (
               <Link
                 key={link.to}
                 to={link.to}
                 onClick={() => setIsOpen(false)}
                 className={`block px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${
-                  location.pathname === link.to
-                    ? "bg-gold/15 text-gold"
-                    : "text-white/90 hover:text-white hover:bg-white/10"
+                  location.pathname === link.to ? "bg-gold/15 text-gold" : "text-white/90 hover:text-white hover:bg-white/10"
                 }`}
               >
                 {link.label}
