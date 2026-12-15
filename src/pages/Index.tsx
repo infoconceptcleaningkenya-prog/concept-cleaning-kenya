@@ -174,7 +174,7 @@ const Index = () => {
             loading="eager"
             fetchPriority="high"
           />
-          <div className="absolute inset-0 bg-gradient-to-br from-navy-deep/95 via-navy-deep/80 to-navy/70" />
+          <div className="absolute inset-0 bg-gradient-to-br from-navy-deep/88 via-navy-deep/76 to-navy/68" />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,hsl(var(--gold)/0.18),transparent_55%)]" />
         </div>
 
@@ -195,7 +195,7 @@ const Index = () => {
               Vehicles.
             </h1>
 
-            <p className="text-white/75 text-lg sm:text-xl leading-relaxed mb-10 max-w-2xl font-light">
+            <p className="text-white/90 text-lg sm:text-xl leading-relaxed mb-10 max-w-2xl font-light">
               Professional sofa, mattress, carpet, office and residential cleaning, pest management and interior car detailing — across Nairobi, Kiambu, Machakos and Kajiado.
             </p>
 
@@ -219,7 +219,7 @@ const Index = () => {
 
             <div className="flex flex-wrap gap-x-6 gap-y-3">
               {trustBadges.map((b) => (
-                <div key={b.label} className="flex items-center gap-2 text-white/70 text-sm">
+                <div key={b.label} className="flex items-center gap-2 text-white/85 text-sm">
                   <b.icon className="w-4 h-4 text-gold" />
                   {b.label}
                 </div>
