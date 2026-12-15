@@ -6,7 +6,7 @@ import serverlessChromium from "@sparticuz/chromium";
 import { chromium as playwrightChromium } from "@playwright/test";
 
 const seedRoutes = ["/", "/about", "/services", "/packages", "/offers", "/portfolio", "/contact", "/commercial", "/property-care", "/careers", "/shop", "/blog"];
-const allowedRoute = /^\\/(?:packages|blog)\\/[a-z0-9-]+\\/?$|^\\/services\\/(?:category\\/)?[a-z0-9-]+\\/?$/i;
+const allowedRoute = /^\/(?:packages|blog)\/[a-z0-9-]+\/?$|^\/services\/(?:category\/)?[a-z0-9-]+\/?$/i;
 const maxRoutes = 150;
 const baseUrl = "http://127.0.0.1:4173";
 const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--host", "127.0.0.1", "--port", "4173", "--strictPort"], { stdio: "inherit", env: process.env });
@@ -45,7 +45,7 @@ try {
         const url = new URL(anchor.href);
         return url.origin === window.location.origin ? url.pathname : null;
       })
-      .filter((pathname) => pathname && /^\\/(?:packages|blog)\\/[a-z0-9-]+\\/?$|^\\/services\\/(?:category\\/)?[a-z0-9-]+\\/?$/i.test(pathname)));
+      .filter((pathname) => pathname && allowedRoute.test(pathname)));
 
     for (const pathname of discovered) {
       if (!routes.has(pathname) && routes.size < maxRoutes) {
@@ -61,7 +61,7 @@ try {
     const html = (await page.content())
       // Remove Meta Pixel scripts injected by the prerender browser. The original
       // inline Pixel bootstrap remains and will load scripts for the real visitor domain.
-      .replace(/<script\\b[^>]*src=["']https:\\/\\/connect\\.facebook\\.net\\/signals\\/config\\/[^"']*["'][^>]*><\\/script>/gi, "")
+      .replace(/<script\b[^>]*src=["']https:\/\/connect\.facebook\.net\/en_US\/fbevents\.js[^"']*["'][^>]*><\/script>/gi, "")
       .replace(/<script\\b[^>]*src=["']https:\\/\\/connect\\.facebook\\.net\\/en_US\\/fbevents\\.js[^"']*["'][^>]*><\\/script>/gi, "");
     const outputDir = route === "/" ? "dist" : path.join("dist", route.slice(1));
     await mkdir(outputDir, { recursive: true });
