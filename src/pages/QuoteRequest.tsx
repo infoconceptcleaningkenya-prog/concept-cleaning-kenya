@@ -282,7 +282,7 @@ const QuoteRequest = () => {
 
   return (
     <>
-      <PageHead title="Generate a Quotation | Concept Cleaning Services" description="Generate an itemised indicative cleaning quotation from Concept Cleaning Services." />
+      <PageHead title="Generate a Quotation | Concept Cleaning Services" description="Generate an itemised indicative cleaning quotation from Concept Cleaning Services." canonical="https://www.conceptcleaningservices.co.ke/quote" noIndex />
       <main className="min-h-[75vh] bg-cream px-4 py-12 pt-28 sm:px-6 sm:py-16">
         <div className="mx-auto max-w-2xl">
           <div className="mb-7 text-center">

@@ -9,6 +9,7 @@ import {
   Smartphone, Wallet, Gift, Clock, Sofa, MapPin, Loader2, Download, LockKeyhole,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import PageHead from "@/components/PageHead";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -638,6 +639,7 @@ const Booking = () => {
 
   return (
     <div className="min-h-screen bg-cream pt-24 pb-16">
+      <PageHead title="Book a Cleaning Service | Concept Cleaning Services" description="Plan a cleaning service with Concept Cleaning Services. Select your property, services and preferred appointment to request a booking." canonical="https://www.conceptcleaningservices.co.ke/booking" noIndex />
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         {/* Header */}
         <div className="mb-8">
