@@ -40,14 +40,49 @@ const Shop = () => {
 
   return (
     <div className="py-12 sm:py-16">
-      <PageHead title="Buy Cleaning Products | Concept Cleaning Services Nairobi"
-        description="Shop premium cleaning detergents, stain removers, dustbins and waste containers. Delivery in Nairobi, Kiambu, Kajiado & Machakos." />
+      <PageHead
+        title="Cleaning Products Shop in Nairobi | Concept Cleaning"
+        description="Shop cleaning products and waste-management essentials from Concept Cleaning. Order online for delivery across Nairobi and nearby counties."
+        canonical="https://www.conceptcleaningservices.co.ke/shop"
+      />
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="text-center mb-10">
           <h1 className="text-3xl sm:text-4xl font-bold text-foreground mb-3">🧴 Cleaning Products Shop</h1>
           <p className="text-muted-foreground max-w-2xl mx-auto">Professional-grade cleaning products and waste-management essentials delivered to your door.</p>
           <p className="text-sm text-primary font-semibold mt-2">🎁 FREE delivery on orders of KES {FREE_DELIVERY_THRESHOLD_VALUE.toLocaleString()} or more!</p>
         </div>
+
+        <section aria-labelledby="shop-range" className="mx-auto mb-12 max-w-4xl space-y-5 text-center">
+          <div>
+            <h2 id="shop-range" className="text-2xl sm:text-3xl font-bold text-foreground mb-3">Cleaning essentials for home and workplace</h2>
+            <p className="text-muted-foreground leading-relaxed">
+              Browse the current Concept Cleaning catalogue for practical cleaning supplies and waste-management essentials.
+              Available product types may include cleaning detergents, stain-removal products, dustbins and waste containers.
+              Product availability, sizes and prices are shown on each live product listing.
+            </p>
+          </div>
+          <div className="grid gap-5 text-left sm:grid-cols-2">
+            <article className="rounded-2xl border border-border bg-card p-5">
+              <h3 className="font-semibold text-foreground mb-2">Choose the right product</h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Read each product description before ordering and check that it is suitable for the surface or cleaning task.
+                Follow the manufacturer's directions and keep cleaning products away from children and pets.
+              </p>
+            </article>
+            <article className="rounded-2xl border border-border bg-card p-5">
+              <h3 className="font-semibold text-foreground mb-2">Delivery and order support</h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Add available products to your cart to review your order. Free delivery applies when the cart reaches
+                KES {FREE_DELIVERY_THRESHOLD_VALUE.toLocaleString()}. For product questions or larger workplace requirements,
+                <Link to="/contact" className="ml-1 text-primary underline underline-offset-4">contact our team</Link>.
+              </p>
+            </article>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Need the cleaning service rather than supplies? Explore our <Link to="/services" className="text-primary underline underline-offset-4">professional cleaning services</Link>
+            {" "}or <Link to="/packages" className="text-primary underline underline-offset-4">curated cleaning packages</Link> across Nairobi and surrounding areas.
+          </p>
+        </section>
 
         {selectedProduct && (
           <div className="fixed inset-0 z-50 bg-foreground/50 flex items-center justify-center p-4" onClick={() => setSelectedProduct(null)}>
