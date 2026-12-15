@@ -5,7 +5,6 @@ import InstallApp from "@/components/InstallApp";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 
-
 const navLinks = [
   { to: "/", label: "Home" },
   { to: "/services", label: "Services" },
@@ -26,13 +25,16 @@ const Navbar = () => {
   const location = useLocation();
   const { user } = useAuth();
 
-
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 12);
     handler();
     window.addEventListener("scroll", handler, { passive: true });
     return () => window.removeEventListener("scroll", handler);
   }, []);
+
+  useEffect(() => {
+    setIsOpen(false);
+  }, [location.pathname]);
 
   return (
     <nav
@@ -41,8 +43,8 @@ const Navbar = () => {
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 sm:h-20">
-          <Link to="/" className="flex items-center gap-2.5 group">
+        <div className="flex items-center justify-between gap-3 h-16 sm:h-20">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5 group whitespace-nowrap">
             <img src="/icon-192.png" alt="Concept Cleaning Services" className="w-10 h-10 rounded-full bg-white object-contain p-0.5" />
             <div className="flex flex-col leading-none">
               <span className="font-display font-bold text-[15px] text-white tracking-tight">Concept</span>
@@ -50,15 +52,15 @@ const Navbar = () => {
             </div>
           </Link>
 
-          <div className="hidden xl:flex items-center gap-1">
+          <div className="hidden 2xl:flex min-w-0 flex-1 items-center justify-center gap-0">
             {navLinks.map((link) => (
               <Link
                 key={link.to}
                 to={link.to}
-                className={`relative px-4 py-2 text-sm font-medium transition-colors ${
+                className={`relative whitespace-nowrap px-1.5 py-2 text-xs font-medium transition-colors ${
                   location.pathname === link.to
                     ? "text-gold"
-                    : "text-white/85 hover:text-gold"
+                    : "text-white/90 hover:text-gold"
                 }`}
               >
                 {link.label}
@@ -69,27 +71,28 @@ const Navbar = () => {
             ))}
           </div>
 
-          <div className="hidden xl:flex items-center gap-2">
+          <div className="hidden 2xl:flex shrink-0 items-center gap-1.5">
             <InstallApp />
             {user ? (
-              <Button asChild variant="outline" size="default" className="rounded-full">
+              <Button asChild variant="outline" size="sm" className="rounded-full whitespace-nowrap">
                 <Link to="/portal"><User className="w-4 h-4 mr-1.5" /> My Portal</Link>
               </Button>
             ) : (
-              <Button asChild variant="outline" size="default" className="rounded-full">
+              <Button asChild variant="outline" size="sm" className="rounded-full whitespace-nowrap">
                 <Link to="/auth?mode=signup">Join the Family</Link>
               </Button>
             )}
-            <Button asChild size="default">
+            <Button asChild size="sm" className="whitespace-nowrap">
               <Link to="/booking">Book Now</Link>
             </Button>
           </div>
 
-
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className="xl:hidden p-2 rounded-full hover:bg-white/10 text-white"
-            aria-label="Toggle menu"
+            className="2xl:hidden shrink-0 p-2.5 rounded-xl border border-white/20 bg-navy-deep/70 hover:bg-white/15 text-white shadow-sm transition-colors"
+            aria-label={isOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={isOpen}
+            aria-controls="mobile-navigation-menu"
           >
             {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -97,30 +100,33 @@ const Navbar = () => {
       </div>
 
       {isOpen && (
-        <div className="xl:hidden glass border-t border-border/50">
-          <div className="px-4 py-4 space-y-1">
+        <div
+          id="mobile-navigation-menu"
+          className="2xl:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto bg-navy-deep/98 backdrop-blur-xl border-t border-white/15 shadow-2xl"
+        >
+          <div className="px-4 sm:px-6 py-4 space-y-1">
             {navLinks.map((link) => (
               <Link
                 key={link.to}
                 to={link.to}
                 onClick={() => setIsOpen(false)}
-                className={`block px-4 py-3 rounded-2xl text-sm font-medium transition-colors ${
+                className={`block px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${
                   location.pathname === link.to
-                    ? "bg-primary/5 text-primary"
-                    : "text-muted-foreground hover:text-primary hover:bg-muted"
+                    ? "bg-gold/15 text-gold"
+                    : "text-white/90 hover:text-white hover:bg-white/10"
                 }`}
               >
                 {link.label}
               </Link>
             ))}
-            <div className="pt-2 space-y-2">
+            <div className="pt-3 mt-2 border-t border-white/15 space-y-2">
               <InstallApp />
               {user ? (
-                <Button asChild variant="outline" className="w-full rounded-full">
+                <Button asChild variant="outline" className="w-full rounded-full border-white/40 text-white hover:bg-white/10">
                   <Link to="/portal" onClick={() => setIsOpen(false)}><User className="w-4 h-4 mr-1.5" />My Portal</Link>
                 </Button>
               ) : (
-                <Button asChild variant="outline" className="w-full rounded-full">
+                <Button asChild variant="outline" className="w-full rounded-full border-white/40 text-white hover:bg-white/10">
                   <Link to="/auth?mode=signup" onClick={() => setIsOpen(false)}>Join the Family</Link>
                 </Button>
               )}
@@ -128,7 +134,6 @@ const Navbar = () => {
                 <Link to="/booking" onClick={() => setIsOpen(false)}>Book Now</Link>
               </Button>
             </div>
-
           </div>
         </div>
       )}
