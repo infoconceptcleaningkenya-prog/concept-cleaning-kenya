@@ -2,7 +2,8 @@ import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { chromium } from "@playwright/test";
+import serverlessChromium from "@sparticuz/chromium";
+import { chromium as playwrightChromium } from "@playwright/test";
 
 const routes = ["/", "/about", "/services", "/packages", "/offers", "/portfolio", "/contact", "/commercial", "/property-care", "/careers", "/shop", "/blog"];
 const baseUrl = "http://127.0.0.1:4173";
@@ -17,7 +18,10 @@ try {
   }
   if (!ready) throw new Error("Vite preview server did not become ready.");
 
-  browser = await chromium.launch({ headless: true });
+  const launchOptions = process.env.VERCEL
+    ? { args: serverlessChromium.args, executablePath: await serverlessChromium.executablePath(), headless: true }
+    : { headless: true };
+  browser = await playwrightChromium.launch(launchOptions);
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   for (const route of routes) {
     const response = await page.goto(`${baseUrl}${route}`, { waitUntil: "networkidle", timeout: 60000 });
