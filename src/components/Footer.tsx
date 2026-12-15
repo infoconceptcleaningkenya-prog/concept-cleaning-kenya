@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Phone, MapPin, Mail, Clock, Facebook, Instagram } from "lucide-react";
+import { Phone, MapPin, Mail, Clock, Facebook, Instagram, Music2 } from "lucide-react";
 
 const Footer = () => (
   <footer className="bg-navy-deep text-white/70 relative overflow-hidden">
@@ -18,8 +18,9 @@ const Footer = () => (
             Nairobi's premium cleaning specialists. Homes, offices and vehicles — spotless, every time.
           </p>
           <div className="flex items-center gap-3 mt-3">
-            <a href="#" aria-label="Facebook" className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center hover:bg-gold hover:border-gold hover:text-primary transition-all"><Facebook className="w-4 h-4" /></a>
-            <a href="#" aria-label="Instagram" className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center hover:bg-gold hover:border-gold hover:text-primary transition-all"><Instagram className="w-4 h-4" /></a>
+            <a href="https://www.facebook.com/share/1G2YnDNy6S/" target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center hover:bg-gold hover:border-gold hover:text-primary transition-all"><Facebook className="w-4 h-4" /></a>
+            <a href="https://www.instagram.com/conceptcleaningservices?fqnt=MWRybjk3enFxdWQ4Mw==" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center hover:bg-gold hover:border-gold hover:text-primary transition-all"><Instagram className="w-4 h-4" /></a>
+            <a href="https://www.tiktok.com/@conceptcleaners?_r=1&_t=ZS-9CFsJkqcgxG" target="_blank" rel="noopener noreferrer" aria-label="TikTok" className="w-8 h-8 rounded-full border border-white/10 flex items-center justify-center hover:bg-gold hover:border-gold hover:text-primary transition-all"><Music2 className="w-4 h-4" /></a>
           </div>
         </div>
         <div>
