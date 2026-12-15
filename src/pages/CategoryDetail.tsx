@@ -136,7 +136,8 @@ const CategoryDetail = () => {
   const fallbackCategoryName = slug.split("-").filter(Boolean).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
   const seoContent = categorySeoContent(category?.name || fallbackCategoryName || "Cleaning");
   const pageTitle = `${seoContent.title} | Concept Cleaning Services`;
-  const pageDescription = category?.description?.trim() || seoContent.description;
+  const storedDescription = String(category?.description ?? "").trim();
+  const pageDescription = storedDescription.length >= 70 ? storedDescription : seoContent.description;
   const canonical = `https://www.conceptcleaningservices.co.ke/services/category/${slug}`;
   const coverImage = useMemo(() => category ? categoryCoverImage(category.name) : undefined, [category]);
 
