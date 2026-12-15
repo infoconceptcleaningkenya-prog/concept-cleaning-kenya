@@ -8,6 +8,52 @@ import PageHead from "@/components/PageHead";
 
 const slugify = (value: string) => value.trim().toLowerCase()
   .replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+const categorySeoContent = (name: string) => {
+  const value = name.toLowerCase();
+  if (value.includes("commercial")) return {
+    title: "Office and commercial cleaning in Nairobi",
+    description: "Explore office and commercial cleaning in Nairobi, including small, medium and large office cleaning, shop and restaurant cleaning, and commercial carpet care. Site assessments help confirm the right scope for each workplace.",
+    detail: "A suitable commercial cleaning plan depends on the size and layout of the premises, staff and visitor traffic, washrooms, floor surfaces and preferred cleaning frequency. Concept Cleaning Services can discuss routine or one-off requirements and confirm the scope after reviewing your premises.",
+    checklist: ["Approximate floor area and number of rooms", "Washrooms, kitchens and shared areas that need attention", "Whether you need a one-off clean or a recurring schedule"],
+  };
+  if (value.includes("deep cleaning")) return {
+    title: "House and apartment deep cleaning in Nairobi",
+    description: "Find deep cleaning for bedsitters, studios, apartments and maisonettes in Nairobi. Choose the property size that best matches your home and request a quotation based on its condition and cleaning requirements.",
+    detail: "Deep cleaning can cover kitchen surfaces and cabinets, bathrooms, windows, doors, skirting boards, floors and frequently touched surfaces, according to the selected service and agreed scope. Larger properties or homes with heavier build-up may need additional time and a tailored quotation.",
+    checklist: ["Property type and number of bedrooms", "Number of bathrooms and any additional rooms", "Priority areas, heavy build-up or special cleaning requests"],
+  };
+  if (value.includes("sofa") || value.includes("upholstery")) return {
+    title: "Sofa and upholstery cleaning in Nairobi",
+    description: "Explore professional sofa and upholstery cleaning in Nairobi, with options for different sofa sizes and other upholstered items. Select the closest item or seating size and request a quote for your furniture.",
+    detail: "The appropriate cleaning approach depends on the upholstery material, construction, condition and type of soiling. Share the number of seats, fabric type where known and any particular stains so the team can confirm suitability before booking.",
+    checklist: ["Sofa seating capacity or item quantity", "Fabric or upholstery material, if known", "Stains, odours or areas that need special attention"],
+  };
+  if (value.includes("mattress")) return {
+    title: "Mattress cleaning by size in Nairobi",
+    description: "Compare mattress cleaning options by mattress dimensions, including common single, double and larger sizes. For non-standard dimensions, request a quotation so the team can confirm the price.",
+    detail: "Mattress cleaning requirements vary by size, material, condition and the nature of stains. Choose the closest listed size and let the team know about any special concerns before the appointment.",
+    checklist: ["Mattress dimensions (for example 4×6, 5×6 or 6×6)", "Whether one or several mattresses need cleaning", "Any stains or areas requiring particular attention"],
+  };
+  if (value.includes("carpet") || value.includes("rug")) return {
+    title: "Carpet and rug cleaning in Nairobi",
+    description: "Explore carpet and rug cleaning options in Nairobi, from selected rug sizes to larger carpets and wall-to-wall carpet cleaning. Share dimensions and location to confirm the suitable cleaning arrangement.",
+    detail: "Cleaning arrangements depend on carpet size, material and whether the item can be collected or requires on-site attention. Collection and delivery availability and timing should be confirmed for your location when requesting a quotation.",
+    checklist: ["Carpet or rug dimensions", "Material and any delicate or specialist construction", "Collection address or the premises requiring on-site cleaning"],
+  };
+  if (value.includes("fumigation") || value.includes("pest")) return {
+    title: "Fumigation and pest control in Nairobi",
+    description: "Explore residential and commercial pest control services in Nairobi, including treatments for common household and workplace pests. The recommended treatment is confirmed according to the pest and property.",
+    detail: "Effective pest management starts with understanding the pest involved, where activity has been noticed and how the premises are used. The team will explain preparation, treatment method and any access or re-entry guidance relevant to the service.",
+    checklist: ["Pest type and areas where activity has been seen", "Property type and approximate size", "Children, pets, food preparation or other access considerations to discuss with the technician"],
+  };
+  return {
+    title: `${name} services in Nairobi`,
+    description: `Explore ${name.toLowerCase()} from Concept Cleaning Services in Nairobi and surrounding areas. Review the available services and request a quotation for your property or item.`,
+    detail: "Choose the service that best matches what you need cleaned. The team can confirm availability, scope and any preparation requirements before your appointment.",
+    checklist: ["The item, room or property that needs attention", "Approximate size or quantity", "Your location and preferred appointment date"],
+  };
+};
 const categoryCoverImage = (name: string) => {
   const value = name.trim().toLowerCase();
   if (/fumig|pest|cockroach|bedbug|termite/.test(value)) return "https://fumigacionpanama.com/wp-content/uploads/2025/08/fumigaciones-panama-control-de-plagas-panama.jpg";
@@ -87,9 +133,9 @@ const CategoryDetail = () => {
     return () => { active = false; };
   }, [slug]);
 
-  const pageTitle = category?.name ? `${category.name} in Nairobi | Concept Cleaning Services` : "Cleaning Services | Concept Cleaning Services";
-  const pageDescription = category?.description?.trim() ||
-    `Explore professional ${category?.name?.toLowerCase() || "cleaning"} services from Concept Cleaning Services across Nairobi and surrounding areas. View available services and request a booking or quotation.`;
+  const seoContent = categorySeoContent(category?.name || "Cleaning");
+  const pageTitle = category?.name ? `${seoContent.title} | Concept Cleaning Services` : "Cleaning Services | Concept Cleaning Services";
+  const pageDescription = category?.description?.trim() || seoContent.description;
   const coverImage = useMemo(() => category ? categoryCoverImage(category.name) : undefined, [category]);
 
   if (loading) return <div className="min-h-[60vh] flex items-center justify-center"><p className="text-muted-foreground">Loading services...</p></div>;
@@ -159,6 +205,23 @@ const CategoryDetail = () => {
               ))}
             </div>
           )}
+        </div>
+      </section>
+      <section className="section-padding bg-muted/30">
+        <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-10">
+          <div>
+            <p className="text-primary text-sm font-semibold uppercase tracking-wider mb-2">Helpful service information</p>
+            <h2 className="text-2xl sm:text-3xl font-bold mb-4">{seoContent.title}</h2>
+            <p className="text-muted-foreground leading-relaxed">{seoContent.detail}</p>
+            <p className="text-muted-foreground leading-relaxed mt-4">Concept Cleaning Services serves Nairobi and selected locations in Kiambu, Kajiado and Machakos. Confirm service availability for your exact location when requesting a quotation.</p>
+          </div>
+          <div className="rounded-2xl border border-border bg-card p-6 sm:p-8">
+            <h2 className="text-xl font-bold mb-4">What to share when requesting a quote</h2>
+            <ul className="space-y-3 text-sm text-muted-foreground list-disc pl-5">
+              {seoContent.checklist.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+            <Button asChild className="mt-6"><Link to="/quote">Request a Quotation <ArrowRight className="w-4 h-4 ml-2" /></Link></Button>
+          </div>
         </div>
       </section>
       <section className="section-padding bg-muted/40"><div className="max-w-3xl mx-auto text-center"><h2 className="text-3xl font-bold mb-3">Need help choosing?</h2><p className="text-muted-foreground mb-6">Tell us what needs cleaning and our team will help you choose the right service.</p><div className="flex flex-wrap justify-center gap-3"><Button asChild><Link to="/booking">Start a Booking</Link></Button><Button asChild variant="outline"><Link to="/contact">Talk to Our Team</Link></Button></div></div></section>
