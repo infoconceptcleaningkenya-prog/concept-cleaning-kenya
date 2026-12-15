@@ -45,7 +45,7 @@ try {
         const url = new URL(anchor.href);
         return url.origin === window.location.origin ? url.pathname : null;
       }));
-    const filteredRoutes = discovered.filter((pathname) => pathname && allowedRoute.test(pathname));
+    const filteredRoutes = discovered.filter((pathname) => pathname && pathname.length <= 180 && allowedRoute.test(pathname));
 
     for (const pathname of filteredRoutes) {
       if (!routes.has(pathname) && routes.size < maxRoutes) {
