@@ -81,6 +81,26 @@ const BlogPost = () => {
           <div className="prose prose-lg max-w-none whitespace-pre-wrap text-foreground leading-relaxed">
             {post.content}
           </div>
+          {post.slug === "car-detailing-service-in-lavington-nairobi" && String(post.content ?? "").trim().split(/\s+/).filter(Boolean).length < 80 && (
+            <section className="mt-8 space-y-5 text-foreground leading-relaxed">
+              <h2 className="text-2xl font-bold">Interior-focused car detailing in Lavington</h2>
+              <p>
+                A vehicle interior collects dust, everyday spills and debris in places that are easy to overlook during a routine clean. A focused interior detail gives attention to the cabin, helping refresh the areas you and your passengers use most.
+              </p>
+              <h2 className="text-xl font-bold">What to consider before booking</h2>
+              <p>
+                The right service depends on the vehicle class, the condition of the interior and the areas that need attention. When requesting a quotation, share your vehicle type, where it is located in Lavington and any particular concerns such as fabric seats, floor mats or accumulated dirt.
+              </p>
+              <p>
+                Concept Cleaning Services can confirm the suitable interior-cleaning scope, appointment availability and quotation before the service is scheduled. Vehicle size and condition may affect the time and work required, so the final details should be agreed with the team in advance.
+              </p>
+              <h2 className="text-xl font-bold">Request a vehicle interior cleaning quotation</h2>
+              <p>
+                If you are in Lavington or a nearby Nairobi neighbourhood, use the contact page to tell us about your vehicle and preferred appointment. We will confirm service availability for your location and explain the next steps.
+              </p>
+              <p><Link to="/contact" className="text-primary underline">Contact Concept Cleaning Services</Link> or explore our <Link to="/services/category/car-interior-cleaning" className="text-primary underline">car interior cleaning options</Link>.</p>
+            </section>
+          )}
         </div>
       </article>
     </div>

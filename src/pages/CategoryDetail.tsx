@@ -133,16 +133,28 @@ const CategoryDetail = () => {
     return () => { active = false; };
   }, [slug]);
 
-  const seoContent = categorySeoContent(category?.name || "Cleaning");
-  const pageTitle = category?.name ? `${seoContent.title} | Concept Cleaning Services` : "Cleaning Services | Concept Cleaning Services";
+  const fallbackCategoryName = slug.split("-").filter(Boolean).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
+  const seoContent = categorySeoContent(category?.name || fallbackCategoryName || "Cleaning");
+  const pageTitle = `${seoContent.title} | Concept Cleaning Services`;
   const pageDescription = category?.description?.trim() || seoContent.description;
+  const canonical = `https://www.conceptcleaningservices.co.ke/services/category/${slug}`;
   const coverImage = useMemo(() => category ? categoryCoverImage(category.name) : undefined, [category]);
 
-  if (loading) return <div className="min-h-[60vh] flex items-center justify-center"><p className="text-muted-foreground">Loading services...</p></div>;
+  if (loading) return (
+    <>
+      <PageHead title={pageTitle} description={pageDescription} canonical={canonical} />
+      <section className="section-padding bg-foreground text-background pt-24 sm:pt-32">
+        <div className="max-w-7xl mx-auto">
+          <p className="text-primary text-sm font-semibold uppercase tracking-[0.18em] mb-3">Concept Cleaning Services</p>
+          <h1 className="text-4xl sm:text-5xl font-extrabold mb-5">{fallbackCategoryName}</h1>
+          <p className="text-background/70 text-lg leading-relaxed max-w-2xl">{pageDescription}</p>
+        </div>
+      </section>
+    </>
+  );
   if (error) return <div className="section-padding text-center"><p className="text-muted-foreground">{error}</p><Button asChild className="mt-5"><Link to="/services">Back to all services</Link></Button></div>;
   if (!category) return <div className="section-padding text-center"><h1 className="text-2xl font-bold mb-3">Category not found</h1><p className="text-muted-foreground mb-5">This category may no longer be available.</p><Button asChild><Link to="/services">Browse all services</Link></Button></div>;
 
-  const canonical = `https://www.conceptcleaningservices.co.ke/services/category/${slug}`;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "ItemList",

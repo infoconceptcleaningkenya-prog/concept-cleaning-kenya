@@ -80,7 +80,7 @@ const Auth = () => {
 
   return (
     <>
-      <PageHead title={mode === "signup" ? "Join the Family — Concept Cleaning" : "Sign In — Concept Cleaning"} description="Secure customer portal for Concept Cleaning Services clients." />
+      <PageHead title={mode === "signup" ? "Join the Family — Concept Cleaning" : "Sign In — Concept Cleaning"} description="Secure customer portal for Concept Cleaning Services clients." noIndex />
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-cream to-background px-4 py-24">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
           <div className="text-center mb-8">

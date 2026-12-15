@@ -1,5 +1,6 @@
 import { CheckCircle, Target, Eye } from "lucide-react";
 import { motion } from "framer-motion";
+import PageHead from "@/components/PageHead";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -8,6 +9,11 @@ const fadeUp = {
 
 const About = () => (
   <div>
+    <PageHead
+      title="About Concept Cleaning Services | Nairobi"
+      description="Meet Concept Cleaning Services, a Nairobi-based team providing premium home, office and specialist cleaning, fumigation and vehicle interior care across Nairobi and surrounding counties."
+      canonical="https://www.conceptcleaningservices.co.ke/about"
+    />
     <section className="section-padding bg-foreground text-background pt-24 sm:pt-32">
       <div className="max-w-7xl mx-auto">
         <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl">

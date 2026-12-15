@@ -59,6 +59,12 @@ const Portfolio = () => {
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl">
             <h1 className="text-4xl sm:text-5xl font-extrabold mb-4">Our <span className="text-primary">Work</span></h1>
             <p className="text-background/60 text-lg">See the difference we make — before and after.</p>
+            <p className="text-background/60 leading-relaxed mt-4">
+              Explore selected cleaning projects completed by Concept Cleaning Services. The gallery highlights visible results from upholstery, carpet, deep-cleaning and vehicle-interior work. Each project is presented with its own before-and-after images where available, helping you understand the type of care involved before requesting a service.
+            </p>
+            <p className="text-background/60 leading-relaxed mt-3">
+              Our team serves Nairobi and selected locations in Kiambu, Kajiado and Machakos. Tell us about your property, furniture or vehicle and we will confirm the appropriate service, availability and quotation for your location.
+            </p>
           </motion.div>
         </div>
       </section>

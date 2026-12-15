@@ -53,7 +53,7 @@ const ServiceDetail = () => {
         if (inactive?.category) navigate(`/services/category/${slugify(inactive.category)}`, { replace: true });
       }
       if (!data && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(slug)) {
-        const legacy = await supabase.from("services").select("*").eq("id", slug).maybeSingle();
+        const legacy = await supabase.from("services").select("*").eq("id", slug).eq("is_active", true).maybeSingle();
         data = legacy.data;
         if (data?.slug) navigate(`/services/${data.slug}`, { replace: true });
       }
@@ -72,7 +72,27 @@ const ServiceDetail = () => {
     load();
   }, [slug]);
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center"><p className="text-muted-foreground">Loading...</p></div>;
+  if (loading) {
+    const fallbackName = slug.split("-").filter(Boolean).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
+    const fallbackTitle = `${fallbackName} in Nairobi | Concept Cleaning Services`;
+    const fallbackDescription = `Explore ${fallbackName.toLowerCase()} from Concept Cleaning Services in Nairobi. Confirm the service scope, availability and quotation with our team.`;
+    return (
+      <>
+        <Helmet>
+          <title>{fallbackTitle}</title>
+          <meta name="description" content={fallbackDescription} />
+          <link rel="canonical" href={`https://www.conceptcleaningservices.co.ke/services/${slug}`} />
+        </Helmet>
+        <section className="section-padding bg-foreground text-background pt-24 sm:pt-32">
+          <div className="max-w-7xl mx-auto">
+            <p className="text-primary text-sm font-medium mb-2">Concept Cleaning Services · Nairobi</p>
+            <h1 className="text-4xl sm:text-5xl font-extrabold mb-4">{fallbackName}</h1>
+            <p className="text-background/70 text-lg leading-relaxed max-w-2xl">{fallbackDescription}</p>
+          </div>
+        </section>
+      </>
+    );
+  }
   if (!service) return <div className="min-h-screen flex items-center justify-center"><p>Service not found.</p></div>;
 
   const jsonLd = {

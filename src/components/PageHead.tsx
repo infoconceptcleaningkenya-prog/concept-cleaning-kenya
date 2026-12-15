@@ -5,12 +5,14 @@ interface PageHeadProps {
   description: string;
   keywords?: string;
   canonical?: string;
+  noIndex?: boolean;
 }
 
-const PageHead = ({ title, description, keywords, canonical }: PageHeadProps) => (
+const PageHead = ({ title, description, keywords, canonical, noIndex = false }: PageHeadProps) => (
   <Helmet>
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noIndex && <meta name="robots" content="noindex, nofollow" />}
     {keywords && <meta name="keywords" content={keywords} />}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
