@@ -5,7 +5,9 @@ import path from "node:path";
 import serverlessChromium from "@sparticuz/chromium";
 import { chromium as playwrightChromium } from "@playwright/test";
 
-const routes = ["/", "/about", "/services", "/packages", "/offers", "/portfolio", "/contact", "/commercial", "/property-care", "/careers", "/shop", "/blog"];
+const seedRoutes = ["/", "/about", "/services", "/packages", "/offers", "/portfolio", "/contact", "/commercial", "/property-care", "/careers", "/shop", "/blog"];
+const allowedRoute = /^\\/(?:packages|blog)\\/[a-z0-9-]+\\/?$|^\\/services\\/(?:category\\/)?[a-z0-9-]+\\/?$/i;
+const maxRoutes = 150;
 const baseUrl = "http://127.0.0.1:4173";
 const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--host", "127.0.0.1", "--port", "4173", "--strictPort"], { stdio: "inherit", env: process.env });
 let browser;
@@ -23,22 +25,51 @@ try {
     : { headless: true };
   browser = await playwrightChromium.launch(launchOptions);
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-  for (const route of routes) {
+  const routes = new Set(seedRoutes);
+  const pending = [...seedRoutes];
+  const processed = new Set();
+
+  while (pending.length) {
+    const route = pending.shift();
+    if (processed.has(route)) continue;
+    processed.add(route);
+
     const response = await page.goto(`${baseUrl}${route}`, { waitUntil: "networkidle", timeout: 60000 });
     if (!response?.ok()) throw new Error(`Prerender failed for ${route}: HTTP ${response?.status() ?? "no response"}`);
     await page.locator("#root").waitFor({ state: "attached", timeout: 15000 });
     await page.waitForFunction(() => { const root = document.querySelector("#root"); return !!root && root.children.length > 0; }, { timeout: 30000 });
     await page.waitForTimeout(1200);
+
+    const discovered = await page.locator("a[href]").evaluateAll((anchors) => anchors
+      .map((anchor) => {
+        const url = new URL(anchor.href);
+        return url.origin === window.location.origin ? url.pathname : null;
+      })
+      .filter((pathname) => pathname && /^\\/(?:packages|blog)\\/[a-z0-9-]+\\/?$|^\\/services\\/(?:category\\/)?[a-z0-9-]+\\/?$/i.test(pathname)));
+
+    for (const pathname of discovered) {
+      if (!routes.has(pathname) && routes.size < maxRoutes) {
+        routes.add(pathname);
+        pending.push(pathname);
+      }
+    }
+
+    const pageTitle = await page.title();
+    const h1 = await page.locator("main h1").first().textContent().catch(() => null);
+    if (!pageTitle || !h1?.trim()) throw new Error(`Missing route-specific title or H1 on ${route}`);
+
     const html = (await page.content())
       // Remove Meta Pixel scripts injected by the prerender browser. The original
       // inline Pixel bootstrap remains and will load scripts for the real visitor domain.
-      .replace(/<script\b[^>]*src=["']https:\/\/connect\.facebook\.net\/signals\/config\/[^"']*["'][^>]*><\/script>/gi, "")
-      .replace(/<script\b[^>]*src=["']https:\/\/connect\.facebook\.net\/en_US\/fbevents\.js[^"']*["'][^>]*><\/script>/gi, "");
+      .replace(/<script\\b[^>]*src=["']https:\\/\\/connect\\.facebook\\.net\\/signals\\/config\\/[^"']*["'][^>]*><\\/script>/gi, "")
+      .replace(/<script\\b[^>]*src=["']https:\\/\\/connect\\.facebook\\.net\\/en_US\\/fbevents\\.js[^"']*["'][^>]*><\\/script>/gi, "");
     const outputDir = route === "/" ? "dist" : path.join("dist", route.slice(1));
     await mkdir(outputDir, { recursive: true });
     await writeFile(path.join(outputDir, "index.html"), html, "utf8");
     console.log(`Prerendered ${route}`);
   }
+
+  console.log(`Prerendered ${processed.size} public routes in total`);
 } catch (error) {
   console.error(error);
   process.exitCode = 1;
