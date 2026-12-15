@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import PageHead from "@/components/PageHead";
 import { fetchWebsiteCatalogue } from "@/lib/website-service-intake";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 const money = (value: unknown) => `KES ${Math.round(Number(value ?? 0)).toLocaleString("en-KE")}`;
 
@@ -81,7 +82,7 @@ const QuoteRequest = () => {
   const servicePrice = Number(selectedService?.price_value ?? 0);
   const customService = selectedService?.price_type === "custom";
 
-  const downloadQuotation = () => {
+  const downloadQuotation = async () => {
     if (!name.trim() || !phone.trim() || !location.trim()) {
       toast.error("Please enter your name, phone number and location.");
       return;
@@ -92,6 +93,34 @@ const QuoteRequest = () => {
     }
     setSubmitting(true);
     try {
+      const quotationLineItems = selectedBundle
+        ? [
+            ...packageLines.map((line) => ({
+              name: line.label,
+              description: [line.description, line.complimentary ? "Complimentary service — KES 0" : "Included in package price"].filter(Boolean).join(" · "),
+              quantity: line.quantity,
+              unitPrice: 0,
+              total: 0,
+            })),
+            { name: `${title} package price`, description: "Total package charge", quantity: 1, unitPrice: packagePrice, total: packagePrice },
+          ]
+        : [{ name: title, description: customService ? "Price subject to assessment and confirmation" : "Indicative service price", quantity: 1, unitPrice: servicePrice, total: servicePrice }];
+      const quotationSubtotal = selectedBundle ? Math.max(normalValue, packagePrice) : servicePrice;
+      const quotationDiscount = selectedBundle ? savings : 0;
+      const { data: savedQuotation, error: quotationError } = await supabase.rpc("create_website_quotation", {
+        p_client_name: name.trim(),
+        p_client_phone: phone.trim(),
+        p_client_location: location.trim(),
+        p_service_name: String(title),
+        p_price: selectedBundle ? packagePrice : servicePrice,
+        p_subtotal: quotationSubtotal,
+        p_discount_amount: quotationDiscount,
+        p_line_items: quotationLineItems,
+      });
+      if (quotationError) throw quotationError;
+      const quotationNumber = (savedQuotation as any)?.quotation_number;
+      if (!quotationNumber) throw new Error("The quotation service did not return a quotation number.");
+
       const pdf = new jsPDF({ unit: "mm", format: "a4" });
       const margin = 17;
       const pageWidth = pdf.internal.pageSize.getWidth();
@@ -113,6 +142,9 @@ const QuoteRequest = () => {
       pdf.setFontSize(11);
       pdf.setFont("helvetica", "bold");
       pdf.text("INDICATIVE QUOTATION", right, y, { align: "right" });
+      pdf.setFontSize(8);
+      pdf.setFont("helvetica", "normal");
+      pdf.text(`Quotation No: ${quotationNumber}`, right, y + 12, { align: "right" });
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(8);
       pdf.setTextColor(100, 100, 100);
@@ -237,9 +269,9 @@ const QuoteRequest = () => {
       pdf.text(pdf.splitTextToSize(disclaimer, right - margin), margin, y);
       pdf.setFontSize(8);
       pdf.text("+254 796 563 741 · www.conceptcleaningservices.co.ke", margin, 287);
-      const filename = `Concept-Quotation-${String(title).replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "service"}.pdf`;
+      const filename = `Concept-${quotationNumber}.pdf`;
       pdf.save(filename);
-      toast.success("Your quotation PDF has been generated.");
+      toast.success(`Quotation ${quotationNumber} has been saved and downloaded.`);
     } catch (err: any) {
       console.error("Quotation PDF generation failed:", err);
       toast.error(err?.message || "We couldn't generate your quotation. Please try again.");
