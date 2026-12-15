@@ -29,7 +29,11 @@ try {
     await page.locator("#root").waitFor({ state: "attached", timeout: 15000 });
     await page.waitForFunction(() => { const root = document.querySelector("#root"); return !!root && root.children.length > 0; }, { timeout: 30000 });
     await page.waitForTimeout(1200);
-    const html = await page.content();
+    const html = (await page.content())
+      // Remove Meta Pixel scripts injected by the prerender browser. The original
+      // inline Pixel bootstrap remains and will load scripts for the real visitor domain.
+      .replace(/<script\\b[^>]*src=["']https:\\/\\/connect\\.facebook\\.net\\/signals\\/config\\/[^"']*["'][^>]*><\\/script>/gi, "")
+      .replace(/<script\\b[^>]*src=["']https:\\/\\/connect\\.facebook\\.net\\/en_US\\/fbevents\\.js[^"']*["'][^>]*><\\/script>/gi, "");
     const outputDir = route === "/" ? "dist" : path.join("dist", route.slice(1));
     await mkdir(outputDir, { recursive: true });
     await writeFile(path.join(outputDir, "index.html"), html, "utf8");
