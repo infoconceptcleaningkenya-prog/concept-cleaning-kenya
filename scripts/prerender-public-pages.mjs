@@ -44,10 +44,10 @@ try {
       .map((anchor) => {
         const url = new URL(anchor.href);
         return url.origin === window.location.origin ? url.pathname : null;
-      })
-      .filter((pathname) => pathname && allowedRoute.test(pathname)));
+      }));
+    const filteredRoutes = discovered.filter((pathname) => pathname && allowedRoute.test(pathname));
 
-    for (const pathname of discovered) {
+    for (const pathname of filteredRoutes) {
       if (!routes.has(pathname) && routes.size < maxRoutes) {
         routes.add(pathname);
         pending.push(pathname);
