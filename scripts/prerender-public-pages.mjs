@@ -9,7 +9,7 @@ const seedRoutes = ["/", "/about", "/services", "/packages", "/offers", "/portfo
 const allowedRoute = /^\/(?:packages|blog)\/[a-z0-9-]+\/?$|^\/services\/(?:category\/)?[a-z0-9-]+\/?$/i;
 const maxRoutes = 150;
 const sitemapXml = await readFile("dist/sitemap.xml", "utf8").catch(() => "");
-const sitemapRoutes = [...sitemapXml.matchAll(/<loc>(.*?)<\\/loc>/g)]
+const sitemapRoutes = [...sitemapXml.matchAll(/<loc>(.*?)<\/loc>/g)]
   .map(([, value]) => {
     try { return new URL(value).pathname; } catch { return null; }
   })
