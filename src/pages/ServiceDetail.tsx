@@ -45,7 +45,8 @@ const ServiceDetail = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const load = async () => {\n      setLoading(true);
+    const load = async () => {
+      setLoading(true);
       let { data } = await supabase.from("services").select("*").eq("slug", slug).eq("is_active", true).maybeSingle();
       if (!data) {
         const { data: inactive } = await supabase.from("services").select("category").eq("slug", slug).eq("is_active", false).maybeSingle();
