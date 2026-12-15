@@ -10,6 +10,15 @@ import { Helmet } from "react-helmet-async";
 const slugify = (value: string) => value.trim().toLowerCase()
   .replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+const fitMetaText = (value: string, maxLength: number) => {
+  const normalized = value.replace(/\\s+/g, " ").trim();
+  if (normalized.length <= maxLength) return normalized;
+  const shortened = normalized.slice(0, maxLength - 1);
+  const lastSpace = shortened.lastIndexOf(" ");
+  const safeEnd = lastSpace >= maxLength * 0.72 ? lastSpace : maxLength - 1;
+  return `${shortened.slice(0, safeEnd).trimEnd()}…`;
+};
+
 const isSiteAssessmentRequired = (s: any) =>
   /pricing after site visit|site assessment/i.test(String(s.description ?? "")) ||
   (s.pricing_model === "fixed" && Number(s.base_price ?? 0) <= 0);
@@ -95,6 +104,23 @@ const ServiceDetail = () => {
   }
   if (!service) return <div className="min-h-screen flex items-center justify-center"><p>Service not found.</p></div>;
 
+  const specificGuidance = slug === "3-seater-sofa"
+    ? {
+        heading: "Before booking a 3-seater sofa clean",
+        text: "Check that the 3-seater listing matches the size of your sofa. When requesting a quotation, share the upholstery material if known, whether the cushions are removable, and any stains or areas that need extra attention. These details help the team confirm whether the selected service is suitable and agree on the scope before the appointment."
+      }
+    : slug === "mattress-cleaning-5x6"
+      ? {
+          heading: "Preparing for 5×6 mattress cleaning",
+          text: "This listing is intended for a 5×6 mattress. If your mattress has different dimensions, use the custom-size option or contact the team before booking. Let us know how many mattresses need attention, whether one or both sides require cleaning, and any stains or condition concerns so the service scope can be confirmed in advance."
+        }
+      : slug === "office-cleaning-medium"
+        ? {
+            heading: "Planning medium office cleaning",
+            text: "A medium workplace can have different layouts and cleaning needs. Share the approximate floor area, number of work areas, washrooms, kitchen or shared spaces, and whether you need a one-off visit or a recurring schedule. This service is confirmed after a site assessment so the team can agree on the premises, frequency and scope before confirming the price."
+          }
+        : null;
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Service",
@@ -114,10 +140,10 @@ const ServiceDetail = () => {
   return (
     <>
       <Helmet>
-        <title>{service.meta_title || `${service.name} | Concept Cleaning Services`}</title>
-        <meta name="description" content={(service.meta_description || `Book ${service.name.toLowerCase()} in Nairobi with Concept Cleaning Services. ${service.description || "Request a tailored quotation for your property or item."}`).slice(0, 160)} />
+        <title>{fitMetaText(service.meta_title || `${service.name} | Concept Cleaning Services`, 60)}</title>
+        <meta name="description" content={fitMetaText(service.meta_description || `Book ${service.name.toLowerCase()} in Nairobi with Concept Cleaning Services. ${service.description || "Request a tailored quotation for your property or item."}`, 160)} />
         {service.keywords && <meta name="keywords" content={service.keywords} />}
-        <meta property="og:title" content={service.meta_title || service.name} />
+        <meta property="og:title" content={fitMetaText(service.meta_title || service.name, 60)} />
         <meta property="og:description" content={(service.meta_description || service.description || `Professional ${service.name.toLowerCase()} in Nairobi. Request a quotation from Concept Cleaning Services.`).slice(0, 200)} />
         <link rel="canonical" href={`https://www.conceptcleaningservices.co.ke/services/${service.slug}`} />
         <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
@@ -171,6 +197,12 @@ const ServiceDetail = () => {
               {isSiteAssessmentRequired(service) && <p className="text-sm font-medium text-primary mt-4">This service is priced after a site assessment; no fixed price is confirmed here.</p>}
             </div>
           </div>
+          {specificGuidance && (
+            <div className="max-w-5xl mx-auto mt-10 rounded-2xl border border-border bg-card p-6 sm:p-8">
+              <h2 className="text-xl sm:text-2xl font-bold mb-3">{specificGuidance.heading}</h2>
+              <p className="text-muted-foreground leading-relaxed">{specificGuidance.text}</p>
+            </div>
+          )}
         </section>
 
         {relatedWork.length > 0 && (
