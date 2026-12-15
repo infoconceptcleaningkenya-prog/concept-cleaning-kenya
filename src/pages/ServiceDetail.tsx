@@ -7,11 +7,34 @@ import { ArrowRight, FileText, MessageCircle } from "lucide-react";
 import { whatsappLink } from "@/lib/whatsapp";
 import { Helmet } from "react-helmet-async";
 
+const slugify = (value: string) => value.trim().toLowerCase()
+  .replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+const isSiteAssessmentRequired = (s: any) =>
+  /pricing after site visit|site assessment/i.test(String(s.description ?? "")) ||
+  (s.pricing_model === "fixed" && Number(s.base_price ?? 0) <= 0);
+
 const formatPrice = (s: any) => {
-  if (s.price_type === "custom") return "Custom Quote";
-  if (s.price_type === "per_sqm") return `KES ${Number(s.price_value).toLocaleString()}/sqm`;
-  if (s.price_type === "range") return `KES ${Number(s.price_value).toLocaleString()} – ${s.price_max ? Number(s.price_max).toLocaleString() : "..."}`;
-  return `From KES ${Number(s.price_value).toLocaleString()}`;
+  const model = s.pricing_model ?? s.price_type;
+  const amount = Number(s.base_price ?? s.price_value ?? 0);
+  const maximum = Number(s.price_max ?? s.max_price ?? 0);
+  if (isSiteAssessmentRequired(s)) return "Price confirmed after site assessment";
+  if (model === "custom" || amount <= 0) return "Request a Quote";
+  if (model === "per_sqm") return `KES ${amount.toLocaleString()} / sqm`;
+  if (model === "per_unit") return `KES ${amount.toLocaleString()} / ${s.pricing_unit || "unit"}`;
+  if (model === "range" && maximum > amount) return `KES ${amount.toLocaleString()} – ${maximum.toLocaleString()}`;
+  if (model === "variation") return `From KES ${amount.toLocaleString()}`;
+  return `KES ${amount.toLocaleString()}`;
+};
+
+const categoryGuidance = (category: string) => {
+  const value = category.toLowerCase();
+  if (value.includes("commercial")) return { heading: "Commercial cleaning planned around your premises", text: "Office and commercial cleaning requirements vary with floor area, occupancy, washrooms, floor finishes and cleaning frequency. For services marked for a site visit, the team confirms the scope and price after assessing the premises." };
+  if (value.includes("deep")) return { heading: "A detailed clean for the property you occupy", text: "Deep-cleaning requirements depend on the property layout, number of rooms, bathrooms, kitchen condition and the level of build-up. Share the property type and priority areas when requesting a quotation so the team can confirm the right scope." };
+  if (value.includes("sofa") || value.includes("upholstery") || value.includes("mattress")) return { heading: "Care for upholstered furniture and sleeping surfaces", text: "Upholstery and mattress cleaning is selected by item type, size and quantity. Tell us the number of seats or mattress dimensions, the fabric or material where known, and any stains or areas of concern so we can confirm the service details." };
+  if (value.includes("carpet") || value.includes("rug")) return { heading: "Carpet and rug cleaning for your space", text: "The appropriate cleaning arrangement depends on carpet dimensions, material and whether the item can be collected or needs on-site attention. Share the carpet size and location when requesting a quote; collection and delivery availability should be confirmed for your area." };
+  if (value.includes("fumigation") || value.includes("pest")) return { heading: "Targeted pest management for homes and workplaces", text: "The treatment plan depends on the pest involved, the size and use of the property, and the areas affected. Our team confirms preparation instructions, treatment method and any access or re-entry guidance before the appointment." };
+  return { heading: "Service details and quotation", text: "The final scope depends on the item or property, its condition and the quantity involved. Share these details with our team so we can confirm availability, the appropriate service and the quotation before scheduling." };
 };
 
 const ServiceDetail = () => {
@@ -22,8 +45,12 @@ const ServiceDetail = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const load = async () => {
-      let { data } = await supabase.from("services").select("*").eq("slug", slug).maybeSingle();
+    const load = async () => {\n      setLoading(true);
+      let { data } = await supabase.from("services").select("*").eq("slug", slug).eq("is_active", true).maybeSingle();
+      if (!data) {
+        const { data: inactive } = await supabase.from("services").select("category").eq("slug", slug).eq("is_active", false).maybeSingle();
+        if (inactive?.category) navigate(`/services/category/${slugify(inactive.category)}`, { replace: true });
+      }
       if (!data && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(slug)) {
         const legacy = await supabase.from("services").select("*").eq("id", slug).maybeSingle();
         data = legacy.data;
@@ -58,21 +85,19 @@ const ServiceDetail = () => {
       "telephone": "+254796563741",
       "areaServed": ["Nairobi", "Kiambu", "Kajiado", "Machakos"],
     },
-    "offers": service.price_type !== "custom" ? {
-      "@type": "Offer",
-      "priceCurrency": "KES",
-      "price": service.price_value,
-    } : undefined,
+    ...( !isSiteAssessmentRequired(service) && service.pricing_model !== "custom" && Number(service.base_price ?? service.price_value ?? 0) > 0 ? {
+      "offers": { "@type": "Offer", "priceCurrency": "KES", "price": Number(service.base_price ?? service.price_value) },
+    } : {}),
   };
 
   return (
     <>
       <Helmet>
         <title>{service.meta_title || `${service.name} | Concept Cleaning Services`}</title>
-        <meta name="description" content={service.meta_description || service.description} />
+        <meta name="description" content={(service.meta_description || `Book ${service.name.toLowerCase()} in Nairobi with Concept Cleaning Services. ${service.description || "Request a tailored quotation for your property or item."}`).slice(0, 160)} />
         {service.keywords && <meta name="keywords" content={service.keywords} />}
         <meta property="og:title" content={service.meta_title || service.name} />
-        <meta property="og:description" content={service.meta_description || service.description} />
+        <meta property="og:description" content={(service.meta_description || service.description || `Professional ${service.name.toLowerCase()} in Nairobi. Request a quotation from Concept Cleaning Services.`).slice(0, 200)} />
         <link rel="canonical" href={`https://www.conceptcleaningservices.co.ke/services/${service.slug}`} />
         <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       </Helmet>
@@ -103,6 +128,27 @@ const ServiceDetail = () => {
                 </Button>
               </div>
             </motion.div>
+          </div>
+        </section>
+
+        <section className="section-padding">
+          <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-10">
+            <div>
+              <p className="text-primary text-sm font-semibold uppercase tracking-wider mb-2">About this service</p>
+              <h2 className="text-2xl sm:text-3xl font-bold mb-4">{categoryGuidance(String(service.category ?? "")).heading}</h2>
+              <p className="text-muted-foreground leading-relaxed mb-4">{categoryGuidance(String(service.category ?? "")).text}</p>
+              {service.description && <p className="text-muted-foreground leading-relaxed">{service.description}</p>}
+            </div>
+            <div className="rounded-2xl border border-border bg-card p-6 sm:p-8">
+              <h2 className="text-xl font-bold mb-4">Planning your service</h2>
+              <ol className="space-y-3 text-sm text-muted-foreground list-decimal pl-5">
+                <li>Choose the service and share the property, item size or quantity.</li>
+                <li>Our team confirms the service scope, availability and any site-assessment needs.</li>
+                <li>Review the quotation and agree on a suitable appointment.</li>
+              </ol>
+              <p className="text-sm text-muted-foreground mt-5">We serve Nairobi and selected locations in Kiambu, Kajiado and Machakos. Confirm availability for your exact location when requesting a quote.</p>
+              {isSiteAssessmentRequired(service) && <p className="text-sm font-medium text-primary mt-4">This service is priced after a site assessment; no fixed price is confirmed here.</p>}
+            </div>
           </div>
         </section>
 
