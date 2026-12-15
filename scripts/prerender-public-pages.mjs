@@ -67,10 +67,11 @@ try {
 
     const pageTitle = await page.title();
     const h1 = await page.locator("main h1").first().textContent().catch(() => null);
-    const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
+    const canonicalLinks = await page.locator('link[rel="canonical"]').evaluateAll((links) => links.map((link) => link.href));
+    const canonical = canonicalLinks[canonicalLinks.length - 1];
     if (!pageTitle || !h1?.trim()) throw new Error(`Missing route-specific title or H1 on ${route}`);
-    if (!canonical || !canonical.startsWith("https://www.conceptcleaningservices.co.ke/")) {
-      throw new Error(`Missing or incorrect production canonical on ${route}: ${canonical ?? "none"}`);
+    if (canonicalLinks.length !== 1 || !canonical?.startsWith("https://www.conceptcleaningservices.co.ke/")) {
+      throw new Error(`Missing, duplicate or incorrect production canonical on ${route}: ${canonicalLinks.join(", ") || "none"}`);
     }
 
     const html = (await page.content())
