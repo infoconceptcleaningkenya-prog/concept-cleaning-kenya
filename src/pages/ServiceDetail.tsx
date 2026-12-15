@@ -85,11 +85,18 @@ const ServiceDetail = () => {
     const fallbackName = slug.split("-").filter(Boolean).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
     const fallbackTitle = `${fallbackName} in Nairobi | Concept Cleaning Services`;
     const fallbackDescription = `Explore ${fallbackName.toLowerCase()} from Concept Cleaning Services in Nairobi. Confirm the service scope, availability and quotation with our team.`;
+    const fallbackGuidance = slug === "3-seater-sofa"
+      ? { heading: "Before booking a 3-seater sofa clean", text: "Check that the 3-seater listing matches the size of your sofa. Share the upholstery material if known, whether the cushions are removable, and any stains or areas that need extra attention. These details help the team confirm suitability and agree on the scope before the appointment." }
+      : slug === "mattress-cleaning-5x6"
+        ? { heading: "Preparing for 5×6 mattress cleaning", text: "This listing is intended for a 5×6 mattress. If your mattress has different dimensions, use the custom-size option or contact the team before booking. Share the number of mattresses, whether one or both sides need attention, and any stains or condition concerns." }
+        : slug === "office-cleaning-medium" || slug === "office-cleaning-small"
+          ? { heading: "Planning office cleaning", text: "Office cleaning requirements depend on floor area, layout, workstations, washrooms, shared spaces and the cleaning frequency you need. Share the approximate size of the premises, the areas to be included and whether you need a one-off visit or a recurring schedule. The team confirms the scope and price after a site assessment." }
+          : null;
     return (
       <>
         <Helmet>
-          <title>{fallbackTitle}</title>
-          <meta name="description" content={fallbackDescription} />
+          <title>{fitMetaText(fallbackTitle, 60)}</title>
+          <meta name="description" content={fitMetaText(fallbackDescription, 160)} />
           <link rel="canonical" href={`https://www.conceptcleaningservices.co.ke/services/${slug}`} />
         </Helmet>
         <section className="section-padding bg-foreground text-background pt-24 sm:pt-32">
@@ -99,6 +106,14 @@ const ServiceDetail = () => {
             <p className="text-background/70 text-lg leading-relaxed max-w-2xl">{fallbackDescription}</p>
           </div>
         </section>
+        {fallbackGuidance && (
+          <section className="section-padding">
+            <div className="max-w-5xl mx-auto rounded-2xl border border-border bg-card p-6 sm:p-8">
+              <h2 className="text-xl sm:text-2xl font-bold mb-3">{fallbackGuidance.heading}</h2>
+              <p className="text-muted-foreground leading-relaxed">{fallbackGuidance.text}</p>
+            </div>
+          </section>
+        )}
       </>
     );
   }
