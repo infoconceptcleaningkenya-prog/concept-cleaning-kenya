@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import serverlessChromium from "@sparticuz/chromium";
 import { chromium as playwrightChromium } from "@playwright/test";
@@ -9,6 +9,8 @@ const seedRoutes = ["/", "/about", "/services", "/packages", "/offers", "/portfo
 const allowedRoute = /^\/(?:packages|blog)\/[a-z0-9-]+\/?$|^\/services\/(?:category\/)?[a-z0-9-]+\/?$/i;
 const maxRoutes = 150;
 const baseUrl = "http://127.0.0.1:4173";
+const appShellHtml = await readFile("dist/index.html", "utf8");
+await writeFile("dist/app-shell.html", appShellHtml, "utf8");
 const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--host", "127.0.0.1", "--port", "4173", "--strictPort"], { stdio: "inherit", env: process.env });
 let browser;
 
