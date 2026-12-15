@@ -22,6 +22,15 @@ const QuoteRequest = () => {
   const [location, setLocation] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [quotationPdfUrl, setQuotationPdfUrl] = useState("");
+  const [quotationFilename, setQuotationFilename] = useState("");
+  const [savedQuotationNumber, setSavedQuotationNumber] = useState("");
+
+  useEffect(() => {
+    return () => {
+      if (quotationPdfUrl) URL.revokeObjectURL(quotationPdfUrl);
+    };
+  }, [quotationPdfUrl]);
 
   const packageId = params.get("package");
   const serviceId = params.get("serviceId");
@@ -270,8 +279,13 @@ const QuoteRequest = () => {
       pdf.setFontSize(8);
       pdf.text("+254 796 563 741 · www.conceptcleaningservices.co.ke", margin, 287);
       const filename = `Concept-${quotationNumber}.pdf`;
+      const pdfBlob = pdf.output("blob");
+      const pdfUrl = URL.createObjectURL(pdfBlob);
+      setQuotationPdfUrl(pdfUrl);
+      setQuotationFilename(filename);
+      setSavedQuotationNumber(String(quotationNumber));
       pdf.save(filename);
-      toast.success(`Quotation ${quotationNumber} has been saved and downloaded.`);
+      toast.success(`Quotation ${quotationNumber} is ready to view and download.`);
     } catch (err: any) {
       console.error("Quotation PDF generation failed:", err);
       toast.error(err?.message || "We couldn't generate your quotation. Please try again.");
@@ -330,6 +344,28 @@ const QuoteRequest = () => {
               )}
             </div>
           </section>
+          {quotationPdfUrl && (
+            <section className="mt-6 overflow-hidden rounded-3xl border border-gold/20 bg-card shadow-lg" aria-live="polite">
+              <div className="flex flex-col gap-3 border-b border-border p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-gold">Quotation generated successfully</p>
+                  <h2 className="mt-1 text-lg font-bold text-primary">Quotation {savedQuotationNumber}</h2>
+                  <p className="text-sm text-muted-foreground">Your PDF is ready. You can view it below or download a copy.</p>
+                </div>
+                <a href={quotationPdfUrl} download={quotationFilename} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90">
+                  <Download className="h-4 w-4" /> Download PDF
+                </a>
+              </div>
+              <div className="bg-muted/30 p-2 sm:p-4">
+                <iframe
+                  title={`Quotation ${savedQuotationNumber} PDF preview`}
+                  src={quotationPdfUrl}
+                  className="h-[70vh] min-h-[480px] w-full rounded-xl border border-border bg-white"
+                />
+                <p className="px-2 pt-3 text-center text-xs text-muted-foreground">If your phone does not display the preview, use Download PDF above to open it in your PDF reader.</p>
+              </div>
+            </section>
+          )}
         </div>
       </main>
     </>
