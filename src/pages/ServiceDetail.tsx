@@ -11,7 +11,7 @@ const slugify = (value: string) => value.trim().toLowerCase()
   .replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 const fitMetaText = (value: string, maxLength: number) => {
-  const normalized = value.replace(/\\s+/g, " ").trim();
+  const normalized = value.replace(/\s+/g, " ").trim();
   if (normalized.length <= maxLength) return normalized;
   const shortened = normalized.slice(0, maxLength - 1);
   const lastSpace = shortened.lastIndexOf(" ");
