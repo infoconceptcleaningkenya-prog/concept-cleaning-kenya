@@ -1,4 +1,11 @@
 {
+  "redirects": [
+    {
+      "source": "/service/:slug",
+      "destination": "/services/:slug",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/((?!.*\\.).*)",
