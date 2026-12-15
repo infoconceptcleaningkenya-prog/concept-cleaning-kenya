@@ -49,7 +49,15 @@ const BlogPost = () => {
     <div>
       <PageHead
         title={post.meta_title || `${post.title} | Concept Cleaning Blog`}
-        description={post.meta_description || post.excerpt || post.title}
+        description={
+          String(post.meta_description ?? "").trim().length >= 70
+            ? post.meta_description
+            : String(post.excerpt ?? "").trim().length >= 70
+              ? post.excerpt
+              : post.slug === "car-detailing-service-in-lavington-nairobi"
+                ? "Learn about interior car detailing in Lavington, what vehicle details to share and how to request a tailored cleaning quotation."
+                : `Read practical cleaning guidance from Concept Cleaning Services in Nairobi: ${post.title}. Contact our team for service advice.`
+        }
         keywords={post.keywords}
         canonical={`https://www.conceptcleaningservices.co.ke/blog/${post.slug}`}
       />
