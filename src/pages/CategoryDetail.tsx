@@ -148,7 +148,7 @@ const CategoryDetail = () => {
         <div className="max-w-7xl mx-auto">
           <p className="text-primary text-sm font-semibold uppercase tracking-[0.18em] mb-3">Concept Cleaning Services</p>
           <h1 className="text-4xl sm:text-5xl font-extrabold mb-5">{fallbackCategoryName}</h1>
-          <p className="text-background/70 text-lg leading-relaxed max-w-2xl">{pageDescription}</p>
+          <p className="text-white/90 text-lg leading-relaxed max-w-2xl">{pageDescription}</p>
         </div>
       </section>
     </>
@@ -175,14 +175,14 @@ const CategoryDetail = () => {
         {coverImage && <img src={coverImage} alt="" className="absolute inset-0 w-full h-full object-cover opacity-20" />}
         <div className="absolute inset-0 bg-gradient-to-r from-foreground via-foreground/95 to-foreground/70" />
         <div className="relative max-w-7xl mx-auto">
-          <Link to="/services" className="inline-flex items-center gap-2 text-sm text-background/65 hover:text-primary mb-7"><ArrowLeft className="w-4 h-4" /> All cleaning categories</Link>
+          <Link to="/services" className="inline-flex items-center gap-2 text-sm text-white/85 hover:text-gold mb-7"><ArrowLeft className="w-4 h-4" /> All cleaning categories</Link>
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} className="max-w-3xl">
             <p className="text-primary text-sm font-semibold uppercase tracking-[0.18em] mb-3">Concept Cleaning Services</p>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold mb-5">{category.name.trim()}</h1>
-            <p className="text-background/70 text-lg leading-relaxed max-w-2xl">{pageDescription}</p>
+            <p className="text-white/90 text-lg leading-relaxed max-w-2xl">{pageDescription}</p>
             <div className="flex flex-wrap gap-3 mt-8">
               <Button asChild size="lg"><Link to={services.length ? `/booking?service=${encodeURIComponent(services[0].name)}` : "/booking"}>Book a Service <ArrowRight className="w-4 h-4 ml-2" /></Link></Button>
-              <Button asChild size="lg" variant="outline" className="border-background/30 text-background hover:bg-background/10"><Link to="/quote">Request a Quotation</Link></Button>
+              <Button asChild size="lg" variant="outline" className="border-white/50 text-white hover:bg-white/10"><Link to="/quote">Request a Quotation</Link></Button>
             </div>
           </motion.div>
         </div>

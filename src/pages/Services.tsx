@@ -90,12 +90,12 @@ const Services = () => {
         keywords="cleaning services Nairobi, cleaning categories Kenya, sofa cleaning, carpet cleaning, mattress cleaning, deep cleaning, fumigation"
         canonical="https://www.conceptcleaningservices.co.ke/services"
       />
-      <section className="section-padding bg-foreground text-background pt-24 sm:pt-32">
+      <section className="section-padding bg-foreground text-background pt-32 sm:pt-40">
         <div className="max-w-7xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} className="max-w-3xl">
-            <p className="text-primary text-sm font-semibold uppercase tracking-[0.18em] mb-3">Find the right solution</p>
-            <h1 className="text-4xl sm:text-5xl font-extrabold mb-4">Explore Our <span className="text-primary">Cleaning Services</span></h1>
-            <p className="text-background/65 text-lg leading-relaxed">Browse our services by category and discover the right professional cleaning solution for your home, vehicle or workplace.</p>
+            <p className="text-gold text-sm font-semibold uppercase tracking-[0.18em] mb-3">Find the right solution</p>
+            <h1 className="text-white text-4xl sm:text-5xl font-extrabold mb-4">Explore Our <span className="text-primary">Cleaning Services</span></h1>
+            <p className="text-white/90 text-lg leading-relaxed">Browse our services by category and discover the right professional cleaning solution for your home, vehicle or workplace.</p>
           </motion.div>
         </div>
       </section>

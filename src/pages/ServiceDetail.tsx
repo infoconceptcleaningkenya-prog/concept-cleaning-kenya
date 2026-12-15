@@ -103,7 +103,7 @@ const ServiceDetail = () => {
           <div className="max-w-7xl mx-auto">
             <p className="text-primary text-sm font-medium mb-2">Concept Cleaning Services · Nairobi</p>
             <h1 className="text-4xl sm:text-5xl font-extrabold mb-4">{fallbackName}</h1>
-            <p className="text-background/70 text-lg leading-relaxed max-w-2xl">{fallbackDescription}</p>
+            <p className="text-white/90 text-lg leading-relaxed max-w-2xl">{fallbackDescription}</p>
           </div>
         </section>
         {fallbackGuidance && (
@@ -171,14 +171,14 @@ const ServiceDetail = () => {
               <p className="text-primary text-sm font-medium mb-2">{service.category}</p>
               <h1 className="text-4xl sm:text-5xl font-extrabold mb-4">{service.name}</h1>
               <p className="text-3xl font-bold text-primary mb-4">{formatPrice(service)}</p>
-              <p className="text-background/60 text-lg leading-relaxed mb-8">{service.description}</p>
+              <p className="text-white/90 text-lg leading-relaxed mb-8">{service.description}</p>
               <div className="flex flex-col sm:flex-row gap-3">
                 <Button asChild size="lg">
                   <Link to={`/booking?service=${encodeURIComponent(service.name)}`}>
                     Book This Service <ArrowRight className="w-4 h-4 ml-2" />
                   </Link>
                 </Button>
-                <Button asChild size="lg" variant="outline" className="border-gold/60 text-background hover:bg-background/10">
+                <Button asChild size="lg" variant="outline" className="border-gold/60 text-white hover:bg-white/10">
                   <Link to={`/quote?serviceId=${encodeURIComponent(service.id)}&service=${encodeURIComponent(service.name)}`}>
                     <FileText className="w-4 h-4 mr-2" /> Generate Quote
                   </Link>
