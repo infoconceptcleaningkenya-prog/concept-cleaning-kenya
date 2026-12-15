@@ -130,154 +130,295 @@ const QuoteRequest = () => {
       const quotationNumber = (savedQuotation as any)?.quotation_number;
       if (!quotationNumber) throw new Error("The quotation service did not return a quotation number.");
 
+      // Match the ERP quotation PDF's charcoal, ivory and champagne layout.
       const pdf = new jsPDF({ unit: "mm", format: "a4" });
-      const margin = 17;
       const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 16;
+      const tableWidth = pageWidth - margin * 2;
       const right = pageWidth - margin;
-      let y = 20;
+      const C = {
+        charcoal: [43, 43, 40] as [number, number, number],
+        champagne: [190, 158, 105] as [number, number, number],
+        ink: [48, 47, 43] as [number, number, number],
+        muted: [119, 114, 103] as [number, number, number],
+        ivory: [248, 246, 240] as [number, number, number],
+        zebra: [250, 249, 246] as [number, number, number],
+        border: [229, 224, 213] as [number, number, number],
+        white: [255, 255, 255] as [number, number, number],
+      };
+      const moneyPdf = (amount: number) => Number(amount || 0).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const setText = (rgb: [number, number, number]) => pdf.setTextColor(rgb[0], rgb[1], rgb[2]);
+      const setFill = (rgb: [number, number, number]) => pdf.setFillColor(rgb[0], rgb[1], rgb[2]);
+      const setDraw = (rgb: [number, number, number]) => pdf.setDrawColor(rgb[0], rgb[1], rgb[2]);
       const ensureSpace = (height: number) => {
-        if (y + height <= 275) return;
+        if (y + height <= pageHeight - 35) return;
         pdf.addPage();
         y = 20;
       };
-      pdf.setFont("helvetica", "bold");
-      pdf.setFontSize(17);
-      pdf.setTextColor(15, 38, 61);
-      pdf.text("CONCEPT CLEANING SERVICES", margin, y);
-      pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(8.5);
-      pdf.setTextColor(130, 103, 57);
-      pdf.text("PROFESSIONAL CLEANING · FUMIGATION · PROPERTY CARE", margin, y + 7);
-      pdf.setFontSize(11);
-      pdf.setFont("helvetica", "bold");
-      pdf.text("INDICATIVE QUOTATION", right, y, { align: "right" });
-      pdf.setFontSize(8);
-      pdf.setFont("helvetica", "normal");
-      pdf.text(`Quotation No: ${quotationNumber}`, right, y + 12, { align: "right" });
-      pdf.setFont("helvetica", "normal");
-      pdf.setFontSize(8);
-      pdf.setTextColor(100, 100, 100);
-      pdf.text(`Prepared: ${new Date().toLocaleDateString("en-KE")}`, right, y + 7, { align: "right" });
-      y += 17;
-      pdf.setDrawColor(205, 180, 130);
-      pdf.line(margin, y, right, y);
-      y += 10;
+      let y = 12;
 
+      // ERP header: ivory corner wash, champagne top rule, logo tile and company details.
+      setFill(C.ivory);
+      pdf.triangle(0, 0, 92, 0, 0, 38, "F");
+      setFill(C.champagne);
+      pdf.rect(0, 0, pageWidth, 2, "F");
+      setDraw(C.charcoal);
+      pdf.setLineWidth(0.6);
+      pdf.roundedRect(margin, y, 22, 22, 2, 2, "S");
+      setText(C.charcoal);
       pdf.setFont("helvetica", "bold");
-      pdf.setFontSize(10);
-      pdf.setTextColor(25, 40, 55);
-      pdf.text("CUSTOMER DETAILS", margin, y);
-      y += 7;
-      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(11);
+      pdf.text("CCS", margin + 11, y + 13.5, { align: "center" });
+      pdf.setFontSize(13);
+      pdf.text("CONCEPT CLEANING SERVICES", margin + 28, y + 8);
+      pdf.setFont("helvetica", "italic");
+      pdf.setFontSize(7.5);
+      setText(C.muted);
+      pdf.text("Spotless Spaces. Healthier Living.", margin + 28, y + 13);
+      pdf.setFont("helvetica", "bold");
       pdf.setFontSize(9);
-      pdf.text(`Name: ${name.trim()}`, margin, y);
-      y += 6;
-      pdf.text(`Phone: ${phone.trim()}`, margin, y);
-      y += 6;
-      pdf.text(`Location: ${location.trim()}`, margin, y);
-      y += 11;
-
-      pdf.setFont("helvetica", "bold");
-      pdf.setFontSize(11);
-      pdf.text(selectedBundle ? "SELECTED PACKAGE & INCLUSIONS" : "SELECTED SERVICE", margin, y);
-      y += 7;
-      pdf.setFontSize(10);
-      pdf.text(String(title), margin, y);
-      y += 8;
-
-      if (selectedBundle && packageLines.length) {
-        pdf.setFillColor(243, 245, 247);
-        pdf.rect(margin, y - 4, right - margin, 8, "F");
-        pdf.setFont("helvetica", "bold");
-        pdf.setFontSize(7.5);
-        pdf.setTextColor(80, 88, 96);
-        pdf.text("SERVICE / INCLUSION", margin + 2, y + 1);
-        pdf.text("QTY", 116, y + 1, { align: "right" });
-        pdf.text("NORMAL VALUE", 151, y + 1, { align: "right" });
-        pdf.text("CUSTOMER CHARGE", right - 2, y + 1, { align: "right" });
-        y += 10;
-        packageLines.forEach((line, index) => {
-          ensureSpace(13);
-          pdf.setFont("helvetica", "bold");
-          pdf.setFontSize(8.5);
-          pdf.setTextColor(line.complimentary ? 15 : 30, line.complimentary ? 130 : 40, line.complimentary ? 85 : 50);
-          pdf.text(`${index + 1}. ${line.label}${line.complimentary ? " · COMPLIMENTARY" : ""}`, margin + 2, y);
-          pdf.setFont("helvetica", "normal");
-          pdf.setTextColor(45, 50, 55);
-          pdf.text(String(line.quantity), 116, y, { align: "right" });
-          pdf.text(line.normalValue > 0 ? money(line.normalValue) : "Value pending", 151, y, { align: "right" });
-          pdf.setFont("helvetica", "bold");
-          pdf.setTextColor(line.complimentary ? 15 : 45, line.complimentary ? 130 : 50, line.complimentary ? 85 : 55);
-          pdf.text(line.complimentary ? "FREE · KES 0" : "Included in package", right - 2, y, { align: "right" });
-          y += 6;
-          if (line.description) {
-            pdf.setFont("helvetica", "normal");
-            pdf.setFontSize(7.5);
-            pdf.setTextColor(110, 110, 110);
-            const details = pdf.splitTextToSize(String(line.description), 100);
-            pdf.text(details, margin + 4, y);
-            y += details.length * 3.5;
-          }
-          pdf.setDrawColor(230, 232, 234);
-          pdf.line(margin, y, right, y);
-          y += 4;
-        });
-        ensureSpace(45);
-        y += 3;
-        pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(9);
-        pdf.setTextColor(70, 75, 80);
-        pdf.text("Total normal value of package inclusions", margin + 45, y);
-        pdf.text(money(normalValue), right, y, { align: "right" });
-        y += 7;
-        pdf.text("Package price", margin + 45, y);
-        pdf.text(money(packagePrice), right, y, { align: "right" });
-        y += 8;
-        pdf.setFont("helvetica", "bold");
-        pdf.setTextColor(15, 130, 85);
-        pdf.text("TOTAL CUSTOMER SAVING", margin + 45, y);
-        pdf.text(money(savings), right, y, { align: "right" });
-        y += 8;
-        pdf.setFontSize(12);
-        pdf.setTextColor(15, 38, 61);
-        pdf.text("PACKAGE PRICE TO PAY", margin + 45, y);
-        pdf.text(money(packagePrice), right, y, { align: "right" });
-      } else {
-        pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(9);
-        pdf.setTextColor(45, 50, 55);
-        pdf.text(customService ? "Price: Subject to assessment and confirmation" : `Indicative price: ${money(servicePrice)}`, margin, y);
-        y += 10;
-      }
-
-      if (packageNotes) {
-        ensureSpace(24);
-        y += 7;
-        pdf.setFont("helvetica", "bold");
-        pdf.setFontSize(9);
-        pdf.setTextColor(25, 40, 55);
-        pdf.text("CUSTOMISATION / SCOPE NOTES", margin, y);
-        y += 5;
-        pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(8);
-        pdf.setTextColor(70, 75, 80);
-        const notes = pdf.splitTextToSize(packageNotes, right - margin);
-        pdf.text(notes, margin, y);
-        y += notes.length * 4;
-      }
-
-      ensureSpace(24);
-      y += 10;
-      pdf.setDrawColor(220, 220, 220);
-      pdf.line(margin, y, right, y);
-      y += 6;
+      setText(C.charcoal);
+      pdf.text("CONCEPT CLEANING SERVICES", right, y + 2, { align: "right" });
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(7.5);
-      pdf.setTextColor(100, 105, 110);
-      const disclaimer = "This is an indicative quotation based on the selected website package or service. Complimentary services are charged at KES 0. Final scope and price may be confirmed with the client where property size, condition or custom requirements affect delivery. This document is not a booking confirmation.";
-      pdf.text(pdf.splitTextToSize(disclaimer, right - margin), margin, y);
+      setText(C.ink);
+      ["Nairobi, Kenya", "+254 796 563 741", "info.conceptcleaningkenya@gmail.com", "www.conceptcleaningservices.co.ke"].forEach((line, index) => {
+        pdf.text(line, right, y + 7 + index * 3.8, { align: "right" });
+      });
+      y += 30;
+      setDraw(C.border);
+      pdf.setLineWidth(0.3);
+      pdf.line(margin, y, right, y);
+      y += 8;
+
+      // Prepared-for block and quotation title, following the ERP document hierarchy.
+      pdf.setFont("helvetica", "bold");
       pdf.setFontSize(8);
-      pdf.text("+254 796 563 741 · www.conceptcleaningservices.co.ke", margin, 287);
+      setText(C.champagne);
+      pdf.text("PREPARED FOR", margin, y);
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(10);
+      setText(C.ink);
+      pdf.text(name.trim().toUpperCase(), margin, y + 5);
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(8.5);
+      setText(C.ink);
+      pdf.text(phone.trim(), margin, y + 9.2);
+      pdf.text(location.trim(), margin, y + 13.4);
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(19);
+      setText(C.charcoal);
+      pdf.text("Quotation", right, y + 6, { align: "right" });
+      pdf.setFontSize(8);
+      pdf.setFont("helvetica", "normal");
+      setText(C.muted);
+      pdf.text(`# ${quotationNumber}`, right, y + 12, { align: "right" });
+      y += 24;
+
+      // ERP-style metadata strip.
+      const meta = [
+        ["DATE", new Date().toLocaleDateString("en-KE")],
+        ["SERVICE", String(title).slice(0, 28)],
+        ["PREPARED BY", "Concept Cleaning Services"],
+        ["VALID UNTIL", "30 days from issue"],
+      ];
+      setDraw(C.border);
+      setFill(C.white);
+      pdf.rect(margin, y, tableWidth, 14, "FD");
+      const metaWidth = tableWidth / meta.length;
+      meta.forEach(([label, value], index) => {
+        const x = margin + metaWidth * index + 4;
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(7);
+        setText(C.champagne);
+        pdf.text(label, x, y + 5);
+        pdf.setFontSize(8.5);
+        setText(C.ink);
+        pdf.text(pdf.splitTextToSize(value, metaWidth - 8)[0], x, y + 10.5);
+        if (index > 0) {
+          setDraw(C.border);
+          pdf.line(margin + metaWidth * index, y + 2, margin + metaWidth * index, y + 12);
+        }
+      });
+      y += 20;
+
+      // ERP client-details section bar.
+      setFill(C.ivory);
+      pdf.rect(margin, y, tableWidth, 7, "F");
+      setFill(C.champagne);
+      pdf.rect(margin, y, 1.4, 7, "F");
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(7.5);
+      setText(C.ink);
+      pdf.text("QUOTATION DETAILS", margin + 4, y + 4.7);
+      y += 13;
+
+      // ERP services table with charcoal header, champagne top edge and zebra rows.
+      const columns = [
+        { label: "#", pct: 0.05, align: "left" as const },
+        { label: "SERVICE", pct: 0.24, align: "left" as const },
+        { label: "DESCRIPTION", pct: 0.28, align: "left" as const },
+        { label: "QTY", pct: 0.08, align: "right" as const },
+        { label: "UNIT PRICE", pct: 0.13, align: "right" as const },
+        { label: "DISCOUNT", pct: 0.10, align: "right" as const },
+        { label: "TOTAL", pct: 0.12, align: "right" as const },
+      ];
+      let colX = margin;
+      const positioned = columns.map((column) => {
+        const width = tableWidth * column.pct;
+        const result = { ...column, x: colX, width };
+        colX += width;
+        return result;
+      });
+      const tableHeader = () => {
+        setFill(C.charcoal);
+        pdf.rect(margin, y, tableWidth, 8, "F");
+        setFill(C.champagne);
+        pdf.rect(margin, y, tableWidth, 0.8, "F");
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(7);
+        setText(C.white);
+        positioned.forEach((column) => {
+          const tx = column.align === "right" ? column.x + column.width - 2.5 : column.x + 2.5;
+          pdf.text(column.label, tx, y + 5.4, { align: column.align });
+        });
+        y += 8;
+      };
+      tableHeader();
+      const rows = quotationLineItems.map((item) => ({
+        name: item.name,
+        description: item.description || "",
+        quantity: Number(item.quantity || 1),
+        unitPrice: Number(item.unitPrice || 0),
+        total: Number(item.total || 0),
+      }));
+      rows.forEach((item, index) => {
+        const nameLines = pdf.splitTextToSize(item.name, positioned[1].width - 6);
+        const descLines = pdf.splitTextToSize(item.description, positioned[2].width - 6);
+        const rowHeight = Math.max(9, Math.max(nameLines.length, descLines.length, 1) * 4.4 + 3);
+        if (y + rowHeight > pageHeight - 35) {
+          pdf.addPage();
+          y = 20;
+          tableHeader();
+        }
+        if (index % 2 === 1) {
+          setFill(C.zebra);
+          pdf.rect(margin, y, tableWidth, rowHeight, "F");
+        }
+        setDraw(C.border);
+        pdf.setLineWidth(0.15);
+        pdf.line(margin, y + rowHeight, right, y + rowHeight);
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(8);
+        setText(C.ink);
+        pdf.text(String(index + 1), positioned[0].x + 2.5, y + 5.5);
+        pdf.setFont("helvetica", "bold");
+        pdf.text(nameLines, positioned[1].x + 2.5, y + 5.5);
+        pdf.setFont("helvetica", "normal");
+        setText(C.muted);
+        pdf.text(descLines, positioned[2].x + 2.5, y + 5.5);
+        setText(C.ink);
+        pdf.text(String(item.quantity), positioned[3].x + positioned[3].width - 2.5, y + 5.5, { align: "right" });
+        pdf.text(moneyPdf(item.unitPrice), positioned[4].x + positioned[4].width - 2.5, y + 5.5, { align: "right" });
+        pdf.text("—", positioned[5].x + positioned[5].width - 2.5, y + 5.5, { align: "right" });
+        pdf.setFont("helvetica", "bold");
+        pdf.text(moneyPdf(item.total), positioned[6].x + positioned[6].width - 2.5, y + 5.5, { align: "right" });
+        y += rowHeight;
+      });
+      setDraw(C.border);
+      pdf.setLineWidth(0.4);
+      pdf.rect(margin, y - 8 - rows.reduce((height, item) => height + Math.max(9, Math.max(pdf.splitTextToSize(item.name, positioned[1].width - 6).length, pdf.splitTextToSize(item.description, positioned[2].width - 6).length, 1) * 4.4 + 3), 0), tableWidth, 8 + rows.reduce((height, item) => height + Math.max(9, Math.max(pdf.splitTextToSize(item.name, positioned[1].width - 6).length, pdf.splitTextToSize(item.description, positioned[2].width - 6).length, 1) * 4.4 + 3), 0), "S");
+      y += 6;
+
+      // ERP totals card: amount-in-words panel beside the totals, charcoal grand-total row.
+      const subtotalForQuote = quotationSubtotal;
+      const discountForQuote = quotationDiscount;
+      const totalForQuote = selectedBundle ? packagePrice : servicePrice;
+      const summaryHeight = 28;
+      ensureSpace(summaryHeight + 12);
+      const summaryWidth = tableWidth * 0.45;
+      const summaryX = margin + tableWidth - summaryWidth;
+      const wordsWidth = tableWidth - summaryWidth - 4;
+      setDraw(C.border);
+      setFill([250, 247, 239]);
+      pdf.rect(margin, y, wordsWidth, summaryHeight, "FD");
+      setDraw(C.champagne);
+      pdf.rect(summaryX, y, summaryWidth, summaryHeight, "FD");
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(7);
+      setText(C.champagne);
+      pdf.text("AMOUNT IN WORDS", margin + 3, y + 5);
+      pdf.setFont("helvetica", "italic");
+      pdf.setFontSize(8);
+      setText(C.ink);
+      const amountWords = `Kenya Shillings ${Math.floor(totalForQuote).toLocaleString("en-KE")} Only`;
+      pdf.text(pdf.splitTextToSize(amountWords, wordsWidth - 6), margin + 3, y + 11);
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(8);
+      setText(C.ink);
+      pdf.text("Subtotal", summaryX + 4, y + 6);
+      pdf.text(`KES ${moneyPdf(subtotalForQuote)}`, right - 4, y + 6, { align: "right" });
+      pdf.text("Discount / savings", summaryX + 4, y + 13);
+      pdf.text(`KES ${moneyPdf(discountForQuote)}`, right - 4, y + 13, { align: "right" });
+      setFill(C.charcoal);
+      pdf.rect(summaryX, y + 17, summaryWidth, 11, "F");
+      setFill(C.champagne);
+      pdf.rect(summaryX, y + 17, 1.2, 11, "F");
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(9);
+      setText(C.white);
+      pdf.text("GRAND TOTAL", summaryX + 4, y + 24);
+      pdf.text(`KES ${moneyPdf(totalForQuote)}`, right - 4, y + 24, { align: "right" });
+      y += summaryHeight + 7;
+
+      if (packageNotes) {
+        ensureSpace(25);
+        setFill(C.ivory);
+        pdf.rect(margin, y, tableWidth, 7, "F");
+        setFill(C.champagne);
+        pdf.rect(margin, y, 1.4, 7, "F");
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(7.5);
+        setText(C.ink);
+        pdf.text("SCOPE / CUSTOMISATION NOTES", margin + 4, y + 4.7);
+        y += 11;
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(8);
+        setText(C.ink);
+        const notes = pdf.splitTextToSize(packageNotes, tableWidth - 8);
+        pdf.text(notes, margin + 4, y);
+        y += notes.length * 4 + 6;
+      }
+
+      // ERP-style terms panel and dark footer band.
+      ensureSpace(36);
+      setDraw(C.border);
+      setFill(C.white);
+      pdf.rect(margin, y, tableWidth, 23, "FD");
+      setFill(C.charcoal);
+      pdf.rect(margin, y, 1.5, 23, "F");
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(8);
+      setText(C.charcoal);
+      pdf.text("TERMS & CONDITIONS", margin + 5, y + 5.5);
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(7.4);
+      setText(C.ink);
+      const disclaimer = "This is an indicative quotation based on the selected website package or service. Complimentary services are charged at KES 0. Final scope and price may be confirmed where property size, condition or custom requirements affect delivery. This document is not a booking confirmation.";
+      pdf.text(pdf.splitTextToSize(disclaimer, tableWidth - 10), margin + 5, y + 10);
+      y += 29;
+      setText(C.muted);
+      pdf.setFontSize(7);
+      pdf.text(`Quotation ${quotationNumber} · Generated ${new Date().toLocaleString("en-KE")}`, margin, Math.min(y, pageHeight - 16));
+      setFill(C.charcoal);
+      pdf.rect(0, pageHeight - 10, pageWidth, 10, "F");
+      setFill(C.champagne);
+      pdf.rect(0, pageHeight - 11.2, pageWidth, 1.2, "F");
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(7);
+      setText(C.white);
+      pdf.text("+254 796 563 741  ·  info.conceptcleaningkenya@gmail.com  ·  www.conceptcleaningservices.co.ke", pageWidth / 2, pageHeight - 4, { align: "center" });
       const filename = `Concept-${quotationNumber}.pdf`;
       const pdfBlob = pdf.output("blob");
       const pdfUrl = URL.createObjectURL(pdfBlob);
