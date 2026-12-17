@@ -24,11 +24,11 @@ const fadeUp = {
   }),
 };
 
-const formatPrice = (s: any) => {
+const formatPrice = (s: any, formatCurrency: (amount: number) => string) => {
   if (s.price_type === "custom") return "Get Quote";
   const price = Number(s.base_price ?? s.price_value ?? 0);
-  if (s.pricing_model === "per_unit" || s.pricing_model === "per_sqm") return `KES ${price.toLocaleString()} / ${s.pricing_unit || (s.pricing_model === "per_sqm" ? "sqm" : "unit")}`;
-  return `From KES ${price.toLocaleString()}`;
+  if (s.pricing_model === "per_unit" || s.pricing_model === "per_sqm") return `${formatCurrency(price)} / ${s.pricing_unit || (s.pricing_model === "per_sqm" ? "sqm" : "unit")}`;
+  return `From ${formatCurrency(price)}`;
 };
 
 const trustBadges = [
@@ -76,7 +76,7 @@ const AnimatedCounter = ({ value, suffix }: { value: number; suffix: string }) =
 };
 
 const Index = () => {
-  const { currency, toggleCurrency } = useCurrency();
+  const { currency, toggleCurrency, formatCurrency } = useCurrency();
   const [recentWork, setRecentWork] = useState<any[]>([]);
   const [services, setServices] = useState<any[]>([]);
   const [latestPosts, setLatestPosts] = useState<any[]>([]);
@@ -301,7 +301,7 @@ const Index = () => {
                 <div className="flex items-start justify-between mb-4">
                   <h3 className="font-display font-semibold text-xl text-foreground">{service.name}</h3>
                   <span className="text-[11px] font-semibold tracking-wider uppercase text-gold-dark bg-gold/10 px-3 py-1 rounded-full whitespace-nowrap">
-                    {formatPrice(service)}
+                    {formatPrice(service, formatCurrency)}
                   </span>
                 </div>
                 <p className="text-muted-foreground text-sm leading-relaxed mb-6 line-clamp-3 flex-1">{service.description}</p>
