@@ -73,7 +73,7 @@ export default function Careers() {
       });
       if (uploadError) throw uploadError;
 
-      const { data, error } = await db.from("hr_job_applications").insert({
+      const { error } = await db.from("hr_job_applications").insert({
         id: applicationId,
         vacancy_id: selectedVacancy.id,
         applicant_name: form.applicant_name.trim(),
@@ -90,7 +90,7 @@ export default function Careers() {
           subcontract_agreement_accepted: true,
           subcontract_agreement_accepted_name: form.applicant_name.trim(),
         } : {}),
-      }).select("application_number").single();
+      });
       if (error) {
         await supabase.storage.from("hr-applicant-documents").remove([path]);
         throw error;
@@ -103,7 +103,7 @@ export default function Careers() {
       if (input) input.value = "";
       setApplicationVacancy(null);
       window.scrollTo({ top: 0, behavior: "smooth" });
-      toast.info(`Your application reference is ${data?.application_number || "being generated"}.`, { duration: 9000 });
+      toast.info("Your application has been received by our HR team. Thank you for applying.", { duration: 9000 });
     } catch (error) {
       console.error("Career application failed", error);
       toast.error("We couldn't submit your application. Please check your details and try again.");
