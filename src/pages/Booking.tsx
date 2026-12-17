@@ -1096,7 +1096,7 @@ const Booking = () => {
                                 <span>{item.item_label || item.service_name || "Included service"} × {item.quantity ?? 1}</span>
                                 <span className={item.complimentary ? "font-semibold text-emerald-700" : "text-muted-foreground"}>
                                   {item.complimentary
-                                    ? `KES 0 · normal value ${formatCurrency(Number(item.reference_unit_value ?? 0) * Number(item.quantity ?? 1))}`
+                                    ? `${formatCurrency(0)} · normal value ${formatCurrency(Number(item.reference_unit_value ?? 0) * Number(item.quantity ?? 1))}`
                                     : Number(item.reference_unit_value ?? item.individual_price ?? 0) > Number(item.individual_price ?? 0)
                                       ? `${formatCurrency(Number(item.individual_price ?? 0) * Number(item.quantity ?? 1))} · normal value ${formatCurrency(Number(item.reference_unit_value) * Number(item.quantity ?? 1))}`
                                       : `${formatCurrency(Number(item.individual_price ?? 0) * Number(item.quantity ?? 1))}`}
@@ -1105,7 +1105,7 @@ const Booking = () => {
                             ))}
                             <div className="mt-3 border-t border-border pt-3 flex justify-between font-bold text-emerald-700">
                               <span>Package savings</span>
-                              <span>KES {formatCurrency(Math.max(0, (selectedPackage.items ?? []).reduce((sum: number, item: any) => sum + Number(item.reference_unit_value ?? (item.complimentary ? 0 : item.individual_price ?? 0)) * Number(item.quantity ?? 1), 0) - Number(selectedPackage.price_value ?? 0)))}</span>
+                              <span>{formatCurrency(Math.max(0, (selectedPackage.items ?? []).reduce((sum: number, item: any) => sum + Number(item.reference_unit_value ?? (item.complimentary ? 0 : item.individual_price ?? 0)) * Number(item.quantity ?? 1), 0) - Number(selectedPackage.price_value ?? 0)))}</span>
                             </div>
                             {serviceLines.filter((line) => !(selectedPackage.items ?? []).some((item: any) =>
                               String(item.service_name ?? "").trim().toLowerCase() === String(line.name ?? "").trim().toLowerCase()
