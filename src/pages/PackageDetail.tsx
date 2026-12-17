@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import PageHead from "@/components/PageHead";
 import { fetchWebsiteCatalogue } from "@/lib/website-service-intake";
 import { whatsappLink } from "@/lib/whatsapp";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
-const money = (value: number) => Math.round(value).toLocaleString("en-KE");
 const packageSlug = (bundle: any) => String(bundle.offer_key ?? bundle.title).trim().toLowerCase()
   .replace(/_/g, "-").replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
 
@@ -45,6 +45,7 @@ const QuantityControl = ({ value, onChange, min = 0, max = 99 }: { value: number
 
 const PackageDetail = () => {
   const { id = "" } = useParams();
+  const { formatCurrency } = useCurrency();
   const [bundle, setBundle] = useState<any | null>(null);
   const [services, setServices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -152,13 +153,13 @@ const PackageDetail = () => {
   const vacuumUnitPrice = cataloguePrice(/vacuum(?:ing| cleaning)/i);
   const paidLines = isComfortPackage
     ? [
-        { label: "Sofa cleaning", detail: `${sofaSeats} seats × KES ${money(sofaRate)} per seat`, quantity: sofaSeats, amount: sofaSeats * sofaRate },
+        { label: "Sofa cleaning", detail: `${sofaSeats} seats × ${formatCurrency(sofaRate)} per seat`, quantity: sofaSeats, amount: sofaSeats * sofaRate },
         { label: "Mattress cleaning", detail: `${mattressQty} × ${mattressSize} mattress`, quantity: mattressQty, amount: mattressSize === "custom" ? 0 : mattressQty * Number(selectedMattress?.price ?? 0) },
       ]
     : isCompleteHomeRefresh
       ? [
           { label: "House deep cleaning", detail: propertySize, quantity: 1, amount: Number(deepCleanPrices[propertySize] ?? 6000) },
-          { label: "Sofa cleaning", detail: `${homeSofaSeats} seats × KES ${money(sofaRate)} per seat`, quantity: homeSofaSeats, amount: homeSofaSeats * sofaRate },
+          { label: "Sofa cleaning", detail: `${homeSofaSeats} seats × ${formatCurrency(sofaRate)} per seat`, quantity: homeSofaSeats, amount: homeSofaSeats * sofaRate },
         ]
       : isBedbugPackage
         ? [{ label: "Bedbug treatment", detail: `Property size: ${propertySize}; final scope subject to inspection`, quantity: 1, amount: Number(bundle?.price_value ?? 5000) }]
@@ -223,16 +224,16 @@ const PackageDetail = () => {
       ...(isCustomSpecialPackage ? [`Property size: ${propertySize}`] : []),
       "",
       "PAID SERVICES",
-      ...(paidLines.length ? paidLines.map((line: any) => `• ${line.label}: ${line.detail}${showLivePrice && line.amount ? ` — KES ${money(line.amount)}` : ""}`) : ["• No paid services selected"]),
+      ...(paidLines.length ? paidLines.map((line: any) => `• ${line.label}: ${line.detail}${showLivePrice && line.amount ? ` — ${formatCurrency(line.amount)}` : ""}`) : ["• No paid services selected"]),
       `Paid service types: ${paidLines.length}`,
       `Paid quantity total: ${paidQuantity}`,
       "",
       "COMPLIMENTARY SERVICES (FREE)",
-      ...(freeLines.length ? freeLines.map((line: any) => `• ${line.label}: ${line.detail} — Normal value: ${line.amount > 0 ? `KES ${money(line.amount)}` : "to be confirmed"}; package charge: KES 0 (FREE)`) : ["• No complimentary services selected"]),
+      ...(freeLines.length ? freeLines.map((line: any) => `• ${line.label}: ${line.detail} — Normal value: ${line.amount > 0 ? `${formatCurrency(line.amount)}` : "to be confirmed"}; package charge: ${formatCurrency(0)} (FREE)`) : ["• No complimentary services selected"]),
       `Complimentary service types: ${freeLines.length}`,
       `Complimentary quantity total: ${freeQuantity}`,
       "",
-      isBedbugPackage || isCockroachPackage ? `STARTING PRICE: KES ${money(startingPrice)} (final price depends on property size and inspection)` : showLivePrice && !hasUnknownPrice ? `INDICATIVE TOTAL: KES ${money(displayTotal)}` : "PRICE: Please provide a personalised quotation.",
+      isBedbugPackage || isCockroachPackage ? `STARTING PRICE: ${formatCurrency(startingPrice)} (final price depends on property size and inspection)` : showLivePrice && !hasUnknownPrice ? `INDICATIVE TOTAL: ${formatCurrency(displayTotal)}` : "PRICE: Please provide a personalised quotation.",
       ...(isCompleteHomeRefresh ? [`Sofa seat count: ${homeSofaSeats}`, `Complimentary carpet size: ${homeCarpetSize}`] : []),
       ...(isBedbugPackage ? [`Complimentary mattress size: ${bedbugMattressSize}`] : []),
       "Please confirm the final quotation and availability. Thank you.",
@@ -257,7 +258,7 @@ const PackageDetail = () => {
     const packageNotes = [
       `Package selected: ${bundle.title}`,
       paidLines.length ? `Paid package items: ${paidLines.map((line: any) => `${line.label} — ${line.detail}`).join("; ")}` : null,
-      freeLines.length ? `Complimentary package items (package charge KES 0): ${freeLines.map((line: any) => `${line.label} — ${line.detail}`).join("; ")}` : null,
+      freeLines.length ? `Complimentary package items (package charge ${formatCurrency(0)}): ${freeLines.map((line: any) => `${line.label} — ${line.detail}`).join("; ")}` : null,
       isCustomSpecialPackage ? `Property size: ${propertySize}` : null,
       isCompleteHomeRefresh ? `Sofa seats: ${homeSofaSeats}; complimentary carpet size: ${homeCarpetSize}` : null,
       isBedbugPackage ? `Complimentary mattress size: ${bedbugMattressSize}` : null,
@@ -305,12 +306,12 @@ const PackageDetail = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-[220px_1fr]">
                     <img src={imageFor("sofa cleaning")} onError={handlePackageImageError} alt="Premium sofa upholstery cleaning" className="h-48 sm:h-full w-full object-cover" />
                     <div className="p-5 sm:p-6">
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2"><span className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Paid service · 01</span><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">KES {money(sofaRate)} per seat</span></div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2"><span className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Paid service · 01</span><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{formatCurrency(sofaRate)} per seat</span></div>
                       <h3 className="text-xl font-bold text-slate-900 mb-2">Professional sofa cleaning</h3>
                       <p className="text-sm leading-6 text-slate-600 mb-5">Deep upholstery cleaning for your sofa. The starting package includes 5 seats; adjust the seat count to match your furniture.</p>
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div><p className="text-xs text-slate-500 mb-1">Number of seats</p><QuantityControl value={sofaSeats} min={1} max={30} onChange={setSofaSeats} /></div>
-                        <p className="text-lg font-bold text-slate-900">KES {money(sofaSeats * sofaRate)}</p>
+                        <p className="text-lg font-bold text-slate-900">{formatCurrency(sofaSeats * sofaRate)}</p>
                       </div>
                     </div>
                   </div>
@@ -324,9 +325,9 @@ const PackageDetail = () => {
                       <h3 className="text-xl font-bold text-slate-900 mb-2">Professional mattress cleaning</h3>
                       <p className="text-sm leading-6 text-slate-600 mb-5">Choose the mattress size and quantity. The starting package includes one standard 4×6 mattress.</p>
                       <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_auto] gap-3 items-end">
-                        <label className="block"><span className="block text-xs text-slate-500 mb-1">Mattress size</span><select className={fieldClass} value={mattressSize} onChange={(e) => setMattressSize(e.target.value)}>{mattressOptions.map((option: any) => <option key={option.id} value={option.size}>{option.size.toUpperCase()} · KES {money(option.price)}</option>)}<option value="custom">Custom size · quote required</option></select></label>
+                        <label className="block"><span className="block text-xs text-slate-500 mb-1">Mattress size</span><select className={fieldClass} value={mattressSize} onChange={(e) => setMattressSize(e.target.value)}>{mattressOptions.map((option: any) => <option key={option.id} value={option.size}>{option.size.toUpperCase()} · {formatCurrency(option.price)}</option>)}<option value="custom">Custom size · quote required</option></select></label>
                         <div><p className="text-xs text-slate-500 mb-1">Quantity</p><QuantityControl value={mattressQty} min={1} max={30} onChange={setMattressQty} /></div>
-                        <p className="text-lg font-bold text-slate-900 pb-2">{mattressSize === "custom" ? "Quote" : `KES ${money(mattressQty * Number(selectedMattress?.price ?? 0))}`}</p>
+                        <p className="text-lg font-bold text-slate-900 pb-2">{mattressSize === "custom" ? "Quote" : formatCurrency(mattressQty * Number(selectedMattress?.price ?? 0))}</p>
                       </div>
                     </div>
                   </div>
@@ -343,7 +344,7 @@ const PackageDetail = () => {
                         <label className="block"><span className="block text-xs text-slate-500 mb-1">Carpet size</span><select className={fieldClass} value={carpetSize} onChange={(e) => setCarpetSize(e.target.value)}>{carpetOptions.map((option) => <option key={option.size} value={option.size}>{option.label}</option>)}</select></label>
                         <div><p className="text-xs text-slate-500 mb-1">Free carpets (maximum 2)</p><QuantityControl value={freeCarpets} min={1} max={2} onChange={setFreeCarpets} /></div>
                       </div>
-                      <p className="mt-3 text-sm font-semibold text-emerald-700">Normal value: {carpetPriceForSize(carpetSize) > 0 ? `KES ${money(freeCarpets * carpetPriceForSize(carpetSize))}` : "Value not yet configured"} · Package charge: KES 0</p>
+                      <p className="mt-3 text-sm font-semibold text-emerald-700">Normal value: {carpetPriceForSize(carpetSize) > 0 ? `KES ${money(freeCarpets * carpetPriceForSize(carpetSize))}` : "Value not yet configured"} · Package charge: {formatCurrency(0)}</p>
                     </div>
                   </div>
                 </motion.div>
@@ -388,7 +389,7 @@ const PackageDetail = () => {
                         {isCompleteHomeRefresh && /sofa/i.test(item.label) && <p className="text-xs text-slate-600 mb-3">Selected sofa size: <strong>{homeSofaSeats} seats</strong></p>}
                         {isCompleteHomeRefresh && /carpet/i.test(item.label) && <p className="text-xs text-emerald-700 mb-3">Complimentary carpet size: <strong>{homeCarpetSize}</strong></p>}
                         {isBedbugPackage && /mattress/i.test(item.label) && <p className="text-xs text-emerald-700 mb-3">Complimentary mattress size: <strong>{bedbugMattressSize}</strong></p>}
-                        <div className="flex flex-wrap items-center justify-between gap-3">{!isCustomSpecialPackage && <div><p className="text-xs text-slate-500 mb-1">Quantity</p><QuantityControl value={quantities[item.key] ?? item.quantity} min={item.quantity} onChange={(value) => setQuantities((current) => ({ ...current, [item.key]: value }))} /></div>}<div className={`text-right font-bold ${item.complimentary ? "text-emerald-700" : "text-slate-900"}`}>{item.complimentary ? <><p className="text-xs font-medium text-slate-500 line-through">Normal value: {item.unitPrice > 0 ? `KES ${money((quantities[item.key] ?? item.quantity) * item.unitPrice)}` : "Value not yet configured"}</p><p>PACKAGE CHARGE: KES 0 · FREE</p></> : item.unitPrice > 0 ? <div><p className="text-xs font-semibold">PACKAGE PRICE: KES {money((quantities[item.key] ?? item.quantity) * item.unitPrice)}</p>{Number(item.reference_unit_value ?? item.unitPrice) > item.unitPrice && <p className="text-xs text-slate-500 line-through">Normal value: KES {money((quantities[item.key] ?? item.quantity) * Number(item.reference_unit_value))}</p>}</div> : <p>Included in package price</p>}</div></div>
+                        <div className="flex flex-wrap items-center justify-between gap-3">{!isCustomSpecialPackage && <div><p className="text-xs text-slate-500 mb-1">Quantity</p><QuantityControl value={quantities[item.key] ?? item.quantity} min={item.quantity} onChange={(value) => setQuantities((current) => ({ ...current, [item.key]: value }))} /></div>}<div className={`text-right font-bold ${item.complimentary ? "text-emerald-700" : "text-slate-900"}`}>{item.complimentary ? <><p className="text-xs font-medium text-slate-500 line-through">Normal value: {item.unitPrice > 0 ? `KES ${money((quantities[item.key] ?? item.quantity) * item.unitPrice)}` : "Value not yet configured"}</p><p>PACKAGE CHARGE: {formatCurrency(0)} · FREE</p></> : item.unitPrice > 0 ? <div><p className="text-xs font-semibold">PACKAGE PRICE: {formatCurrency((quantities[item.key] ?? item.quantity) * item.unitPrice)}</p>{Number(item.reference_unit_value ?? item.unitPrice) > item.unitPrice && <p className="text-xs text-slate-500 line-through">Normal value: {formatCurrency((quantities[item.key] ?? item.quantity) * Number(item.reference_unit_value))}</p>}</div> : <p>Included in package price</p>}</div></div>
                       </div>
                     </div>
                   </div>
@@ -405,13 +406,13 @@ const PackageDetail = () => {
           <aside className="lg:sticky lg:top-28 space-y-4">
             <div className="rounded-3xl bg-[#172b2a] text-white p-6 sm:p-7 shadow-xl">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-200 mb-2">{showLivePrice ? (isComfortPackage || isCompleteHomeRefresh ? "Your indicative package price" : "Starting package price") : "Personalised quotation"}</p>
-              {showLivePrice && !hasUnknownPrice ? <p className="text-3xl sm:text-4xl font-extrabold text-amber-200 mb-2">KES {money(displayTotal)}</p> : <p className="text-2xl font-extrabold text-amber-200 mb-2">Request your quote</p>}
+              {showLivePrice && !hasUnknownPrice ? <p className="text-3xl sm:text-4xl font-extrabold text-amber-200 mb-2">{formatCurrency(displayTotal)}</p> : <p className="text-2xl font-extrabold text-amber-200 mb-2">Request your quote</p>}
               <p className="text-xs text-white/65 leading-5 mb-5">{isComfortPackage ? "Starting price includes 5 sofa seats and one 4×6 mattress. Your amount updates as you customise paid services. Complimentary carpets are always KES 0." : isCompleteHomeRefresh ? "Your price updates with the selected property size and sofa seat count. Carpet cleaning and cockroach fumigation are complimentary." : isBedbugPackage ? "KES 5,000 is the starting treatment price. The final scope depends on property size and inspection. One mattress cleaning is complimentary." : isCockroachPackage ? "KES 5,000 is the bedsitter starting price. Larger properties are confirmed by our team. House vacuuming is complimentary." : "Our sales team will review your selected services and confirm the final price."}</p>
               <div className="rounded-xl border border-emerald-200/20 bg-emerald-400/10 p-4 mb-5 space-y-2">
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-200">Your package value</p>
-                <div className="flex justify-between gap-3 text-sm"><span className="text-white/70">Normal value of included services</span><strong>KES {money(normalPackageValue)}</strong></div>
-                <div className="flex justify-between gap-3 text-sm"><span className="text-white/70">Your package price</span><strong>KES {money(displayTotal)}</strong></div>
-                <div className="flex justify-between gap-3 border-t border-white/15 pt-2"><span className="font-bold text-emerald-200">YOU SAVE</span><strong className="text-lg font-extrabold text-emerald-200">KES {money(packageSavings)}</strong></div>
+                <div className="flex justify-between gap-3 text-sm"><span className="text-white/70">Normal value of included services</span><strong>{formatCurrency(normalPackageValue)}</strong></div>
+                <div className="flex justify-between gap-3 text-sm"><span className="text-white/70">Your package price</span><strong>{formatCurrency(displayTotal)}</strong></div>
+                <div className="flex justify-between gap-3 border-t border-white/15 pt-2"><span className="font-bold text-emerald-200">YOU SAVE</span><strong className="text-lg font-extrabold text-emerald-200">{formatCurrency(packageSavings)}</strong></div>
                 {hasUnpricedComplimentary && <p className="text-[11px] leading-5 text-white/60">Some complimentary extras have no separate catalogue value yet, so they are not included in the savings figure.</p>}
               </div>
               <div className="space-y-3 border-t border-white/15 pt-4 mb-5">
@@ -421,8 +422,8 @@ const PackageDetail = () => {
                 <div className="flex items-center justify-between text-sm"><span className="text-white/70">Free quantities</span><strong>{freeLines.reduce((sum: number, line: any) => sum + Number(line.quantity ?? 0), 0)}</strong></div>
               </div>
               <div className="rounded-xl bg-white/10 p-4 mb-5 space-y-2">
-                {paidLines.map((line: any, index: number) => <div key={line.label + index} className="flex justify-between gap-3 text-xs"><span className="text-white/75">{line.label}</span><strong className="text-right">{line.amount ? `KES ${money(line.amount)}` : "To quote"}</strong></div>)}
-                {freeLines.map((line: any, index: number) => <div key={line.label + index} className="flex justify-between gap-3 text-xs"><span className="text-emerald-200">{line.label} · <span className="line-through text-white/45">{line.amount > 0 ? `KES ${money(line.amount)}` : "value to confirm"}</span> · FREE</span><strong className="text-emerald-200">KES 0</strong></div>)}
+                {paidLines.map((line: any, index: number) => <div key={line.label + index} className="flex justify-between gap-3 text-xs"><span className="text-white/75">{line.label}</span><strong className="text-right">{line.amount ? `${formatCurrency(line.amount)}` : "To quote"}</strong></div>)}
+                {freeLines.map((line: any, index: number) => <div key={line.label + index} className="flex justify-between gap-3 text-xs"><span className="text-emerald-200">{line.label} · <span className="line-through text-white/45">{line.amount > 0 ? `${formatCurrency(line.amount)}` : "value to confirm"}</span> · FREE</span><strong className="text-emerald-200">{formatCurrency(0)}</strong></div>)}
               </div>
               <Button asChild className="w-full h-12 bg-emerald-500 hover:bg-emerald-600 text-white font-bold">
                 <Link to={buildBookingUrl("quotation")}>Generate detailed quotation</Link>
