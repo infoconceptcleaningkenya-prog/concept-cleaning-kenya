@@ -7,7 +7,7 @@ const GOLD = [200, 164, 93] as const;
 const INK = [26, 26, 26] as const;
 const MUTED = [107, 114, 128] as const;
 
-export const downloadBookingQuotationPdf = (quotation: BookingQuotationData) => {
+export const downloadBookingQuotationPdf = (quotation: BookingQuotationData, formatCurrency: (amount: number) => string = formatKES) => {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 17;
@@ -129,10 +129,10 @@ export const downloadBookingQuotationPdf = (quotation: BookingQuotationData) => 
       doc.setTextColor(...INK);
       doc.text(String(line.quantity), 111, y, { align: "right" });
       const normalUnitValue = Math.max(0, Number(line.normalUnitValue) || 0);
-      doc.text(line.complimentary && normalUnitValue <= 0 ? "VALUE PENDING" : formatKES(normalUnitValue * line.quantity), 153, y, { align: "right" });
+      doc.text(line.complimentary && normalUnitValue <= 0 ? "VALUE PENDING" : formatCurrency(normalUnitValue * line.quantity), 153, y, { align: "right" });
       doc.setFont("helvetica", "bold");
       doc.setTextColor(line.complimentary ? 14 : INK[0], line.complimentary ? 159 : INK[1], line.complimentary ? 110 : INK[2]);
-      doc.text(line.complimentary ? "FREE · KES 0" : formatKES(Math.max(0, Number(line.packageUnitPrice) || 0) * line.quantity), pageWidth - margin - 2, y, { align: "right" });
+      doc.text(line.complimentary ? "FREE · KES 0" : formatCurrency(Math.max(0, Number(line.packageUnitPrice) || 0) * line.quantity), pageWidth - margin - 2, y, { align: "right" });
       y += rowHeight;
       doc.setDrawColor(230, 233, 236);
       doc.line(margin, y, pageWidth - margin, y);
@@ -171,9 +171,9 @@ export const downloadBookingQuotationPdf = (quotation: BookingQuotationData) => 
       doc.setFontSize(8);
       doc.setTextColor(...INK);
       doc.text(String(line.quantity), 130, y, { align: "right" });
-      doc.text(formatKES(line.unitPrice), 161, y, { align: "right" });
+      doc.text(formatCurrency(line.unitPrice), 161, y, { align: "right" });
       doc.setFont("helvetica", "bold");
-      doc.text(formatKES(line.unitPrice * line.quantity), pageWidth - margin - 2, y, { align: "right" });
+      doc.text(formatCurrency(line.unitPrice * line.quantity), pageWidth - margin - 2, y, { align: "right" });
       y += rowHeight;
       doc.setDrawColor(230, 233, 236);
       doc.line(margin, y, pageWidth - margin, y);
@@ -202,7 +202,7 @@ export const downloadBookingQuotationPdf = (quotation: BookingQuotationData) => 
         doc.setFont("helvetica", "normal");
         doc.setFontSize(7.5);
         doc.setTextColor(...MUTED);
-        doc.text(`Regular value: ${formatKES(regularPrice)}`, margin + 1, y - 2);
+        doc.text(`Regular value: ${formatCurrency(regularPrice)}`, margin + 1, y - 2);
       }
     }
   }
@@ -221,16 +221,16 @@ export const downloadBookingQuotationPdf = (quotation: BookingQuotationData) => 
     doc.text(value, pageWidth - margin, y, { align: "right" });
     y += bold ? 7 : 5.5;
   };
-  totalRow(quotation.packageLines?.length ? "Package price" : "Service subtotal", formatKES(quotation.pricing.subtotal));
-  totalRow("Transport", formatKES(quotation.pricing.transport));
-  totalRow("VAT (not charged)", formatKES(0));
-  if (quotation.pricing.membershipDiscount > 0) totalRow("Membership savings", `−${formatKES(quotation.pricing.membershipDiscount)}`, false, [14, 159, 110]);
-  if (quotation.pricing.bundleDiscount > 0) totalRow("Bundle savings", `−${formatKES(quotation.pricing.bundleDiscount)}`, false, [14, 159, 110]);
-  if (quotation.pricing.promoDiscount > 0) totalRow("Promotion savings", `−${formatKES(quotation.pricing.promoDiscount)}`, false, [14, 159, 110]);
-  if (savings.packageSavings > 0) totalRow("Package discount", `−${formatKES(savings.packageSavings)}`, false, [14, 159, 110]);
-  if (savings.freeAddonValue > 0) totalRow("Complimentary service value", `−${formatKES(savings.freeAddonValue)}`, false, [14, 159, 110]);
-  totalRow("Standard value", formatKES(savings.originalTotal));
-  totalRow(hasUnpricedComplimentary ? "YOU SAVE · VERIFIED MINIMUM" : `YOU SAVE · ${savings.total > 0 ? "GREAT VALUE" : ""}`, formatKES(savings.total), true, [14, 159, 110]);
+  totalRow(quotation.packageLines?.length ? "Package price" : "Service subtotal", formatCurrency(quotation.pricing.subtotal));
+  totalRow("Transport", formatCurrency(quotation.pricing.transport));
+  totalRow("VAT (not charged)", formatCurrency(0));
+  if (quotation.pricing.membershipDiscount > 0) totalRow("Membership savings", `−${formatCurrency(quotation.pricing.membershipDiscount)}`, false, [14, 159, 110]);
+  if (quotation.pricing.bundleDiscount > 0) totalRow("Bundle savings", `−${formatCurrency(quotation.pricing.bundleDiscount)}`, false, [14, 159, 110]);
+  if (quotation.pricing.promoDiscount > 0) totalRow("Promotion savings", `−${formatCurrency(quotation.pricing.promoDiscount)}`, false, [14, 159, 110]);
+  if (savings.packageSavings > 0) totalRow("Package discount", `−${formatCurrency(savings.packageSavings)}`, false, [14, 159, 110]);
+  if (savings.freeAddonValue > 0) totalRow("Complimentary service value", `−${formatCurrency(savings.freeAddonValue)}`, false, [14, 159, 110]);
+  totalRow("Standard value", formatCurrency(savings.originalTotal));
+  totalRow(hasUnpricedComplimentary ? "YOU SAVE · VERIFIED MINIMUM" : `YOU SAVE · ${savings.total > 0 ? "GREAT VALUE" : ""}`, formatCurrency(savings.total), true, [14, 159, 110]);
   doc.setFillColor(...NAVY);
   doc.roundedRect(pageWidth - 91, y, 74, 15, 2, 2, "F");
   doc.setFont("helvetica", "bold");
@@ -238,7 +238,7 @@ export const downloadBookingQuotationPdf = (quotation: BookingQuotationData) => 
   doc.setTextColor(255, 255, 255);
   doc.text("ESTIMATED TOTAL", pageWidth - 88, y + 5);
   doc.setFontSize(11);
-  doc.text(formatKES(quotation.pricing.total), pageWidth - margin - 2, y + 10, { align: "right" });
+  doc.text(formatCurrency(quotation.pricing.total), pageWidth - margin - 2, y + 10, { align: "right" });
   y += 22;
 
   if (hasUnpricedComplimentary) {
