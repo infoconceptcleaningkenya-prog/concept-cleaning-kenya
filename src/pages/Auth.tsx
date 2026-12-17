@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Sparkles } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -84,10 +84,8 @@ const Auth = () => {
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-cream to-background px-4 py-24">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
           <div className="text-center mb-8">
-            <Link to="/" className="inline-flex items-center gap-2.5 mb-6">
-              <div className="w-11 h-11 rounded-full bg-primary flex items-center justify-center">
-                <Sparkles className="w-5 h-5 text-gold" />
-              </div>
+            <Link to="/" aria-label="Concept Cleaning Services home" className="inline-flex items-center gap-2.5 mb-6">
+              <img src="/icon-192.png" alt="Concept Cleaning Services" className="w-14 h-14 rounded-full bg-white object-contain p-0.5 shadow-sm" />
               <div className="text-left leading-none">
                 <p className="font-display font-bold text-primary">Concept</p>
                 <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Cleaning Co.</p>
@@ -115,6 +113,11 @@ const Auth = () => {
                 {mode === "signup" ? "Sign in" : "Join the Family"}
               </button>
             </p>
+          </div>
+          <div className="mt-6 text-center">
+            <Button asChild variant="ghost" className="rounded-full text-muted-foreground hover:text-primary">
+              <Link to="/"><ArrowLeft className="w-4 h-4 mr-2" /> Return to Home</Link>
+            </Button>
           </div>
         </motion.div>
       </div>
