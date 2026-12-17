@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, FileText, MessageCircle } from "lucide-react";
 import { whatsappLink } from "@/lib/whatsapp";
 import { Helmet } from "react-helmet-async";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 const slugify = (value: string) => value.trim().toLowerCase()
   .replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -49,6 +50,7 @@ const categoryGuidance = (category: string) => {
 const ServiceDetail = () => {
   const { slug = "" } = useParams();
   const navigate = useNavigate();
+  const { formatCurrency } = useCurrency();
   const [service, setService] = useState<any | null>(null);
   const [relatedWork, setRelatedWork] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
