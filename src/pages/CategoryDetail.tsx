@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import PageHead from "@/components/PageHead";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 const slugify = (value: string) => value.trim().toLowerCase()
   .replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -79,24 +80,25 @@ const serviceCardImage = (service: any, categoryName: string) => {
   return "https://images.unsplash.com/photo-1758272421516-9593de0fb5bf?auto=format&fit=crop&fm=webp&w=900&q=65";
 };
 
-const formatPrice = (service: any) => {
+const formatPrice = (service: any, formatCurrency: (amount: number) => string) => {
   const model = service.pricing_model ?? service.price_type;
   const amount = Number(service.base_price ?? service.price_value ?? 0);
   if (model === "custom") return "Request a Quote";
   if (!amount) return "Request a Quote";
-  if (model === "per_sqm") return `KES ${amount.toLocaleString()} / sqm`;
-  if (model === "per_unit") return `KES ${amount.toLocaleString()} / ${service.pricing_unit || "unit"}`;
+  if (model === "per_sqm") return `${formatCurrency(amount)} / sqm`;
+  if (model === "per_unit") return `${formatCurrency(amount)} / ${service.pricing_unit || "unit"}`;
   if (model === "range") {
     const maximum = Number(service.price_max ?? service.max_price ?? 0);
     return maximum > amount
-      ? `KES ${amount.toLocaleString()} – ${maximum.toLocaleString()}`
-      : `From KES ${amount.toLocaleString()}`;
+      ? `${formatCurrency(amount)} – ${formatCurrency(maximum)}`
+      : `From ${formatCurrency(amount)}`;
   }
   if (model === "variation") return `From KES ${amount.toLocaleString()}`;
-  return `KES ${amount.toLocaleString()}`;
+  return `${formatCurrency(amount)}`;
 };
 
 const CategoryDetail = () => {
+  const { formatCurrency } = useCurrency();
   const { slug = "" } = useParams();
   const [category, setCategory] = useState<any | null>(null);
   const [services, setServices] = useState<any[]>([]);
@@ -207,7 +209,7 @@ const CategoryDetail = () => {
                     <h3 className="font-bold text-lg mb-2">{service.name}</h3>
                     <p className="text-muted-foreground text-sm mb-5 line-clamp-3 flex-1">{service.description || "Professional cleaning by Concept Cleaning Services."}</p>
                     <div className="flex items-center justify-between gap-3 mt-auto">
-                      <span className="text-sm font-semibold text-primary">{formatPrice(service)}</span>
+                      <span className="text-sm font-semibold text-primary">{formatPrice(service, formatCurrency)}</span>
                       <div className="flex gap-2">
                         <Button asChild size="sm" variant="outline"><Link to={`/services/${service.slug || service.id}`}>Details</Link></Button>
                         <Button asChild size="sm"><Link to={`/booking?service=${encodeURIComponent(service.name)}`}>Book</Link></Button>
