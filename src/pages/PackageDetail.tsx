@@ -191,7 +191,19 @@ const PackageDetail = () => {
   const calculatedTotal = paidLines.reduce((sum: number, line: any) => sum + Number(line.amount ?? 0), 0);
   const startingPrice = Number(bundle?.price_value ?? 0);
   const showLivePrice = bundle?.price_mode === "starting_from" && startingPrice > 0;
-  const displayTotal = items.length > 0 || isComfortPackage || isCompleteHomeRefresh ? calculatedTotal : startingPrice;
+  // The catalogue package price is authoritative at the package's default quantities.
+  // Apply only quantity changes on top of that saved price so detail-page savings
+  // remain consistent with the package listing.
+  const quantityPriceAdjustment = items.length > 0 && !isCustomSpecialPackage
+    ? items.filter((item: any) => !item.complimentary).reduce((sum: number, item: any) => {
+        const baseQuantity = Math.max(0, Number(item.quantity ?? 1));
+        const selectedQuantity = Math.max(0, Number(quantities[item.key] ?? baseQuantity));
+        return sum + (selectedQuantity - baseQuantity) * Math.max(0, Number(item.unitPrice ?? 0));
+      }, 0)
+    : 0;
+  const displayTotal = items.length > 0 && !isCustomSpecialPackage
+    ? Math.max(0, startingPrice + quantityPriceAdjustment)
+    : items.length > 0 || isComfortPackage || isCompleteHomeRefresh ? calculatedTotal : startingPrice;
   const complimentaryValue = freeLines.reduce((sum: number, line: any) => sum + Math.max(0, Number(line.amount ?? 0)), 0);
   const normalPackageValue = items.length
     ? items.reduce((sum: number, item: any) => sum + Math.max(0, Number(item.reference_unit_value ?? item.unitPrice ?? 0)) * Number(quantities[item.key] ?? item.quantity), 0)
