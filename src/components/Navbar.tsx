@@ -4,6 +4,7 @@ import { Menu, X, User, ChevronUp } from "lucide-react";
 import InstallApp from "@/components/InstallApp";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 const navLinks = [
   { to: "/", label: "Home" },
@@ -25,6 +26,7 @@ const Navbar = () => {
   const swipeStartY = useRef<number | null>(null);
   const location = useLocation();
   const { user } = useAuth();
+  const { currency, toggleCurrency, exchangeRate, rateUpdatedAt, rateLoading } = useCurrency();
 
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 12);
@@ -83,6 +85,7 @@ const Navbar = () => {
           </div>
 
           <div className="hidden 2xl:flex shrink-0 items-center gap-1.5">
+            <button type="button" onClick={toggleCurrency} title={rateUpdatedAt ? `KES/USD rate updated ${new Date(rateUpdatedAt).toLocaleString()}` : rateLoading ? "Loading exchange rate" : "Exchange rate unavailable"} aria-label={`Display prices in ${currency === "KES" ? "US dollars" : "Kenyan shillings"}`} className="rounded-full border border-white/30 px-3 py-2 text-xs font-bold text-white hover:bg-white/10 transition-colors">{currency} <span className="opacity-70">⇄</span></button>
             <InstallApp />
             {user ? (
               <Button asChild variant="outline" size="sm" className="rounded-full whitespace-nowrap">
@@ -140,6 +143,7 @@ const Navbar = () => {
               </Link>
             ))}
             <div className="pt-3 mt-2 border-t border-slate-200 space-y-2">
+              <button type="button" onClick={toggleCurrency} className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold text-slate-800 hover:bg-slate-100" aria-label={`Display prices in ${currency === "KES" ? "US dollars" : "Kenyan shillings"}`}>Currency: {currency} · Switch to {currency === "KES" ? "USD" : "KES"}</button>
               <InstallApp />
               {user ? (
                 <Button asChild variant="outline" className="w-full rounded-full border-slate-300 text-slate-800 hover:bg-slate-100">
