@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 type ServiceResult = {
   id: string;
@@ -37,25 +38,26 @@ const slugForPackage = (item: PackageResult) =>
   String(item.offer_key ?? item.title).trim().toLowerCase()
     .replace(/_/g, "-").replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
 
-const servicePrice = (service: ServiceResult) => {
+const servicePrice = (service: ServiceResult, formatCurrency: (amount: number) => string) => {
   const price = Number(service.base_price ?? 0);
   if (!price) return "Request a quote";
   const model = service.pricing_model ?? "";
   if (model === "per_unit" || model === "per_sqm") {
-    return `KES ${price.toLocaleString("en-KE")} / ${service.pricing_unit || (model === "per_sqm" ? "sqm" : "unit")}`;
+    return `${formatCurrency(price)} / ${service.pricing_unit || (model === "per_sqm" ? "sqm" : "unit")}`;
   }
   if (model === "custom") return "Request a quote";
-  return `From KES ${price.toLocaleString("en-KE")}`;
+  return `From ${formatCurrency(price)}`;
 };
 
-const packagePrice = (item: PackageResult) => {
+const packagePrice = (item: PackageResult, formatCurrency: (amount: number) => string) => {
   const price = Number(item.price_value ?? 0);
   if (!price) return "Request a quote";
   const prefix = item.price_mode === "starting_from" ? "From " : "";
-  return `${prefix}KES ${price.toLocaleString("en-KE")}`;
+  return `${prefix}${formatCurrency(price)}`;
 };
 
 const SmartServiceSearch = () => {
+  const { formatCurrency } = useCurrency();
   const [open, setOpen] = useState(false);
   const [term, setTerm] = useState("");
   const [services, setServices] = useState<ServiceResult[]>([]);
@@ -232,7 +234,7 @@ const SmartServiceSearch = () => {
                         <div className="min-w-0">
                           <p className="font-semibold leading-snug">{item.title}</p>
                           <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{item.description || item.solution_category || "A curated Concept cleaning package."}</p>
-                          <p className="mt-2 text-sm font-bold text-primary">{packagePrice(item)}</p>
+                          <p className="mt-2 text-sm font-bold text-primary">{packagePrice(item, formatCurrency)}</p>
                         </div>
                         <Button asChild size="sm" className="shrink-0">
                           <Link to={`/packages/${slugForPackage(item)}`} onClick={closeSearch}>See package <ArrowRight className="ml-1 h-4 w-4" /></Link>
@@ -258,7 +260,7 @@ const SmartServiceSearch = () => {
                         <p className="font-semibold">{service.name}</p>
                         <p className="mt-0.5 text-xs text-muted-foreground">{service.category || "Cleaning service"}</p>
                         <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{service.short_description || service.description || "Professional service from Concept Cleaning Services."}</p>
-                        <p className="mt-2 text-sm font-bold text-primary">{servicePrice(service)}</p>
+                        <p className="mt-2 text-sm font-bold text-primary">{servicePrice(service, formatCurrency)}</p>
                       </div>
                       <div className="flex shrink-0 gap-2">
                         <Button asChild size="sm" variant="outline">
