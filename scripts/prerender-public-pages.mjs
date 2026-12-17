@@ -33,6 +33,8 @@ try {
     : { headless: true };
   browser = await playwrightChromium.launch(launchOptions);
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  page.on("pageerror", (error) => console.error(`[prerender browser error] ${error.message}`));
+  page.on("console", (message) => { if (message.type() === "error") console.error(`[prerender console error] ${message.text()}`); });
   const routes = new Set([...seedRoutes, ...sitemapRoutes]);
   const pending = [...routes];
   const processed = new Set();
@@ -45,7 +47,12 @@ try {
     const response = await page.goto(`${baseUrl}${route}`, { waitUntil: "networkidle", timeout: 60000 });
     if (!response?.ok()) throw new Error(`Prerender failed for ${route}: HTTP ${response?.status() ?? "no response"}`);
     await page.locator("#root").waitFor({ state: "attached", timeout: 15000 });
-    await page.waitForFunction(() => { const root = document.querySelector("#root"); return !!root && root.children.length > 0; }, { timeout: 30000 });
+    try {
+      await page.waitForFunction(() => { const root = document.querySelector("#root"); return !!root && root.children.length > 0; }, { timeout: 30000 });
+    } catch (error) {
+      const pageErrors = await page.locator("#root").evaluate((root) => ({ childCount: root.children.length, text: root.textContent?.slice(0, 500) ?? "" })).catch(() => null);
+      throw new Error(`React app did not render on ${route}. Root state: ${JSON.stringify(pageErrors)}. Cause: ${error instanceof Error ? error.message : String(error)}`);
+    }
     await page.waitForTimeout(1200);
     if (route === "/services" || route.startsWith("/services/category/") || route === "/packages") {
       await page.locator('[data-prerender-ready="true"]').waitFor({ state: "attached", timeout: 30000 });
