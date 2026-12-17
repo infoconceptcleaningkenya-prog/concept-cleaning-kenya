@@ -47,7 +47,7 @@ try {
     await page.locator("#root").waitFor({ state: "attached", timeout: 15000 });
     await page.waitForFunction(() => { const root = document.querySelector("#root"); return !!root && root.children.length > 0; }, { timeout: 30000 });
     await page.waitForTimeout(1200);
-    if (route === "/services" || route.startsWith("/services/") || route === "/packages") {
+    if (route === "/services" || route.startsWith("/services/category/") || route === "/packages") {
       await page.locator('[data-prerender-ready="true"]').waitFor({ state: "attached", timeout: 30000 });
     }
 
