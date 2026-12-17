@@ -7,7 +7,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import PageHead from "@/components/PageHead";
 import ImageCompareSlider, { type ImageComparison } from "@/components/ImageCompareSlider";
 
-const INITIAL_COUNT = 6;\n\nconst getComparisons = (item: any): ImageComparison[] => {
+const INITIAL_COUNT = 6;
+
+const getComparisons = (item: any): ImageComparison[] => {
   const before = item.before_image_urls?.length ? item.before_image_urls : (item.before_image_url ? [item.before_image_url] : []);
   const after = item.after_image_urls?.length ? item.after_image_urls : (item.after_image_url || item.cover_image_url ? [item.after_image_url || item.cover_image_url] : []);
   const count = Math.max(before.length, after.length, 1);
