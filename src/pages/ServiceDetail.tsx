@@ -23,17 +23,17 @@ const isSiteAssessmentRequired = (s: any) =>
   /pricing after site visit|site assessment/i.test(String(s.description ?? "")) ||
   (s.pricing_model === "fixed" && Number(s.base_price ?? 0) <= 0);
 
-const formatPrice = (s: any) => {
+const formatPrice = (s: any, formatCurrency: (amount: number) => string) => {
   const model = s.pricing_model ?? s.price_type;
   const amount = Number(s.base_price ?? s.price_value ?? 0);
   const maximum = Number(s.price_max ?? s.max_price ?? 0);
   if (isSiteAssessmentRequired(s)) return "Price confirmed after site assessment";
   if (model === "custom" || amount <= 0) return "Request a Quote";
-  if (model === "per_sqm") return `KES ${amount.toLocaleString()} / sqm`;
-  if (model === "per_unit") return `KES ${amount.toLocaleString()} / ${s.pricing_unit || "unit"}`;
-  if (model === "range" && maximum > amount) return `KES ${amount.toLocaleString()} – ${maximum.toLocaleString()}`;
-  if (model === "variation") return `From KES ${amount.toLocaleString()}`;
-  return `KES ${amount.toLocaleString()}`;
+  if (model === "per_sqm") return `${formatCurrency(amount)} / sqm`;
+  if (model === "per_unit") return `${formatCurrency(amount)} / ${s.pricing_unit || "unit"}`;
+  if (model === "range" && maximum > amount) return `${formatCurrency(amount)} – ${formatCurrency(maximum)}`;
+  if (model === "variation") return `From ${formatCurrency(amount)}`;
+  return formatCurrency(amount);
 };
 
 const categoryGuidance = (category: string) => {
@@ -170,7 +170,7 @@ const ServiceDetail = () => {
             <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} className="max-w-2xl">
               <p className="text-primary text-sm font-medium mb-2">{service.category}</p>
               <h1 className="text-4xl sm:text-5xl font-extrabold mb-4">{service.name}</h1>
-              <p className="text-3xl font-bold text-primary mb-4">{formatPrice(service)}</p>
+              <p className="text-3xl font-bold text-primary mb-4">{formatPrice(service, formatCurrency)}</p>
               <p className="text-white/90 text-lg leading-relaxed mb-8">{service.description}</p>
               <div className="flex flex-col sm:flex-row gap-3">
                 <Button asChild size="lg">
