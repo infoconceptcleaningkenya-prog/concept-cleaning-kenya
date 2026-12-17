@@ -8,6 +8,7 @@ import PageHead from "@/components/PageHead";
 import { fetchWebsiteCatalogue } from "@/lib/website-service-intake";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { getRewardTier } from "@/lib/rewards";
 
 const money = (value: unknown) => `KES ${Math.round(Number(value ?? 0)).toLocaleString("en-KE")}`;
 
@@ -114,6 +115,18 @@ const QuoteRequest = () => {
             { name: `${title} package price`, description: "Total package charge", quantity: 1, unitPrice: packagePrice, total: packagePrice },
           ]
         : [{ name: title, description: customService ? "Price subject to assessment and confirmation" : "Indicative service price", quantity: 1, unitPrice: servicePrice, total: servicePrice }];
+      // Rewards are based on the final agreed service charge, not reference values,
+      // package list prices, or separate transport/other fees.
+      const eligibleServiceTotal = selectedBundle ? packagePrice : servicePrice;
+      const rewardTier = getRewardTier(eligibleServiceTotal);
+      const rewardLineItems = (rewardTier?.items ?? []).map((gift) => ({
+        name: gift,
+        description: "Complimentary detergent gift — FREE (KES 0)",
+        quantity: 1,
+        unitPrice: 0,
+        total: 0,
+      }));
+      quotationLineItems.push(...rewardLineItems);
       const quotationSubtotal = selectedBundle ? Math.max(normalValue, packagePrice) : servicePrice;
       const quotationDiscount = selectedBundle ? savings : 0;
       const { data: savedQuotation, error: quotationError } = await supabase.rpc("create_website_quotation", {
