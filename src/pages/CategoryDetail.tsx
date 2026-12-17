@@ -93,7 +93,7 @@ const formatPrice = (service: any, formatCurrency: (amount: number) => string) =
       ? `${formatCurrency(amount)} – ${formatCurrency(maximum)}`
       : `From ${formatCurrency(amount)}`;
   }
-  if (model === "variation") return `From KES ${amount.toLocaleString()}`;
+  if (model === "variation") return `From ${formatCurrency(amount)}`;
   return `${formatCurrency(amount)}`;
 };
 
