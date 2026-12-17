@@ -9,10 +9,11 @@ import { fetchWebsiteCatalogue } from "@/lib/website-service-intake";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { getRewardTier } from "@/lib/rewards";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
-const money = (value: unknown) => `KES ${Math.round(Number(value ?? 0)).toLocaleString("en-KE")}`;
 
 const QuoteRequest = () => {
+  const { currency, formatCurrency } = useCurrency();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const [services, setServices] = useState<any[]>([]);
@@ -108,7 +109,7 @@ const QuoteRequest = () => {
         ? [
             ...packageLines.map((line) => ({
               name: line.label,
-              description: [line.description, line.complimentary ? "Complimentary service — KES 0" : "Included in package price"].filter(Boolean).join(" · "),
+              description: [line.description, line.complimentary ? "Complimentary service — FREE" : "Included in package price"].filter(Boolean).join(" · "),
               quantity: line.quantity,
               unitPrice: 0,
               total: 0,
@@ -120,7 +121,7 @@ const QuoteRequest = () => {
       // package list prices, or separate transport/other fees.
       const rewardLineItems = (eligibleRewardTier?.items ?? []).map((gift) => ({
         name: gift,
-        description: "Complimentary detergent gift — FREE (KES 0)",
+        description: "Complimentary detergent gift — FREE",
         quantity: 1,
         unitPrice: 0,
         total: 0,
@@ -159,7 +160,7 @@ const QuoteRequest = () => {
         border: [229, 224, 213] as [number, number, number],
         white: [255, 255, 255] as [number, number, number],
       };
-      const moneyPdf = (amount: number) => Number(amount || 0).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const moneyPdf = (amount: number) => formatCurrency(Number(amount || 0), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const setText = (rgb: [number, number, number]) => pdf.setTextColor(rgb[0], rgb[1], rgb[2]);
       const setFill = (rgb: [number, number, number]) => pdf.setFillColor(rgb[0], rgb[1], rgb[2]);
       const setDraw = (rgb: [number, number, number]) => pdf.setDrawColor(rgb[0], rgb[1], rgb[2]);
@@ -364,15 +365,15 @@ const QuoteRequest = () => {
       pdf.setFont("helvetica", "italic");
       pdf.setFontSize(8);
       setText(C.ink);
-      const amountWords = `Kenya Shillings ${Math.floor(totalForQuote).toLocaleString("en-KE")} Only`;
+      const amountWords = currency === "KES" ? `Kenya Shillings ${Math.floor(totalForQuote).toLocaleString("en-KE")} Only` : "Amount displayed in US Dollars";
       pdf.text(pdf.splitTextToSize(amountWords, wordsWidth - 6), margin + 3, y + 11);
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(8);
       setText(C.ink);
       pdf.text("Subtotal", summaryX + 4, y + 6);
-      pdf.text(`KES ${moneyPdf(subtotalForQuote)}`, right - 4, y + 6, { align: "right" });
+      pdf.text(moneyPdf(subtotalForQuote), right - 4, y + 6, { align: "right" });
       pdf.text("Discount / savings", summaryX + 4, y + 13);
-      pdf.text(`KES ${moneyPdf(discountForQuote)}`, right - 4, y + 13, { align: "right" });
+      pdf.text(moneyPdf(discountForQuote), right - 4, y + 13, { align: "right" });
       setFill(C.charcoal);
       pdf.rect(summaryX, y + 17, summaryWidth, 11, "F");
       setFill(C.champagne);
@@ -381,7 +382,7 @@ const QuoteRequest = () => {
       pdf.setFontSize(9);
       setText(C.white);
       pdf.text("GRAND TOTAL", summaryX + 4, y + 24);
-      pdf.text(`KES ${moneyPdf(totalForQuote)}`, right - 4, y + 24, { align: "right" });
+      pdf.text(moneyPdf(totalForQuote), right - 4, y + 24, { align: "right" });
       y += summaryHeight + 7;
 
       if (packageNotes) {
@@ -417,7 +418,7 @@ const QuoteRequest = () => {
       pdf.setFont("helvetica", "normal");
       pdf.setFontSize(7.4);
       setText(C.ink);
-      const disclaimer = "This is an indicative quotation based on the selected website package or service. Complimentary services are charged at KES 0. Final scope and price may be confirmed where property size, condition or custom requirements affect delivery. This document is not a booking confirmation.";
+      const disclaimer = `This is an indicative quotation based on the selected website package or service. Complimentary services are charged at ${formatCurrency(0)}. Display currency: ${currency}. All underlying prices and payment obligations remain denominated in KES. Final scope and price may be confirmed where property size, condition or custom requirements affect delivery. This document is not a booking confirmation.`
       pdf.text(pdf.splitTextToSize(disclaimer, tableWidth - 10), margin + 5, y + 10);
       y += 29;
       setText(C.muted);
@@ -462,8 +463,8 @@ const QuoteRequest = () => {
             <div className="border-b border-border bg-gradient-to-r from-primary to-primary/90 p-6 text-primary-foreground sm:p-7">
               <p className="text-xs font-semibold uppercase tracking-widest text-gold">Your selection</p>
               <h2 className="mt-2 text-xl font-bold">{catalogueLoading ? "Loading selection…" : title}</h2>
-              {selectedBundle && <p className="mt-1 text-sm text-primary-foreground/80">Package price: {money(packagePrice)}</p>}
-              {!selectedBundle && selectedService && <p className="mt-1 text-sm text-primary-foreground/80">{customService ? "Custom quotation" : `Indicative price: ${money(servicePrice)}`}</p>}
+              {selectedBundle && <p className="mt-1 text-sm text-primary-foreground/80">Package price: {formatCurrency(packagePrice)}</p>}
+              {!selectedBundle && selectedService && <p className="mt-1 text-sm text-primary-foreground/80">{customService ? "Custom quotation" : `Indicative price: ${formatCurrency(servicePrice)}`}</p>}
             </div>
             <div className="space-y-6 p-6 sm:p-8">
               {catalogueLoading ? (
@@ -476,14 +477,14 @@ const QuoteRequest = () => {
                     <h3 className="font-semibold text-primary">Package breakdown</h3>
                     <div className="mt-3 space-y-2">
                       {packageLines.map((line, index) => <div key={index} className="flex items-start justify-between gap-3 text-sm">
-                        <div><p className="font-medium">{line.label} {line.complimentary && <span className="text-emerald-700">· FREE</span>}</p><p className="text-xs text-muted-foreground">Qty {line.quantity} · Normal value {line.normalValue > 0 ? money(line.normalValue) : "Pending"}</p></div>
-                        <p className={line.complimentary ? "font-semibold text-emerald-700" : "text-muted-foreground"}>{line.complimentary ? "KES 0" : "In package"}</p>
+                        <div><p className="font-medium">{line.label} {line.complimentary && <span className="text-emerald-700">· FREE</span>}</p><p className="text-xs text-muted-foreground">Qty {line.quantity} · Normal value {line.normalValue > 0 ? formatCurrency(line.normalValue) : "Pending"}</p></div>
+                        <p className={line.complimentary ? "font-semibold text-emerald-700" : "text-muted-foreground"}>{line.complimentary ? formatCurrency(0) : "In package"}</p>
                       </div>)}
                     </div>
                     <div className="mt-4 border-t pt-3 text-sm">
-                      <div className="flex justify-between"><span>Normal value</span><strong>{money(normalValue)}</strong></div>
-                      <div className="mt-1 flex justify-between"><span>Package price</span><strong>{money(packagePrice)}</strong></div>
-                      <div className="mt-2 flex justify-between text-emerald-700"><span className="font-bold">You save</span><strong>{money(savings)}</strong></div>
+                      <div className="flex justify-between"><span>Normal value</span><strong>{formatCurrency(normalValue)}</strong></div>
+                      <div className="mt-1 flex justify-between"><span>Package price</span><strong>{formatCurrency(packagePrice)}</strong></div>
+                      <div className="mt-2 flex justify-between text-emerald-700"><span className="font-bold">You save</span><strong>{formatCurrency(savings)}</strong></div>
                     </div>
                   </div>}
                   {eligibleRewardTier && <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
@@ -491,7 +492,7 @@ const QuoteRequest = () => {
                       <span className="text-lg" aria-hidden="true">🎁</span>
                       <h3 className="font-semibold text-emerald-900">Your complimentary detergent gifts</h3>
                     </div>
-                    <p className="mt-1 text-xs text-emerald-800">Earned on your service total of {money(selectedBundle ? packagePrice : servicePrice)}. All gifts are FREE and will appear on your quotation at KES 0.</p>
+                    <p className="mt-1 text-xs text-emerald-800">Earned on your service total of {formatCurrency(selectedBundle ? packagePrice : servicePrice)}. All gifts are FREE and will appear on your quotation at {formatCurrency(0)}.</p>
                     <ul className="mt-3 space-y-1.5 text-sm text-emerald-900">
                       {eligibleRewardTier.items.map((gift) => <li key={gift} className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 shrink-0" />{gift}</li>)}
                     </ul>
