@@ -8,9 +8,11 @@ import { useCart } from "@/contexts/CartContext";
 import { supabase } from "@/integrations/supabase/client";
 import { getDeliveryFee, getFreeDeliveryRemaining, FREE_DELIVERY_THRESHOLD_VALUE, type DeliveryZone } from "@/lib/delivery";
 import OrderConfirmation from "@/components/OrderConfirmation";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
   const { items, total, updateQty, clearCart } = useCart();
+  const { formatCurrency } = useCurrency();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [location, setLocation] = useState("");
@@ -92,14 +94,14 @@ const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
                   <div key={item.id} className="flex items-center justify-between gap-3 pb-3 border-b border-border">
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-sm text-foreground truncate">{item.name}</p>
-                      <p className="text-xs text-muted-foreground">KES {item.price.toLocaleString()} each</p>
+                      <p className="text-xs text-muted-foreground">{formatCurrency(item.price)} each</p>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => updateQty(item.id, item.qty - 1)}><Minus className="w-3 h-3" /></Button>
                       <span className="w-6 text-center text-sm font-semibold">{item.qty}</span>
                       <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => updateQty(item.id, item.qty + 1)}><Plus className="w-3 h-3" /></Button>
                     </div>
-                    <p className="text-sm font-semibold w-20 text-right">KES {(item.price * item.qty).toLocaleString()}</p>
+                    <p className="text-sm font-semibold w-20 text-right">{formatCurrency(item.price * item.qty)}</p>
                   </div>
                 ))}
               </div>
@@ -107,7 +109,7 @@ const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
               <div className="bg-muted rounded-lg p-3 space-y-1">
                 <div className="flex items-center gap-2 text-sm font-medium"><Truck className="w-4 h-4" /><span>Delivery</span></div>
                 {remaining > 0 ? (
-                  <p className="text-xs text-primary font-semibold">Add KES {remaining.toLocaleString()} more to get FREE delivery 🎁</p>
+                  <p className="text-xs text-primary font-semibold">Add {formatCurrency(remaining)} more to get FREE delivery 🎁</p>
                 ) : (
                   <p className="text-xs font-semibold text-primary">You qualify for FREE delivery 🎉</p>
                 )}
@@ -115,15 +117,15 @@ const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
                   <p className="text-xs text-muted-foreground">
                     {delivery.freeDelivery
                       ? delivery.areaCovered ? "Free delivery" : "Free-delivery threshold reached; delivery area still needs confirmation"
-                      : delivery.areaCovered ? `${delivery.zone}: KES ${delivery.fee.toLocaleString()}` : "Enter a listed delivery area; our team can confirm other locations"}
+                      : delivery.areaCovered ? `${delivery.zone}: ${formatCurrency(delivery.fee)}` : "Enter a listed delivery area; our team can confirm other locations"}
                   </p>
                 )}
               </div>
 
               <div className="space-y-1 pt-2">
-                <div className="flex justify-between text-sm"><span>Products</span><span>KES {total.toLocaleString()}</span></div>
-                <div className="flex justify-between text-sm"><span>Delivery</span><span>{delivery.freeDelivery ? "FREE 🎉" : `KES ${delivery.fee.toLocaleString()}`}</span></div>
-                <div className="flex justify-between text-lg font-bold pt-1"><span>Total</span><span className="text-primary">KES {grandTotal.toLocaleString()}</span></div>
+                <div className="flex justify-between text-sm"><span>Products</span><span>{formatCurrency(total)}</span></div>
+                <div className="flex justify-between text-sm"><span>Delivery</span><span>{delivery.freeDelivery ? "FREE 🎉" : `${formatCurrency(delivery.fee)}`}</span></div>
+                <div className="flex justify-between text-lg font-bold pt-1"><span>Total</span><span className="text-primary">{formatCurrency(grandTotal)}</span></div>
               </div>
 
               <div className="space-y-3 pt-2">
@@ -135,9 +137,9 @@ const ShopCheckout = ({ onClose }: { onClose: () => void }) => {
               {errorMessage && <p role="alert" className="text-sm text-destructive">{errorMessage}</p>}
               <Button className="w-full" size="lg" onClick={handleOrder}
                 disabled={!name.trim() || !phone.trim() || !location.trim() || submitting || items.length === 0}>
-                <MessageCircle className="w-4 h-4 mr-2" /> {submitting ? "Submitting order…" : `Place Order — KES ${grandTotal.toLocaleString()}`}
+                <MessageCircle className="w-4 h-4 mr-2" /> {submitting ? "Submitting order…" : `Place Order — ${formatCurrency(grandTotal)}`}
               </Button>
-              <p className="text-xs text-muted-foreground text-center">Free delivery on orders of KES {FREE_DELIVERY_THRESHOLD_VALUE.toLocaleString()} or more. Orders are confirmed after successful submission.</p>
+              <p className="text-xs text-muted-foreground text-center">Free delivery on orders of {formatCurrency(FREE_DELIVERY_THRESHOLD_VALUE)} or more. Orders are confirmed after successful submission.</p>
             </>
           )}
         </CardContent>
