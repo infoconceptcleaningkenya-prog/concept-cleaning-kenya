@@ -7,7 +7,21 @@ import { motion, AnimatePresence } from "framer-motion";
 import PageHead from "@/components/PageHead";
 import ImageCompareSlider, { type ImageComparison } from "@/components/ImageCompareSlider";
 
-const INITIAL_COUNT = 6;
+const INITIAL_COUNT = 6;\n\nconst getComparisons = (item: any): ImageComparison[] => {
+  const before = item.before_image_urls?.length ? item.before_image_urls : (item.before_image_url ? [item.before_image_url] : []);
+  const after = item.after_image_urls?.length ? item.after_image_urls : (item.after_image_url || item.cover_image_url ? [item.after_image_url || item.cover_image_url] : []);
+  const count = Math.max(before.length, after.length, 1);
+  return Array.from({ length: count }, (_, index) => ({
+    id: `${item.id}-${index}`,
+    label: count > 1 ? `Set ${index + 1}` : (item.category || "Cleaning project"),
+    beforeImage: before[index] || null,
+    afterImage: after[index] || null,
+    beforeAlt: `Before ${index + 1}: ${item.title}`,
+    afterAlt: `After ${index + 1}: ${item.title}`,
+  }));
+};
+
+
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -101,14 +115,7 @@ const Portfolio = () => {
                 <ImageCompareSlider
                   showHint={false}
                   aspectClassName="aspect-[3/2]"
-                  comparisons={[{
-                    id: String(item.id),
-                    label: item.category || "Cleaning project",
-                    beforeImage: item.before_image_url,
-                    afterImage: item.after_image_url || item.cover_image_url,
-                    beforeAlt: `Before: ${item.title}`,
-                    afterAlt: `After: ${item.title}`,
-                  } satisfies ImageComparison]}
+                  comparisons={getComparisons(item)}
                 />
                 <div className="p-4">
                   <div className="flex items-center justify-between mb-1">
@@ -154,14 +161,7 @@ const Portfolio = () => {
               <div className="px-4 pt-4">
                 <ImageCompareSlider
                   aspectClassName="aspect-[4/3]"
-                  comparisons={[{
-                    id: String(selected.id),
-                    label: selected.category || "Cleaning project",
-                    beforeImage: selected.before_image_url,
-                    afterImage: selected.after_image_url || selected.cover_image_url,
-                    beforeAlt: `Before: ${selected.title}`,
-                    afterAlt: `After: ${selected.title}`,
-                  }]}
+                  comparisons={getComparisons(selected)}
                 />
               </div>
               <div className="p-5">
