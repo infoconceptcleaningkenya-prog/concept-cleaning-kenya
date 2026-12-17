@@ -91,6 +91,7 @@ const QuoteRequest = () => {
   const savings = Math.max(0, normalValue - packagePrice);
   const servicePrice = Number(selectedService?.price_value ?? 0);
   const customService = selectedService?.price_type === "custom";
+  const eligibleRewardTier = getRewardTier(selectedBundle ? packagePrice : servicePrice);
 
   const downloadQuotation = async () => {
     if (!name.trim() || !phone.trim() || !location.trim()) {
@@ -118,8 +119,7 @@ const QuoteRequest = () => {
       // Rewards are based on the final agreed service charge, not reference values,
       // package list prices, or separate transport/other fees.
       const eligibleServiceTotal = selectedBundle ? packagePrice : servicePrice;
-      const rewardTier = getRewardTier(eligibleServiceTotal);
-      const rewardLineItems = (rewardTier?.items ?? []).map((gift) => ({
+      const rewardLineItems = (eligibleRewardTier?.items ?? []).map((gift) => ({
         name: gift,
         description: "Complimentary detergent gift — FREE (KES 0)",
         quantity: 1,
@@ -486,6 +486,16 @@ const QuoteRequest = () => {
                       <div className="mt-1 flex justify-between"><span>Package price</span><strong>{money(packagePrice)}</strong></div>
                       <div className="mt-2 flex justify-between text-emerald-700"><span className="font-bold">You save</span><strong>{money(savings)}</strong></div>
                     </div>
+                  </div>}
+                  {eligibleRewardTier && <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg" aria-hidden="true">🎁</span>
+                      <h3 className="font-semibold text-emerald-900">Your complimentary detergent gifts</h3>
+                    </div>
+                    <p className="mt-1 text-xs text-emerald-800">Earned on your service total of {money(selectedBundle ? packagePrice : servicePrice)}. All gifts are FREE and will appear on your quotation at KES 0.</p>
+                    <ul className="mt-3 space-y-1.5 text-sm text-emerald-900">
+                      {eligibleRewardTier.items.map((gift) => <li key={gift} className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 shrink-0" />{gift}</li>)}
+                    </ul>
                   </div>}
                   <form onSubmit={(event) => { event.preventDefault(); downloadQuotation(); }} className="space-y-4">
                     <div><label htmlFor="quote-name" className="mb-2 block text-sm font-semibold text-primary">Your name</label><div className="relative"><UserRound className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input id="quote-name" required autoComplete="name" className="h-12 pl-10" placeholder="Enter your full name" value={name} onChange={(event) => setName(event.target.value)} /></div></div>
