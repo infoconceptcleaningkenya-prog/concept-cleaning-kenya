@@ -118,7 +118,6 @@ const QuoteRequest = () => {
         : [{ name: title, description: customService ? "Price subject to assessment and confirmation" : "Indicative service price", quantity: 1, unitPrice: servicePrice, total: servicePrice }];
       // Rewards are based on the final agreed service charge, not reference values,
       // package list prices, or separate transport/other fees.
-      const eligibleServiceTotal = selectedBundle ? packagePrice : servicePrice;
       const rewardLineItems = (eligibleRewardTier?.items ?? []).map((gift) => ({
         name: gift,
         description: "Complimentary detergent gift — FREE (KES 0)",
