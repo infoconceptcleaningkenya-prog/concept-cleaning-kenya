@@ -37,6 +37,11 @@ const QuoteRequest = () => {
   const serviceId = params.get("serviceId");
   const serviceName = params.get("service");
   const packageNotes = params.get("packageNotes") || "";
+  const customPackageRequested = params.get("customPackage") === "1";
+  const requestedCustomItems = useMemo(() => new Map(params.getAll("customItem").map((entry) => {
+    const split = entry.lastIndexOf(":");
+    return [entry.slice(0, split), Math.max(1, Number(entry.slice(split + 1)) || 1)] as const;
+  }).filter(([id]) => Boolean(id))), [params]);
 
   useEffect(() => {
     let active = true;
@@ -64,8 +69,26 @@ const QuoteRequest = () => {
       ?? null,
     [services, serviceId, serviceName],
   );
-  const title = selectedBundle?.title || selectedService?.name || serviceName || "Selected service";
-  const validSelection = Boolean(selectedBundle || selectedService);
+  const customPackageLines = useMemo(() => {
+    if (!customPackageRequested) return [];
+    return services.filter((service) => requestedCustomItems.has(String(service.id))).map((service) => {
+      const quantity = requestedCustomItems.get(String(service.id)) ?? 1;
+      const pricingModel = String(service.pricing_model ?? service.price_type ?? "").toLowerCase();
+      const unitPrice = Number(service.base_price ?? service.price_value ?? 0);
+      const pricePending = pricingModel === "custom" || pricingModel === "range" || unitPrice <= 0;
+      return {
+        label: String(service.name ?? "Selected service"),
+        quantity,
+        unitPrice: pricePending ? 0 : unitPrice,
+        total: pricePending ? 0 : unitPrice * quantity,
+        pricePending,
+        description: pricePending ? "Price to be confirmed by our team" : pricingModel === "per_sqm" ? "Indicative rate per square metre" : pricingModel === "per_unit" ? `Indicative rate per ${service.pricing_unit || "unit"}` : "Indicative service price",
+      };
+    });
+  }, [customPackageRequested, requestedCustomItems, services]);
+
+  const title = customPackageRequested ? "Custom cleaning package" : selectedBundle?.title || selectedService?.name || serviceName || "Selected service";
+  const validSelection = customPackageRequested ? customPackageLines.length > 0 : Boolean(selectedBundle || selectedService);
 
   const requestedQuantities = useMemo(() => new Map(params.getAll("serviceQty").map((entry) => { const split = entry.lastIndexOf(":"); return [entry.slice(0, split), Math.max(1, Number(entry.slice(split + 1)) || 1)] as const; }).filter(([id]) => Boolean(id))), [params]);
 
@@ -89,8 +112,9 @@ const QuoteRequest = () => {
   const packagePrice = Number(selectedBundle?.price_value ?? 0);
   const normalValue = packageLines.reduce((sum, line) => sum + line.normalValue, 0);
   const savings = Math.max(0, normalValue - packagePrice);
-  const servicePrice = Number(selectedService?.price_value ?? 0);
-  const customService = selectedService?.price_type === "custom";
+  const customPackagePrice = customPackageLines.reduce((sum, line) => sum + line.total, 0);
+  const servicePrice = customPackageRequested ? customPackagePrice : Number(selectedService?.price_value ?? 0);
+  const customService = customPackageRequested || selectedService?.price_type === "custom";
   const eligibleRewardTier = getRewardTier(selectedBundle ? packagePrice : servicePrice);
 
   const downloadQuotation = async () => {
@@ -104,18 +128,26 @@ const QuoteRequest = () => {
     }
     setSubmitting(true);
     try {
-      const quotationLineItems = selectedBundle
-        ? [
-            ...packageLines.map((line) => ({
-              name: line.label,
-              description: [line.description, line.complimentary ? "Complimentary service — KES 0" : "Included in package price"].filter(Boolean).join(" · "),
-              quantity: line.quantity,
-              unitPrice: 0,
-              total: 0,
-            })),
-            { name: `${title} package price`, description: "Total package charge", quantity: 1, unitPrice: packagePrice, total: packagePrice },
-          ]
-        : [{ name: title, description: customService ? "Price subject to assessment and confirmation" : "Indicative service price", quantity: 1, unitPrice: servicePrice, total: servicePrice }];
+      const quotationLineItems = customPackageRequested
+        ? customPackageLines.map((line) => ({
+            name: line.label,
+            description: line.description,
+            quantity: line.quantity,
+            unitPrice: line.unitPrice,
+            total: line.total,
+          }))
+        : selectedBundle
+          ? [
+              ...packageLines.map((line) => ({
+                name: line.label,
+                description: [line.description, line.complimentary ? "Complimentary service — KES 0" : "Included in package price"].filter(Boolean).join(" · "),
+                quantity: line.quantity,
+                unitPrice: 0,
+                total: 0,
+              })),
+              { name: `${title} package price`, description: "Total package charge", quantity: 1, unitPrice: packagePrice, total: packagePrice },
+            ]
+          : [{ name: title, description: customService ? "Price subject to assessment and confirmation" : "Indicative service price", quantity: 1, unitPrice: servicePrice, total: servicePrice }];
       // Rewards are based on the final agreed service charge, not reference values,
       // package list prices, or separate transport/other fees.
       const rewardLineItems = (eligibleRewardTier?.items ?? []).map((gift) => ({
@@ -463,7 +495,8 @@ const QuoteRequest = () => {
               <p className="text-xs font-semibold uppercase tracking-widest text-gold">Your selection</p>
               <h2 className="mt-2 text-xl font-bold">{catalogueLoading ? "Loading selection…" : title}</h2>
               {selectedBundle && <p className="mt-1 text-sm text-primary-foreground/80">Package price: {money(packagePrice)}</p>}
-              {!selectedBundle && selectedService && <p className="mt-1 text-sm text-primary-foreground/80">{customService ? "Custom quotation" : `Indicative price: ${money(servicePrice)}`}</p>}
+              {customPackageRequested && <p className="mt-1 text-sm text-primary-foreground/80">Custom package · {customPackageLines.length} services · Indicative total: {money(servicePrice)}</p>}
+              {!selectedBundle && !customPackageRequested && selectedService && <p className="mt-1 text-sm text-primary-foreground/80">{customService ? "Custom quotation" : `Indicative price: ${money(servicePrice)}`}</p>}
             </div>
             <div className="space-y-6 p-6 sm:p-8">
               {catalogueLoading ? (
@@ -472,6 +505,17 @@ const QuoteRequest = () => {
                 <div className="rounded-2xl border border-destructive/20 bg-destructive/5 p-5 text-sm text-destructive">{error || "We couldn't identify the selected service or package. Please return to its page and try again."}<Button variant="outline" className="mt-4" onClick={() => navigate("/packages")}>Browse packages</Button></div>
               ) : (
                 <>
+                  {customPackageRequested && <div className="rounded-2xl border border-border p-4">
+                    <h3 className="font-semibold text-primary">Your custom package breakdown</h3>
+                    <div className="mt-3 space-y-3">
+                      {customPackageLines.map((line, index) => <div key={index} className="flex items-start justify-between gap-3 border-b border-border/70 pb-2 text-sm last:border-0">
+                        <div><p className="font-medium">{line.label}</p><p className="text-xs text-muted-foreground">Quantity {line.quantity} · {line.description}</p></div>
+                        <p className="shrink-0 font-semibold">{line.pricePending ? "To confirm" : money(line.total)}</p>
+                      </div>)}
+                    </div>
+                    <div className="mt-3 flex justify-between border-t pt-3 text-sm"><span className="font-semibold">Indicative priced services</span><strong>{money(customPackagePrice)}</strong></div>
+                    <p className="mt-2 text-xs text-muted-foreground">Services marked “To confirm” will be assessed by our team. The final agreed service total may differ from this indicative amount.</p>
+                  </div>}
                   {selectedBundle && <div className="rounded-2xl border border-border p-4">
                     <h3 className="font-semibold text-primary">Package breakdown</h3>
                     <div className="mt-3 space-y-2">
