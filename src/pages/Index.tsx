@@ -14,6 +14,7 @@ import PackageCard from "@/components/PackageCard";
 import { fetchWebsiteCatalogue } from "@/lib/website-service-intake";
 import { getPackageValueSummary } from "@/lib/package-value";
 import InstallApp from "@/components/InstallApp";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 32 },
@@ -75,6 +76,7 @@ const AnimatedCounter = ({ value, suffix }: { value: number; suffix: string }) =
 };
 
 const Index = () => {
+  const { currency, toggleCurrency } = useCurrency();
   const [recentWork, setRecentWork] = useState<any[]>([]);
   const [services, setServices] = useState<any[]>([]);
   const [latestPosts, setLatestPosts] = useState<any[]>([]);
@@ -199,7 +201,17 @@ const Index = () => {
               Professional sofa, mattress, carpet, office and residential cleaning, pest management and interior car detailing — across Nairobi, Kiambu, Machakos and Kajiado.
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-3 mb-12">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-12">
+              <button
+                type="button"
+                onClick={toggleCurrency}
+                aria-label={`Display prices in ${currency === "KES" ? "US dollars" : "Kenyan shillings"}`}
+                className="inline-flex items-center justify-center gap-2 self-start rounded-full border border-gold/50 bg-navy-deep/55 px-4 py-3 text-sm font-semibold text-white shadow-sm backdrop-blur transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              >
+                <span className="text-gold">{currency}</span>
+                <span aria-hidden="true" className="text-white/70">⇄</span>
+                <span className="text-white/80">Switch to {currency === "KES" ? "USD" : "KES"}</span>
+              </button>
               <Button asChild size="xl" variant="gold">
                 <Link to="/booking">Book a Service <ArrowRight className="w-4 h-4" /></Link>
               </Button>

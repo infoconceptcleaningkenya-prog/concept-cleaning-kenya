@@ -23,6 +23,7 @@ import { whatsappLink } from "@/lib/whatsapp";
 import { calculatePricing, tierDiscountPct, formatKES, type ServiceLine } from "@/lib/pricing";
 import { type BookingQuotationData } from "@/lib/booking-quotation";
 import { downloadBookingQuotationPdf } from "@/lib/booking-quotation-pdf";
+import { useCurrency } from "@/contexts/CurrencyContext";
 import { fetchWebsiteCatalogue, submitWebsiteServiceRequest } from "@/lib/website-service-intake";
 
 const PENDING_QUOTATION_KEY = "concept-pending-booking-quotation";
@@ -68,6 +69,7 @@ const Booking = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, profile } = useAuth();
+  const { formatCurrency } = useCurrency();
   const downloadQuotationRequested = searchParams.get("downloadQuotation") === "1";
   const quotationMode = searchParams.get("intent") === "quotation";
 
@@ -440,7 +442,7 @@ const Booking = () => {
         payment_preference: paymentMethod,
         instructions: [
           selectedPackage
-            ? "Selected package: " + selectedPackage.title + " (ID: " + selectedPackage.id + "); package price: " + formatKES(Number(selectedPackage.price_value ?? 0))
+            ? "Selected package: " + selectedPackage.title + " (ID: " + selectedPackage.id + "); package price: " + formatCurrency(Number(selectedPackage.price_value ?? 0))
             : null,
           selectedServices.some((id) => sofaServices.some((service) => service.id === id)) ? "Sofa upholstery: " + sofaUpholstery : null,
           mattressSelections.length ? "Mattress sizes and quantities: " + mattressSelections.flatMap((item) => item.sizes).join(", ") + (mattressSelections.some((item) => item.custom) ? " Non-standard dimensions require a custom quotation." : "") : null,
@@ -539,10 +541,10 @@ const Booking = () => {
             <Download className="w-6 h-6 text-primary" />
           </div>
           <h1 className="font-display text-2xl font-bold text-primary mb-2">Your preliminary estimate is ready</h1>
-          <p className="text-muted-foreground mb-2">Request {pendingQuotation.bookingNumber} · {formatKES(pendingQuotation.pricing.total)}</p>
+          <p className="text-muted-foreground mb-2">Request {pendingQuotation.bookingNumber} · {formatCurrency(pendingQuotation.pricing.total)}</p>
           <p className="text-sm text-muted-foreground mb-6">You’re signed in with Google. Download your preliminary quotation below.</p>
           <Button className="w-full" onClick={() => {
-            downloadBookingQuotationPdf(pendingQuotation);
+            downloadBookingQuotationPdf(pendingQuotation, formatCurrency);
             sessionStorage.removeItem(PENDING_QUOTATION_KEY);
             navigate("/portal/bookings", { replace: true });
           }}>
@@ -593,9 +595,9 @@ const Booking = () => {
               <div className="flex justify-between"><span className="text-muted-foreground">Estimated duration</span><span className="font-medium">{Math.round(pricing.estimatedDurationMinutes / 60 * 10) / 10} hrs</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Payment</span><span className="font-medium">{PAYMENT_METHODS.find(m => m.id === paymentMethod)?.label}</span></div>
               {pricing.membershipDiscount + pricing.bundleDiscount + pricing.promoDiscount > 0 && (
-                <div className="flex justify-between text-emerald-700"><span>You save</span><span className="font-semibold">{formatKES(pricing.membershipDiscount + pricing.bundleDiscount + pricing.promoDiscount)}</span></div>
+                <div className="flex justify-between text-emerald-700"><span>You save</span><span className="font-semibold">{formatCurrency(pricing.membershipDiscount + pricing.bundleDiscount + pricing.promoDiscount)}</span></div>
               )}
-              <div className="flex justify-between border-t border-border pt-2 mt-2 text-base"><span className="font-semibold">Total</span><span className="font-bold text-primary">{formatKES(pricing.total)}</span></div>
+              <div className="flex justify-between border-t border-border pt-2 mt-2 text-base"><span className="font-semibold">Total</span><span className="font-bold text-primary">{formatCurrency(pricing.total)}</span></div>
             </div>
 
             <div className="bg-muted/50 rounded-xl p-4 mb-6 flex items-start gap-3 text-left">
@@ -613,7 +615,7 @@ const Booking = () => {
                 </a>
               </Button>
               {user ? (
-                <Button variant="outline" className="flex-1" onClick={() => downloadBookingQuotationPdf(quotationData)}>
+                <Button variant="outline" className="flex-1" onClick={() => downloadBookingQuotationPdf(quotationData, formatCurrency)}>
                   <Download className="w-4 h-4 mr-2" /> Download quotation PDF
                 </Button>
               ) : (
@@ -782,7 +784,7 @@ const Booking = () => {
                             <p className="text-xs font-semibold uppercase tracking-wider text-primary">Selected package</p>
                             <div className="flex justify-between gap-3">
                               <p className="font-semibold">{selectedPackage.title}</p>
-                              <p className="font-semibold whitespace-nowrap">{formatKES(Number(selectedPackage.price_value ?? 0))}</p>
+                              <p className="font-semibold whitespace-nowrap">{formatCurrency(Number(selectedPackage.price_value ?? 0))}</p>
                             </div>
                             {(selectedPackage.items ?? []).map((item: any, index: number) => (
                               <div key={item.id ?? index} className="flex justify-between gap-3 text-sm">
@@ -876,7 +878,7 @@ const Booking = () => {
                           {serviceDetails.image_url && <img src={serviceDetails.image_url} alt={serviceDetails.name} className="w-full max-h-56 object-cover rounded-xl" />}
                           <div className="rounded-xl bg-muted/50 p-3">
                             <p className="text-xs text-muted-foreground">Indicative price</p>
-                            <p className="font-semibold text-primary">{serviceDetails.price_type === "custom" ? "Get a quote" : serviceDetails.price_type === "per_sqm" ? `KES ${Number(serviceDetails.price_value).toLocaleString()}/sqm` : `From ${formatKES(Number(serviceDetails.price_value))}`}</p>
+                            <p className="font-semibold text-primary">{serviceDetails.price_type === "custom" ? "Get a quote" : serviceDetails.price_type === "per_sqm" ? `KES ${Number(serviceDetails.price_value).toLocaleString()}/sqm` : `From ${formatCurrency(Number(serviceDetails.price_value))}`}</p>
                             {serviceDetails.price_type === "per_sqm" && <p className="text-xs text-muted-foreground mt-1">Charged per square metre.</p>}
                             {serviceDetails.price_type === "range" && serviceDetails.price_max != null && <p className="text-xs text-muted-foreground mt-1">Price may vary depending on the scope of work.</p>}
                             {serviceDetails.price_type === "custom" && <p className="text-xs text-muted-foreground mt-1">Final pricing is confirmed after assessing your requirements.</p>}
@@ -1088,31 +1090,31 @@ const Booking = () => {
                         <p className="text-xs uppercase text-muted-foreground mb-1">Services</p>
                         {selectedPackage ? (
                           <>
-                            <p className="mb-2 font-semibold">{selectedPackage.title} · {formatKES(Number(selectedPackage.price_value ?? 0))} starting price</p>
+                            <p className="mb-2 font-semibold">{selectedPackage.title} · {formatCurrency(Number(selectedPackage.price_value ?? 0))} starting price</p>
                             {(selectedPackage.items ?? []).map((item: any, index: number) => (
                               <div key={item.id ?? index} className="flex justify-between gap-3">
                                 <span>{item.item_label || item.service_name || "Included service"} × {item.quantity ?? 1}</span>
                                 <span className={item.complimentary ? "font-semibold text-emerald-700" : "text-muted-foreground"}>
                                   {item.complimentary
-                                    ? `KES 0 · normal value KES ${formatKES(Number(item.reference_unit_value ?? 0) * Number(item.quantity ?? 1))}`
+                                    ? `KES 0 · normal value KES ${formatCurrency(Number(item.reference_unit_value ?? 0) * Number(item.quantity ?? 1))}`
                                     : Number(item.reference_unit_value ?? item.individual_price ?? 0) > Number(item.individual_price ?? 0)
-                                      ? `KES ${formatKES(Number(item.individual_price ?? 0) * Number(item.quantity ?? 1))} · normal value KES ${formatKES(Number(item.reference_unit_value) * Number(item.quantity ?? 1))}`
-                                      : `KES ${formatKES(Number(item.individual_price ?? 0) * Number(item.quantity ?? 1))}`}
+                                      ? `KES ${formatCurrency(Number(item.individual_price ?? 0) * Number(item.quantity ?? 1))} · normal value KES ${formatCurrency(Number(item.reference_unit_value) * Number(item.quantity ?? 1))}`
+                                      : `KES ${formatCurrency(Number(item.individual_price ?? 0) * Number(item.quantity ?? 1))}`}
                                 </span>
                               </div>
                             ))}
                             <div className="mt-3 border-t border-border pt-3 flex justify-between font-bold text-emerald-700">
                               <span>Package savings</span>
-                              <span>KES {formatKES(Math.max(0, (selectedPackage.items ?? []).reduce((sum: number, item: any) => sum + Number(item.reference_unit_value ?? (item.complimentary ? 0 : item.individual_price ?? 0)) * Number(item.quantity ?? 1), 0) - Number(selectedPackage.price_value ?? 0)))}</span>
+                              <span>KES {formatCurrency(Math.max(0, (selectedPackage.items ?? []).reduce((sum: number, item: any) => sum + Number(item.reference_unit_value ?? (item.complimentary ? 0 : item.individual_price ?? 0)) * Number(item.quantity ?? 1), 0) - Number(selectedPackage.price_value ?? 0)))}</span>
                             </div>
                             {serviceLines.filter((line) => !(selectedPackage.items ?? []).some((item: any) =>
                               String(item.service_name ?? "").trim().toLowerCase() === String(line.name ?? "").trim().toLowerCase()
                             )).map((line) => (
-                              <div key={line.name} className="flex justify-between"><span>Additional: {line.name} × {line.quantity}</span><span>{formatKES(line.unitPrice * line.quantity)}</span></div>
+                              <div key={line.name} className="flex justify-between"><span>Additional: {line.name} × {line.quantity}</span><span>{formatCurrency(line.unitPrice * line.quantity)}</span></div>
                             ))}
                           </>
                         ) : serviceLines.map(s => (
-                          <div key={s.name} className="flex justify-between"><span>{s.name} × {s.quantity}</span><span>{formatKES(s.unitPrice * s.quantity)}</span></div>
+                          <div key={s.name} className="flex justify-between"><span>{s.name} × {s.quantity}</span><span>{formatCurrency(s.unitPrice * s.quantity)}</span></div>
                         ))}
                       </div>
                       {selectedAssetIds.length > 0 && (
@@ -1175,7 +1177,7 @@ const Booking = () => {
                       <div className="text-sm">
                         <div className="flex justify-between gap-3">
                           <span className="text-primary-foreground/80">{selectedPackage.title}</span>
-                          <span>{formatKES(Number(selectedPackage.price_value ?? 0))}</span>
+                          <span>{formatCurrency(Number(selectedPackage.price_value ?? 0))}</span>
                         </div>
                         <div className="mt-2 space-y-1">
                           {(selectedPackage.items ?? []).map((item: any, index: number) => (
@@ -1189,23 +1191,23 @@ const Booking = () => {
                     ) : serviceLines.map(l => (
                       <div key={l.name} className="flex justify-between text-sm">
                         <span className="text-primary-foreground/80">{l.name} × {l.quantity}</span>
-                        <span>{formatKES(l.unitPrice * l.quantity)}</span>
+                        <span>{formatCurrency(l.unitPrice * l.quantity)}</span>
                       </div>
                     ))}
                   </div>
                   <div className="border-t border-white/10 pt-3 space-y-1.5 text-xs">
-                    <div className="flex justify-between text-primary-foreground/70"><span>Subtotal</span><span>{formatKES(pricing.subtotal)}</span></div>
+                    <div className="flex justify-between text-primary-foreground/70"><span>Subtotal</span><span>{formatCurrency(pricing.subtotal)}</span></div>
                     {membershipPct > 0 && (
-                      <div className="flex justify-between text-emerald-300"><span>{profile?.membership_tier} member −{membershipPct}%</span><span>−{formatKES(pricing.membershipDiscount)}</span></div>
+                      <div className="flex justify-between text-emerald-300"><span>{profile?.membership_tier} member −{membershipPct}%</span><span>−{formatCurrency(pricing.membershipDiscount)}</span></div>
                     )}
                     {bundlePct > 0 && (
-                      <div className="flex justify-between text-emerald-300"><span>Bundle discount −{bundlePct}%</span><span>−{formatKES(pricing.bundleDiscount)}</span></div>
+                      <div className="flex justify-between text-emerald-300"><span>Bundle discount −{bundlePct}%</span><span>−{formatCurrency(pricing.bundleDiscount)}</span></div>
                     )}
                   </div>
                   <div className="border-t border-white/10 pt-3 mt-3">
                     <div className="flex justify-between items-baseline">
                       <span className="text-xs uppercase tracking-widest text-gold/80">Total</span>
-                      <span className="font-display text-3xl font-bold text-gold">{formatKES(pricing.total)}</span>
+                      <span className="font-display text-3xl font-bold text-gold">{formatCurrency(pricing.total)}</span>
                     </div>
                     {pricing.estimatedDurationMinutes > 0 && (
                       <p className="text-[11px] text-primary-foreground/60 mt-1">≈ {Math.round(pricing.estimatedDurationMinutes / 60 * 10) / 10} hours</p>

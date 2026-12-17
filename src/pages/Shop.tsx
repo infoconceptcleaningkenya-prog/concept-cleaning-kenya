@@ -10,6 +10,7 @@ import PageHead from "@/components/PageHead";
 import ShopCheckout from "@/components/ShopCheckout";
 import ProductGallery from "@/components/ProductGallery";
 import { getFreeDeliveryRemaining, FREE_DELIVERY_THRESHOLD_VALUE } from "@/lib/delivery";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -22,6 +23,7 @@ const Shop = () => {
   const [showCheckout, setShowCheckout] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
   const { items, addItem, updateQty, removeItem, total, count } = useCart();
+  const { formatCurrency } = useCurrency();
 
   useEffect(() => {
     let mounted = true;
@@ -49,7 +51,7 @@ const Shop = () => {
         <div className="text-center mb-10">
           <h1 className="text-3xl sm:text-4xl font-bold text-foreground mb-3">🧴 Cleaning Products Shop</h1>
           <p className="text-muted-foreground max-w-2xl mx-auto">Professional-grade cleaning products and waste-management essentials delivered to your door.</p>
-          <p className="text-sm text-primary font-semibold mt-2">🎁 FREE delivery on orders of KES {FREE_DELIVERY_THRESHOLD_VALUE.toLocaleString()} or more!</p>
+          <p className="text-sm text-primary font-semibold mt-2">🎁 FREE delivery on orders of {formatCurrency(FREE_DELIVERY_THRESHOLD_VALUE)} or more!</p>
         </div>
 
         <section aria-labelledby="shop-range" className="mx-auto mb-12 max-w-4xl space-y-5 text-center">
@@ -73,7 +75,7 @@ const Shop = () => {
               <h3 className="font-semibold text-foreground mb-2">Delivery and order support</h3>
               <p className="text-sm leading-relaxed text-muted-foreground">
                 Add available products to your cart to review your order. Free delivery applies when the cart reaches
-                KES {FREE_DELIVERY_THRESHOLD_VALUE.toLocaleString()}. For product questions or larger workplace requirements,
+                {formatCurrency(FREE_DELIVERY_THRESHOLD_VALUE)}. For product questions or larger workplace requirements,
                 <Link to="/contact" className="ml-1 text-primary underline underline-offset-4">contact our team</Link>.
               </p>
             </article>
@@ -91,7 +93,7 @@ const Shop = () => {
                 <ProductGallery mainImage={selectedProduct.image_url} additionalImages={selectedProduct.image_urls || []} name={selectedProduct.name} />
                 <h2 className="text-xl font-bold text-foreground">{selectedProduct.name}</h2>
                 <p className="text-muted-foreground text-sm">{selectedProduct.description}</p>
-                <p className="text-xl font-bold text-primary">KES {Number(selectedProduct.price).toLocaleString()}</p>
+                <p className="text-xl font-bold text-primary">{formatCurrency(Number(selectedProduct.price))}</p>
                 <Button className="w-full" onClick={() => {
                   addItem({ id: selectedProduct.id, name: selectedProduct.name, price: Number(selectedProduct.price), image_url: selectedProduct.image_url });
                   setSelectedProduct(null);
@@ -123,7 +125,7 @@ const Shop = () => {
                     <CardContent className="p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
                       <h3 className="font-semibold text-foreground">{p.name}</h3>
                       <p className="text-sm text-muted-foreground line-clamp-2">{p.description}</p>
-                      <p className="text-lg font-bold text-primary">KES {Number(p.price).toLocaleString()}</p>
+                      <p className="text-lg font-bold text-primary">{formatCurrency(Number(p.price))}</p>
                       {qty === 0 ? (
                         <Button className="w-full" onClick={() => addItem({ id: p.id, name: p.name, price: Number(p.price), image_url: p.image_url })}><ShoppingCart className="w-4 h-4 mr-1" /> Add to Cart</Button>
                       ) : (
@@ -147,8 +149,8 @@ const Shop = () => {
             className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-primary text-primary-foreground px-6 py-3 rounded-full shadow-xl flex items-center gap-4">
             <ShoppingCart className="w-5 h-5" />
             <div className="text-center">
-              <span className="font-semibold">{count} item{count > 1 ? "s" : ""} — KES {total.toLocaleString()}</span>
-              {remaining > 0 && <p className="text-xs opacity-80">Add KES {remaining.toLocaleString()} more for FREE delivery 🎁</p>}
+              <span className="font-semibold">{count} item{count > 1 ? "s" : ""} — {formatCurrency(total)}</span>
+              {remaining > 0 && <p className="text-xs opacity-80">Add {formatCurrency(remaining)} more for FREE delivery 🎁</p>}
             </div>
             <Button size="sm" variant="secondary" onClick={() => setShowCheckout(true)}>Checkout</Button>
           </motion.div>

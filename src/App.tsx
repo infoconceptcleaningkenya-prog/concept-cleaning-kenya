@@ -8,6 +8,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { CartProvider } from "@/contexts/CartContext";
+import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import { AuthProvider } from "@/hooks/useAuth";
 import PublicLayout from "@/components/PublicLayout";
 import PortalLayout from "@/components/PortalLayout";
@@ -131,6 +132,7 @@ const App = () => (
         <Toaster />
         <Sonner />
         <AuthProvider>
+        <CurrencyProvider>
         <CartProvider>
         <BrowserRouter>
           <ScrollToTop />
@@ -207,6 +209,7 @@ const App = () => (
           </Suspense>
         </BrowserRouter>
         </CartProvider>
+        </CurrencyProvider>
         </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>
