@@ -3,6 +3,7 @@ import { Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import { getRewardTier } from "@/lib/rewards";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 interface PackageCardProps {
   service: any;
@@ -39,6 +40,7 @@ const packageImage = (service: any) => {
 const PACKAGE_IMAGE_FALLBACK = "https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=80";
 
 const PackageCard = ({ service, discount = 0, applyDiscount }: PackageCardProps) => {
+  const { formatCurrency } = useCurrency();
   const price = Number(service.price_value ?? 0);
   const hasPrice = Number.isFinite(price) && price > 0;
   const isStarting = service.price_mode === "starting_from";
@@ -59,12 +61,12 @@ const PackageCard = ({ service, discount = 0, applyDiscount }: PackageCardProps)
         </div>
         <p className="text-muted-foreground text-sm mb-4 line-clamp-3">{service.description?.split("Includes")[0]?.trim()}</p>
         <div className="mb-4">
-          {hasPrice ? <><span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{isStarting ? "Starting from" : "Package price"}</span><p className="text-2xl font-bold text-terracotta-dark">KES {discountedPrice.toLocaleString("en-KE")}</p></> : <><span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tailored to your requirements</span><p className="text-lg font-bold text-terracotta-dark">Request a quotation</p></>}
-          {discount > 0 && hasPrice && <span className="text-xs text-muted-foreground line-through">KES {price.toLocaleString("en-KE")}</span>}
+          {hasPrice ? <><span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{isStarting ? "Starting from" : "Package price"}</span><p className="text-2xl font-bold text-terracotta-dark">{formatCurrency(discountedPrice)}</p></> : <><span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tailored to your requirements</span><p className="text-lg font-bold text-terracotta-dark">Request a quotation</p></>}
+          {discount > 0 && hasPrice && <span className="text-xs text-muted-foreground line-through">{formatCurrency(price)}</span>}
         </div>
         {hasPrice && <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">{service.has_unpriced_complimentary ? "Verified normal value" : "Normal value"} · KES {Number(service.normal_value ?? 0).toLocaleString("en-KE")}</p>
-          <p className="mt-1 text-sm font-extrabold text-emerald-800">YOU SAVE KES {(Number(service.savings_value ?? 0) + Math.max(0, price - discountedPrice)).toLocaleString("en-KE")}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">{service.has_unpriced_complimentary ? "Verified normal value" : "Normal value"} · {formatCurrency(Number(service.normal_value ?? 0))}</p>
+          <p className="mt-1 text-sm font-extrabold text-emerald-800">YOU SAVE {formatCurrency(Number(service.savings_value ?? 0) + Math.max(0, price - discountedPrice))}</p>
           {service.has_unpriced_complimentary && <p className="mt-1 text-[11px] leading-5 text-emerald-800">Additional complimentary extras are included at KES 0; their standalone value is not included in this figure yet.</p>}
         </div>}
         {reward && <div className="mb-4 p-3 rounded-xl bg-accent/50"><p className="text-xs font-semibold text-muted-foreground uppercase mb-1.5">🎁 Free rewards</p><ul className="space-y-1">{reward.items.map((item) => <li key={item} className="text-sm flex items-center gap-1.5"><Gift className="w-3.5 h-3.5 text-primary shrink-0" />{item}</li>)}</ul></div>}
