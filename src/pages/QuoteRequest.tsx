@@ -74,15 +74,18 @@ const QuoteRequest = () => {
     return services.filter((service) => requestedCustomItems.has(String(service.id))).map((service) => {
       const quantity = requestedCustomItems.get(String(service.id)) ?? 1;
       const pricingModel = String(service.pricing_model ?? service.price_type ?? "").toLowerCase();
-      const unitPrice = Number(service.base_price ?? service.price_value ?? 0);
-      const pricePending = pricingModel === "custom" || pricingModel === "range" || unitPrice <= 0;
+      const baseUnitPrice = Number(service.base_price ?? service.price_value ?? 0);
+      const maximumPrice = Number(service.price_max ?? 0);
+      const hasRange = pricingModel === "range" && maximumPrice > baseUnitPrice;
+      const unitPrice = hasRange ? (baseUnitPrice + maximumPrice) / 2 : baseUnitPrice;
+      const pricePending = pricingModel === "custom" || (pricingModel === "range" && !hasRange) || unitPrice <= 0;
       return {
         label: String(service.name ?? "Selected service"),
         quantity,
         unitPrice: pricePending ? 0 : unitPrice,
         total: pricePending ? 0 : unitPrice * quantity,
         pricePending,
-        description: pricePending ? "Price to be confirmed by our team" : pricingModel === "per_sqm" ? "Indicative rate per square metre" : pricingModel === "per_unit" ? `Indicative rate per ${service.pricing_unit || "unit"}` : "Indicative service price",
+        description: pricePending ? "Price to be confirmed by our team" : hasRange ? "Indicative midpoint of the published range; final amount confirmed by our team" : pricingModel === "per_sqm" ? "Indicative rate per square metre" : pricingModel === "per_unit" ? `Indicative rate per ${service.pricing_unit || "unit"}` : "Indicative service price",
       };
     });
   }, [customPackageRequested, requestedCustomItems, services]);
