@@ -111,6 +111,18 @@ function LegacyAdminRedirect() {
   );
 }
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    // Reset the document scroll position whenever navigation changes pages.
+    // This prevents a page from opening at the previous page's scroll offset.
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [pathname]);
+
+  return null;
+}
+
 const App = () => (
   <HelmetProvider>
     <QueryClientProvider client={queryClient}>
@@ -120,6 +132,7 @@ const App = () => (
         <AuthProvider>
         <CartProvider>
         <BrowserRouter>
+          <ScrollToTop />
           <WebsiteAnalytics />
           <AnalyticsConsentBanner />
           <Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center text-sm text-muted-foreground">Loading page…</div>}>
