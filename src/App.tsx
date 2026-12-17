@@ -17,6 +17,7 @@ const Services = lazy(() => import("./pages/Services"));
 const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
 const CategoryDetail = lazy(() => import("./pages/CategoryDetail"));
 const Packages = lazy(() => import("./pages/Packages"));
+const BuildPackage = lazy(() => import("./pages/BuildPackage"));
 const Offers = lazy(() => import("./pages/Offers"));
 const PackageDetail = lazy(() => import("./pages/PackageDetail"));
 const Portfolio = lazy(() => import("./pages/Portfolio"));
@@ -145,6 +146,7 @@ const App = () => (
               <Route path="/services/category/:slug" element={<CategoryDetail />} />
               <Route path="/services/:slug" element={<ServiceDetail />} />
               <Route path="/packages" element={<Packages />} />
+              <Route path="/build-package" element={<BuildPackage />} />
               <Route path="/offers" element={<Offers />} />
               <Route path="/packages/:id" element={<PackageDetail />} />
               <Route path="/pricing" element={<Navigate to="/packages" replace />} />
