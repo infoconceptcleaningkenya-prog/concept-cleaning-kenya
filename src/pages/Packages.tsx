@@ -89,6 +89,10 @@ const Packages = () => {
 
       <section className="section-padding">
         <div className="max-w-5xl mx-auto space-y-8">
+          <div className="rounded-3xl border border-gold/30 bg-card p-6 shadow-sm sm:flex sm:items-center sm:justify-between sm:gap-8 sm:p-8">
+            <div className="max-w-2xl"><p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary">Your space, your combination</p><h2 className="text-2xl font-bold">Build Your Own Package</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">Combine any services from our catalogue, choose quantities and request one customised quotation.</p></div>
+            <a href="/build-package" className="mt-5 inline-flex shrink-0 items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 sm:mt-0">Create your package <span aria-hidden="true" className="ml-2">→</span></a>
+          </div>
           {discount > 0 && (
             <div className="bg-primary/10 border border-primary/20 rounded-xl p-4 text-center">
               <p className="text-primary font-bold text-lg">🎉 {discount}% OFF eligible packages!</p>
