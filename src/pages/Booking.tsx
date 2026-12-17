@@ -252,7 +252,7 @@ const Booking = () => {
     serviceLines: selectedPackage
       ? [{
           name: selectedPackage.title,
-          description: "Package inclusions: " + (selectedPackage.items ?? []).map((item: any) => (item.item_label || item.service_name || "Service") + (Number(item.quantity ?? 1) > 1 ? " × " + item.quantity : "") + (item.complimentary ? " (COMPLIMENTARY · KES 0)" : "")).join(", "),
+          description: "Package inclusions: " + (selectedPackage.items ?? []).map((item: any) => (item.item_label || item.service_name || "Service") + (Number(item.quantity ?? 1) > 1 ? " × " + item.quantity : "") + (item.complimentary ? " (COMPLIMENTARY · FREE)" : "")).join(", "),
           quantity: 1,
           unitPrice: Number(selectedPackage.price_value ?? 0),
         }]
@@ -790,7 +790,7 @@ const Booking = () => {
                               <div key={item.id ?? index} className="flex justify-between gap-3 text-sm">
                                 <span>{item.item_label || item.service_name || "Included service"} × {item.quantity ?? 1}</span>
                                 <span className={item.complimentary ? "font-semibold text-emerald-700" : "text-muted-foreground"}>
-                                  {item.complimentary ? "COMPLIMENTARY · KES 0" : "Included"}
+                                  {item.complimentary ? "COMPLIMENTARY · FREE" : "Included"}
                                 </span>
                               </div>
                             ))}
@@ -878,7 +878,7 @@ const Booking = () => {
                           {serviceDetails.image_url && <img src={serviceDetails.image_url} alt={serviceDetails.name} className="w-full max-h-56 object-cover rounded-xl" />}
                           <div className="rounded-xl bg-muted/50 p-3">
                             <p className="text-xs text-muted-foreground">Indicative price</p>
-                            <p className="font-semibold text-primary">{serviceDetails.price_type === "custom" ? "Get a quote" : serviceDetails.price_type === "per_sqm" ? `KES ${Number(serviceDetails.price_value).toLocaleString()}/sqm` : `From ${formatCurrency(Number(serviceDetails.price_value))}`}</p>
+                            <p className="font-semibold text-primary">{serviceDetails.price_type === "custom" ? "Get a quote" : serviceDetails.price_type === "per_sqm" ? `${formatCurrency(Number(serviceDetails.price_value))}/sqm` : `From ${formatCurrency(Number(serviceDetails.price_value))}`}</p>
                             {serviceDetails.price_type === "per_sqm" && <p className="text-xs text-muted-foreground mt-1">Charged per square metre.</p>}
                             {serviceDetails.price_type === "range" && serviceDetails.price_max != null && <p className="text-xs text-muted-foreground mt-1">Price may vary depending on the scope of work.</p>}
                             {serviceDetails.price_type === "custom" && <p className="text-xs text-muted-foreground mt-1">Final pricing is confirmed after assessing your requirements.</p>}
@@ -1096,10 +1096,10 @@ const Booking = () => {
                                 <span>{item.item_label || item.service_name || "Included service"} × {item.quantity ?? 1}</span>
                                 <span className={item.complimentary ? "font-semibold text-emerald-700" : "text-muted-foreground"}>
                                   {item.complimentary
-                                    ? `KES 0 · normal value KES ${formatCurrency(Number(item.reference_unit_value ?? 0) * Number(item.quantity ?? 1))}`
+                                    ? `KES 0 · normal value ${formatCurrency(Number(item.reference_unit_value ?? 0) * Number(item.quantity ?? 1))}`
                                     : Number(item.reference_unit_value ?? item.individual_price ?? 0) > Number(item.individual_price ?? 0)
-                                      ? `KES ${formatCurrency(Number(item.individual_price ?? 0) * Number(item.quantity ?? 1))} · normal value KES ${formatCurrency(Number(item.reference_unit_value) * Number(item.quantity ?? 1))}`
-                                      : `KES ${formatCurrency(Number(item.individual_price ?? 0) * Number(item.quantity ?? 1))}`}
+                                      ? `${formatCurrency(Number(item.individual_price ?? 0) * Number(item.quantity ?? 1))} · normal value ${formatCurrency(Number(item.reference_unit_value) * Number(item.quantity ?? 1))}`
+                                      : `${formatCurrency(Number(item.individual_price ?? 0) * Number(item.quantity ?? 1))}`}
                                 </span>
                               </div>
                             ))}
@@ -1183,7 +1183,7 @@ const Booking = () => {
                           {(selectedPackage.items ?? []).map((item: any, index: number) => (
                             <p key={item.id ?? index} className="text-[11px] text-primary-foreground/70">
                               {item.item_label || item.service_name || "Included service"} × {item.quantity ?? 1}
-                              {item.complimentary ? <span className="ml-1 font-semibold text-emerald-300">· COMPLIMENTARY · KES 0</span> : <span className="ml-1 text-white/55">· Included in package</span>}
+                              {item.complimentary ? <span className="ml-1 font-semibold text-emerald-300">· COMPLIMENTARY · FREE</span> : <span className="ml-1 text-white/55">· Included in package</span>}
                             </p>
                           ))}
                         </div>
