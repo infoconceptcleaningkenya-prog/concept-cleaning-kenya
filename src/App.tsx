@@ -11,6 +11,7 @@ import { CartProvider } from "@/contexts/CartContext";
 import { AuthProvider } from "@/hooks/useAuth";
 import PublicLayout from "@/components/PublicLayout";
 import PortalLayout from "@/components/PortalLayout";
+import WebsiteLoadingScreen from "@/components/WebsiteLoadingScreen";
 const Index = lazy(() => import("./pages/Index"));
 const About = lazy(() => import("./pages/About"));
 const Services = lazy(() => import("./pages/Services"));
@@ -106,9 +107,7 @@ function LegacyAdminRedirect() {
   if (!target) return <AdminLayout />;
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 text-center text-muted-foreground">
-      Opening the Concept management workspace…
-    </div>
+    <WebsiteLoadingScreen label="Opening the Concept management workspace…" />
   );
 }
 
@@ -136,7 +135,7 @@ const App = () => (
           <ScrollToTop />
           <WebsiteAnalytics />
           <AnalyticsConsentBanner />
-          <Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center text-sm text-muted-foreground">Loading page…</div>}>
+          <Suspense fallback={<WebsiteLoadingScreen label="Preparing your experience…" compact />}>
           <Routes>
             {/* Public */}
             <Route element={<PublicLayout />}>
