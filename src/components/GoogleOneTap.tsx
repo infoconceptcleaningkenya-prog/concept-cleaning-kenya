@@ -66,15 +66,20 @@ const GoogleOneTap = () => {
         callback: async ({ credential }) => {
           if (!credential || signingIn.current) return;
           signingIn.current = true;
-          const { error } = await supabase.auth.signInWithIdToken({
-            provider: "google",
-            token: credential,
-          });
-          signingIn.current = false;
-
-          if (error) {
+          try {
+            const { error } = await supabase.auth.signInWithIdToken({
+              provider: "google",
+              token: credential,
+            });
+            if (error) {
+              toast.error("Google sign-in couldn't be completed. Please try again.");
+              console.error("Google One Tap sign-in failed:", error.message);
+            }
+          } catch (error) {
             toast.error("Google sign-in couldn't be completed. Please try again.");
-            console.error("Google One Tap sign-in failed:", error.message);
+            console.error("Google One Tap sign-in failed:", error);
+          } finally {
+            signingIn.current = false;
           }
         },
       });
