@@ -159,3 +159,95 @@
     box-shadow: var(--shadow-soft);
   }
 }
+
+
+/* Branded website loading experience */
+.site-loading-screen {
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.25rem;
+  background:
+    radial-gradient(ellipse at 50% 42%, hsl(var(--gold) / 0.10), transparent 48%),
+    hsl(var(--background));
+}
+.site-loading-screen--compact {
+  min-height: 48vh;
+}
+.site-loading-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: min(100%, 18rem);
+  text-align: center;
+}
+.site-loading-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 1px solid hsl(var(--gold) / 0.45);
+  border-radius: 9999px;
+  color: hsl(var(--navy));
+  background: hsl(var(--card));
+  box-shadow: 0 10px 32px hsl(var(--navy) / 0.10);
+}
+.site-loading-mark::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 2px solid transparent;
+  border-top-color: hsl(var(--gold));
+  border-right-color: hsl(var(--gold) / 0.35);
+  border-radius: inherit;
+  animation: site-loading-spin 1.15s linear infinite;
+}
+.site-loading-wordmark {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  color: hsl(var(--navy));
+}
+.site-loading-label {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.82rem;
+  letter-spacing: 0.015em;
+  animation: site-loading-breathe 1.8s ease-in-out infinite;
+}
+.site-loading-track {
+  width: 8.5rem;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: hsl(var(--gold) / 0.2);
+}
+.site-loading-track::after {
+  content: "";
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, hsl(var(--navy)), hsl(var(--gold)));
+  animation: site-loading-progress 1.35s ease-in-out infinite;
+}
+@keyframes site-loading-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes site-loading-progress {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(250%); }
+}
+@keyframes site-loading-breathe {
+  50% { opacity: 0.58; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-loading-mark::after,
+  .site-loading-track::after,
+  .site-loading-label {
+    animation: none;
+  }
+}
